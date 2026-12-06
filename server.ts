@@ -1617,6 +1617,22 @@ app.post('/api/telemetry/analytics', (req: Request, res: Response) => {
 // GLOBAL ERROR HANDLING & VITE / SPA FALLBACK //
 // ========================================== //
 
+// Dedicated FCM Service Worker route (prevents SPA HTML fallback or PWA SW interception)
+app.get('/firebase-messaging-sw.js', (_req: Request, res: Response) => {
+  const swCandidates = [
+    path.resolve(__dirname, 'public', 'firebase-messaging-sw.js'),
+    path.resolve(__dirname, 'dist', 'firebase-messaging-sw.js'),
+  ];
+  const target = swCandidates.find((p) => fs.existsSync(p));
+  if (!target) {
+    return res.status(404).type('application/javascript').send('// FCM SW not found');
+  }
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  res.setHeader('Service-Worker-Allowed', '/firebase-cloud-messaging-push-scope');
+  return res.sendFile(target);
+});
+
 // 404 Catch-All for unmatched API routes
 app.all('/api/*', (req: Request, res: Response) => {
   res.status(404).json({
@@ -1660,7 +1676,7 @@ async function startServer() {
           } else if (filePath.endsWith('.webp')) {
             res.setHeader('Content-Type', 'image/webp');
           }
-          if (filePath.endsWith('index.html')) {
+          if (filePath.endsWith('index.html') || filePath.endsWith('firebase-messaging-sw.js')) {
             res.setHeader('Cache-Control', 'no-cache, must-revalidate');
           }
         },

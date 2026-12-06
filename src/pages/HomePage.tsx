@@ -9,9 +9,11 @@ import {
   MessageCircle,
   MapPin,
   PlayCircle,
+  BellRing,
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { useNavigation } from '../context/NavigationContext';
+import { useNotifications } from '../context/NotificationContext';
 import { ProductCard } from '../components/ProductCard';
 import { OptimizedImage } from '../components/OptimizedImage';
 import { Interactive3DStorefronts } from '../components/3d/Interactive3DStorefronts';
@@ -25,6 +27,7 @@ const QuickViewModal = lazy(() =>
 export const HomePage: React.FC = () => {
   const { products } = useShop();
   const { navigateTo } = useNavigation();
+  const { openPushPanel } = useNotifications();
 
   const [quickViewProduct, setQuickViewProduct] = useState<ProductCardItem | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -381,6 +384,15 @@ export const HomePage: React.FC = () => {
               >
                 <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0" />
                 <span>Visit Paris Bazaar Flagship</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openPushPanel('preferences')}
+                className="w-full sm:w-auto lg:min-w-[270px] max-w-full py-3.5 px-5 bg-transparent border border-[#C5A059]/45 hover:border-[#D4AF37] text-[#E8D5A7] hover:text-[#F7F4EE] text-xs font-medium tracking-[0.14em] sm:tracking-[0.18em] uppercase flex items-center justify-center gap-2 transition-colors rounded-xs text-center"
+              >
+                <BellRing className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                <span>Fabric &amp; Sale Push Alerts</span>
               </button>
 
               <button

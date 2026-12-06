@@ -62,7 +62,7 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,avif,woff,woff2}'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/firebase-messaging-sw\.js/],
           runtimeCaching: [
             {
               urlPattern: /\/images\/.*\.(?:webp|avif|png|jpg|jpeg|svg)$/i,
@@ -140,6 +140,7 @@ export default defineConfig(() => {
           enabled: true,
           type: 'module',
           navigateFallback: 'index.html',
+          navigateFallbackAllowlist: [/^\/$/],
         },
       }),
     ],

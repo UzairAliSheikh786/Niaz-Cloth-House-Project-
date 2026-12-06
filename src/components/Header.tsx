@@ -11,10 +11,12 @@ import {
   MapPin,
   LogOut,
   ArrowRight,
+  Bell,
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { useNavigation } from '../context/NavigationContext';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { WOMEN_EMBROIDERY_BRANDS, WOMEN_PRINTED_BRANDS, MENS_FABRICS } from '../types';
 import { PWAInstallPrompt } from './PWAInstallPrompt';
 import { CurrencyConverterToggle } from './CurrencyConverterToggle';
@@ -23,6 +25,7 @@ export const Header: React.FC = () => {
   const { cartCount, setIsCartOpen, setIsSearchOpen, wishlist } = useShop();
   const { currentPage, filterParams, navigateTo } = useNavigation();
   const { user, openAuthModal, logout } = useAuth();
+  const { unreadCount, openPushPanel } = useNotifications();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileActiveTab, setMobileActiveTab] = useState<'women' | 'men'>('women');
@@ -203,6 +206,21 @@ export const Header: React.FC = () => {
               {wishlist.length > 0 && (
                 <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 bg-[#D4AF37] text-[#060608] text-[9px] w-3.5 h-3.5 rounded-full flex items-center justify-center font-bold tabular-nums">
                   {wishlist.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openPushPanel('alerts')}
+              className="p-1.5 sm:p-2.5 text-[#E8D5A7]/80 hover:text-[#D4AF37] relative transition-colors min-w-[32px] min-h-[32px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37] shrink-0"
+              aria-label={`Fabric & Sale Alerts (${unreadCount} unread)`}
+              title="Personalized Fabric & Seasonal Sale Alerts"
+            >
+              <Bell className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+              {unreadCount > 0 && (
+                <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 bg-[#D4AF37] text-[#060608] text-[9px] w-3.5 h-3.5 rounded-full flex items-center justify-center font-bold tabular-nums">
+                  {unreadCount}
                 </span>
               )}
             </button>

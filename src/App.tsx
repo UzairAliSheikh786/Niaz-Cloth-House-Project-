@@ -3,6 +3,8 @@ import { AuthProvider } from './context/AuthContext';
 import { ShopProvider, useShop } from './context/ShopContext';
 import { ReviewProvider } from './context/ReviewContext';
 import { NavigationProvider, useNavigation } from './context/NavigationContext';
+import { NotificationProvider } from './context/NotificationContext';
+import { PushNotificationPanel } from './components/PushNotificationPanel';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
@@ -199,7 +201,8 @@ const AppContent: React.FC = () => {
         </Suspense>
       )}
 
-      {/* Lightweight Side Currency Converter, WhatsApp CTA & Offline Mode Indicator */}
+      {/* Lightweight Side Currency Converter, WhatsApp CTA, Push Alerts & Offline Mode Indicator */}
+      <PushNotificationPanel />
       <FloatingCurrencyDock />
       <FloatingWhatsAppButton />
       <OfflineIndicator />
@@ -224,7 +227,9 @@ export default function App() {
       <ShopProvider>
         <ReviewProvider>
           <NavigationProvider>
-            <AppContent />
+            <NotificationProvider>
+              <AppContent />
+            </NotificationProvider>
           </NavigationProvider>
         </ReviewProvider>
       </ShopProvider>

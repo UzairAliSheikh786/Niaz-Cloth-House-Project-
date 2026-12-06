@@ -132,6 +132,143 @@
         "freeShippingThreshold": { "type": "number", "description": "Free shipping order threshold in PKR" }
       },
       "required": ["storeName", "shippingFee"]
+    },
+    "NotificationSubscription": {
+      "title": "NotificationSubscription",
+      "description": "Patron FCM registration token and personalized fabric/seasonal push notification preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "fcmToken": { "type": "string", "description": "Firebase Cloud Messaging Web Push registration token" },
+        "permissionStatus": {
+          "type": "string",
+          "enum": ["default", "granted", "denied", "unsupported"],
+          "description": "Browser Notification API permission state"
+        },
+        "notifyNewArrivals": { "type": "boolean", "description": "Opt-in for new fabric arrival push alerts" },
+        "notifySeasonalSales": { "type": "boolean", "description": "Opt-in for seasonal sales and Eid edits" },
+        "preferredGenders": { "type": "array", "description": "Target departments (Men, Women, Unisex)" },
+        "preferredFabrics": { "type": "array", "description": "Preferred fabric weaves and mills" },
+        "preferredSeasons": { "type": "array", "description": "Preferred seasons (Summer, Winter, All Season)" },
+        "city": { "type": "string", "description": "Optional customer city" },
+        "deviceLabel": { "type": "string", "description": "Browser/device descriptor" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": [
+        "uid",
+        "fcmToken",
+        "permissionStatus",
+        "notifyNewArrivals",
+        "notifySeasonalSales",
+        "preferredGenders",
+        "preferredFabrics",
+        "preferredSeasons",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PushCampaign": {
+      "title": "PushCampaign",
+      "description": "Admin-dispatched personalized FCM campaign for new fabric arrivals or seasonal sales",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Campaign ID" },
+        "type": {
+          "type": "string",
+          "enum": ["new_arrival", "seasonal_sale"],
+          "description": "Campaign category"
+        },
+        "title": { "type": "string", "description": "Notification headline" },
+        "body": { "type": "string", "description": "Notification message body" },
+        "seasonTag": { "type": "string", "description": "Seasonal collection label" },
+        "targetGenders": { "type": "array", "description": "Target customer departments" },
+        "targetFabrics": { "type": "array", "description": "Target fabric types" },
+        "targetSeasons": { "type": "array", "description": "Target seasons" },
+        "discountPercent": { "type": "number", "description": "Optional seasonal sale percentage" },
+        "productId": { "type": "string", "description": "Referenced product ID if single arrival" },
+        "productSlug": { "type": "string", "description": "Referenced product slug" },
+        "imageUrl": { "type": "string", "description": "Rich notification image URL" },
+        "targetUrl": { "type": "string", "description": "Deep-link path on storefront" },
+        "matchedRecipientsCount": { "type": "number", "description": "Matched opted-in patrons count" },
+        "fcmTokensTargetedCount": { "type": "number", "description": "Active FCM device tokens targeted" },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "dispatched", "archived"],
+          "description": "Lifecycle status"
+        },
+        "createdByUid": { "type": "string", "description": "Admin UID who created campaign" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "body",
+        "seasonTag",
+        "targetGenders",
+        "targetFabrics",
+        "targetSeasons",
+        "discountPercent",
+        "productId",
+        "productSlug",
+        "imageUrl",
+        "targetUrl",
+        "matchedRecipientsCount",
+        "fcmTokensTargetedCount",
+        "status",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PatronNotification": {
+      "title": "PatronNotification",
+      "description": "Personalized notification record scoped to a single patron under /users/{userId}/notifications",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Notification ID" },
+        "userId": { "type": "string", "description": "Recipient UID" },
+        "campaignId": { "type": "string", "description": "Source PushCampaign ID" },
+        "type": {
+          "type": "string",
+          "enum": ["new_arrival", "seasonal_sale"],
+          "description": "Notification type"
+        },
+        "title": { "type": "string", "description": "Personalized headline" },
+        "body": { "type": "string", "description": "Personalized body copy" },
+        "matchedReasons": { "type": "array", "description": "Personalization match tags" },
+        "targetUrl": { "type": "string", "description": "Storefront deep link" },
+        "productId": { "type": "string", "description": "Optional linked fabric ID" },
+        "imageUrl": { "type": "string", "description": "Notification thumbnail image" },
+        "discountPercent": { "type": "number", "description": "Optional sale discount" },
+        "read": { "type": "boolean", "description": "Whether patron has viewed alert" },
+        "deliveredVia": {
+          "type": "string",
+          "enum": ["fcm_push", "foreground_push", "in_app_feed"],
+          "description": "Delivery channel used"
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "campaignId",
+        "type",
+        "title",
+        "body",
+        "matchedReasons",
+        "targetUrl",
+        "productId",
+        "imageUrl",
+        "discountPercent",
+        "read",
+        "deliveredVia",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -150,6 +287,18 @@
     "/users/{userId}": {
       "schema": "User",
       "description": "Individual customer profile documents restricted to owner"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": "PatronNotification",
+      "description": "Personalized push notification records strictly isolated per patron"
+    },
+    "/notificationSubscriptions/{userId}": {
+      "schema": "NotificationSubscription",
+      "description": "Patron FCM tokens and fabric/seasonal notification preferences"
+    },
+    "/pushCampaigns/{campaignId}": {
+      "schema": "PushCampaign",
+      "description": "Admin-dispatched personalized new-arrival and seasonal-sale FCM campaigns"
     },
     "/orders/{orderId}": {
       "schema": "Order",

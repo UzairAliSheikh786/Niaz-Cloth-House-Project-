@@ -9,6 +9,15 @@ import {
   getDocFromServer,
   type Firestore,
 } from 'firebase/firestore';
+import {
+  getMessaging,
+  getToken,
+  deleteToken,
+  onMessage,
+  isSupported as isFcmSupported,
+  type Messaging,
+  type MessagePayload,
+} from 'firebase/messaging';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
@@ -34,6 +43,129 @@ export const db = dbInstance;
 
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+
+let messagingInstance: Messaging | null = null;
+let fcmSwRegistration: ServiceWorkerRegistration | null = null;
+
+export async function isMessagingSupported(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) return false;
+  try {
+    return await isFcmSupported();
+  } catch {
+    return false;
+  }
+}
+
+export async function getFirebaseMessaging(): Promise<Messaging | null> {
+  const supported = await isMessagingSupported();
+  if (!supported) return null;
+  if (!messagingInstance) {
+    try {
+      messagingInstance = getMessaging(app);
+    } catch (err) {
+      console.warn('[NCH FCM] Unable to initialize Firebase Messaging:', err);
+      return null;
+    }
+  }
+  return messagingInstance;
+}
+
+export async function registerFcmServiceWorker(): Promise<ServiceWorkerRegistration | null> {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return null;
+  if (fcmSwRegistration) return fcmSwRegistration;
+  try {
+    fcmSwRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+      scope: '/firebase-cloud-messaging-push-scope',
+    });
+    return fcmSwRegistration;
+  } catch (err) {
+    console.warn('[NCH FCM] Service worker registration note:', err);
+    return null;
+  }
+}
+
+export interface FcmTokenResult {
+  token: string | null;
+  registration: ServiceWorkerRegistration | null;
+  status: 'active' | 'vapid_missing' | 'denied' | 'unsupported' | 'error';
+  message?: string;
+}
+
+export async function requestFcmDeviceToken(): Promise<FcmTokenResult> {
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return { token: null, registration: null, status: 'unsupported', message: 'Browser does not support notifications.' };
+  }
+
+  if (Notification.permission === 'denied') {
+    return { token: null, registration: null, status: 'denied', message: 'Notification permission is blocked in browser settings.' };
+  }
+
+  const registration = await registerFcmServiceWorker();
+  const messaging = await getFirebaseMessaging();
+  if (!messaging || !registration) {
+    return {
+      token: null,
+      registration,
+      status: 'unsupported',
+      message: 'Firebase Cloud Messaging is not supported in this browser context.',
+    };
+  }
+
+  const vapidKey = (import.meta.env.VITE_FIREBASE_VAPID_KEY || '').trim() || undefined;
+
+  try {
+    const token = await getToken(messaging, {
+      ...(vapidKey ? { vapidKey } : {}),
+      serviceWorkerRegistration: registration,
+    });
+    if (token) {
+      return { token, registration, status: 'active' };
+    }
+    return {
+      token: null,
+      registration,
+      status: 'vapid_missing',
+      message: 'Web Push token requires a Firebase Web Push VAPID certificate key (VITE_FIREBASE_VAPID_KEY).',
+    };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const isVapidIssue =
+      msg.toLowerCase().includes('vapid') ||
+      msg.toLowerCase().includes('applicationserverkey') ||
+      msg.toLowerCase().includes('missing-or-invalid');
+    console.warn('[NCH FCM] getToken fallback:', msg);
+    return {
+      token: null,
+      registration,
+      status: isVapidIssue ? 'vapid_missing' : 'error',
+      message: msg,
+    };
+  }
+}
+
+export async function revokeFcmDeviceToken(): Promise<void> {
+  try {
+    const messaging = await getFirebaseMessaging();
+    if (messaging) {
+      await deleteToken(messaging);
+    }
+  } catch (err) {
+    console.warn('[NCH FCM] Token deletion note:', err);
+  }
+}
+
+export async function subscribeForegroundFcmMessages(
+  callback: (payload: MessagePayload) => void
+): Promise<() => void> {
+  const messaging = await getFirebaseMessaging();
+  if (!messaging) return () => {};
+  try {
+    return onMessage(messaging, callback);
+  } catch {
+    return () => {};
+  }
+}
 
 export enum OperationType {
   CREATE = 'create',

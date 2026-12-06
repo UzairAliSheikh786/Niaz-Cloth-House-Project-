@@ -54,9 +54,12 @@ import {
   DollarSign,
   TrendingUp,
   AlertTriangle,
-  Pencil
+  Pencil,
+  BellRing,
 } from 'lucide-react';
 import { WhatsAppCatalogSyncModal } from '../components/WhatsAppCatalogSyncModal';
+import { AdminFcmCampaignsTab } from '../components/admin/AdminFcmCampaignsTab';
+import type { NotificationCampaignType } from '../services/fcmPersonalization';
 import { clientCache } from '../utils/cache';
 import { useShop, formatPKR } from '../context/ShopContext';
 import { useReviews } from '../context/ReviewContext';
@@ -432,11 +435,14 @@ export const AdminPage: React.FC = () => {
     | 'settings' 
     | 'audit' 
     | 'performance' 
-    | 'feedback';
+    | 'feedback'
+    | 'push';
 
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [isWhatsAppSyncOpen, setIsWhatsAppSyncOpen] = useState(false);
   const [selectedSyncProductId, setSelectedSyncProductId] = useState<string | null>(null);
+  const [pushPresetProduct, setPushPresetProduct] = useState<Product | null>(null);
+  const [pushPresetMode, setPushPresetMode] = useState<NotificationCampaignType>('new_arrival');
 
   // Pricing & Discount Management State
   const [editingPriceProduct, setEditingPriceProduct] = useState<Product | null>(null);
@@ -1314,6 +1320,18 @@ export const AdminPage: React.FC = () => {
             <Star className="w-4 h-4 text-[#F5B738] fill-[#F5B738] shrink-0" />
             <span>Reviews ({allReviews.length})</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('push')}
+            className={`pb-2.5 px-2 text-xs sm:text-sm font-mono tracking-wider transition-all flex items-center gap-2 border-b-2 ${
+              activeTab === 'push'
+                ? 'border-[#D4AF37] text-[#D4AF37] shadow-[0_4px_12px_rgba(0,240,255,0.3)] font-bold'
+                : 'border-transparent text-slate-400 hover:text-white'
+            }`}
+          >
+            <BellRing className="w-4 h-4 text-[#D4AF37] shrink-0" />
+            <span>Push Alerts (FCM)</span>
+          </button>
         </div>
 
         {/* MODULE A: DASHBOARD OVERVIEW — STORE PERFORMANCE */}
@@ -1931,6 +1949,18 @@ export const AdminPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
+                            setPushPresetProduct(item);
+                            setPushPresetMode('new_arrival');
+                            setActiveTab('push');
+                          }}
+                          className="p-1.5 hover:bg-amber-50 text-[#B48A1E] hover:text-amber-800 transition-colors inline-flex items-center"
+                          title="Send personalized New Arrival FCM push alert"
+                        >
+                          <BellRing className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
                             setSelectedSyncProductId(item.id);
                             setIsWhatsAppSyncOpen(true);
                           }}
@@ -2138,6 +2168,20 @@ export const AdminPage: React.FC = () => {
                                 className="px-2.5 py-1 bg-[#0284C7] hover:bg-[#0369A1] text-white text-[10px] font-bold uppercase tracking-wider"
                               >
                                 Edit Price
+                              </button>
+
+                              {/* Announce Seasonal Sale Push */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPushPresetProduct(item);
+                                  setPushPresetMode('seasonal_sale');
+                                  setActiveTab('push');
+                                }}
+                                className="p-1 bg-[#1C1917] hover:bg-black text-[#D4AF37]"
+                                title="Send Personalized Seasonal Sale Push (FCM)"
+                              >
+                                <BellRing className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </td>
@@ -4213,6 +4257,14 @@ export const AdminPage: React.FC = () => {
           </div>
         )}
 
+        {/* MODULE L: FIREBASE CLOUD MESSAGING (PERSONALIZED PUSH CAMPAIGNS) */}
+        {activeTab === 'push' && (
+          <AdminFcmCampaignsTab
+            presetProduct={pushPresetProduct}
+            presetMode={pushPresetMode}
+            onClearPreset={() => setPushPresetProduct(null)}
+          />
+        )}
 
         {/* MODAL: CHANGE ADMIN PASSWORD & SECURITY */}
         {isStaffModalOpen && (

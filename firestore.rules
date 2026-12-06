@@ -7,8 +7,20 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
@@ -24,7 +36,189 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() > 0 && id.size() <= 128;
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStringList(val, maxItems, maxItemLen) {
+      return val is list
+        && val.size() <= maxItems
+        && (val.size() == 0 || (val[0] is string && val[0].size() <= maxItemLen));
+    }
+
+    function isValidGenderList(val) {
+      return val is list && val.size() <= 3 && val.hasOnly(['Men', 'Women', 'Unisex']);
+    }
+
+    function isValidSeasonList(val) {
+      return val is list && val.size() <= 3 && val.hasOnly(['Summer', 'Winter', 'All Season']);
+    }
+
+    function isValidNotificationSubscription(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'fcmToken',
+          'permissionStatus',
+          'notifyNewArrivals',
+          'notifySeasonalSales',
+          'preferredGenders',
+          'preferredFabrics',
+          'preferredSeasons',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'fcmToken',
+          'permissionStatus',
+          'notifyNewArrivals',
+          'notifySeasonalSales',
+          'preferredGenders',
+          'preferredFabrics',
+          'preferredSeasons',
+          'city',
+          'deviceLabel',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && data.fcmToken is string
+        && data.fcmToken.size() <= 512
+        && data.permissionStatus in ['default', 'granted', 'denied', 'unsupported']
+        && data.notifyNewArrivals is bool
+        && data.notifySeasonalSales is bool
+        && isValidGenderList(data.preferredGenders)
+        && isValidStringList(data.preferredFabrics, 12, 60)
+        && isValidSeasonList(data.preferredSeasons)
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && (!('deviceLabel' in data) || (data.deviceLabel is string && data.deviceLabel.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPushCampaign(data, campaignId) {
+      return data.keys().hasAll([
+          'id',
+          'type',
+          'title',
+          'body',
+          'seasonTag',
+          'targetGenders',
+          'targetFabrics',
+          'targetSeasons',
+          'discountPercent',
+          'productId',
+          'productSlug',
+          'imageUrl',
+          'targetUrl',
+          'matchedRecipientsCount',
+          'fcmTokensTargetedCount',
+          'status',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'type',
+          'title',
+          'body',
+          'seasonTag',
+          'targetGenders',
+          'targetFabrics',
+          'targetSeasons',
+          'discountPercent',
+          'productId',
+          'productSlug',
+          'imageUrl',
+          'targetUrl',
+          'matchedRecipientsCount',
+          'fcmTokensTargetedCount',
+          'status',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == campaignId
+        && isValidId(data.id)
+        && data.type in ['new_arrival', 'seasonal_sale']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 140
+        && data.body is string && data.body.size() > 0 && data.body.size() <= 500
+        && data.seasonTag is string && data.seasonTag.size() <= 60
+        && isValidGenderList(data.targetGenders)
+        && isValidStringList(data.targetFabrics, 12, 60)
+        && isValidSeasonList(data.targetSeasons)
+        && data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 90
+        && data.productId is string && data.productId.size() <= 128
+        && data.productSlug is string && data.productSlug.size() <= 160
+        && data.imageUrl is string && data.imageUrl.size() <= 400
+        && data.targetUrl is string && data.targetUrl.size() > 0 && data.targetUrl.size() <= 256
+        && data.matchedRecipientsCount is number && data.matchedRecipientsCount >= 0
+        && data.fcmTokensTargetedCount is number && data.fcmTokensTargetedCount >= 0
+        && data.status in ['scheduled', 'dispatched', 'archived']
+        && data.createdByUid is string && data.createdByUid.size() > 0 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPatronNotification(data, userId, notificationId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'campaignId',
+          'type',
+          'title',
+          'body',
+          'matchedReasons',
+          'targetUrl',
+          'productId',
+          'imageUrl',
+          'discountPercent',
+          'read',
+          'deliveredVia',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'campaignId',
+          'type',
+          'title',
+          'body',
+          'matchedReasons',
+          'targetUrl',
+          'productId',
+          'imageUrl',
+          'discountPercent',
+          'read',
+          'deliveredVia',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == notificationId
+        && isValidId(data.id)
+        && data.userId is string
+        && data.userId == userId
+        && data.userId.size() <= 128
+        && data.campaignId is string
+        && isValidId(data.campaignId)
+        && data.type in ['new_arrival', 'seasonal_sale']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 140
+        && data.body is string && data.body.size() > 0 && data.body.size() <= 500
+        && isValidStringList(data.matchedReasons, 6, 80)
+        && data.targetUrl is string && data.targetUrl.size() > 0 && data.targetUrl.size() <= 256
+        && data.productId is string && data.productId.size() <= 128
+        && data.imageUrl is string && data.imageUrl.size() <= 400
+        && data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 90
+        && data.read is bool
+        && data.deliveredVia in ['fcm_push', 'foreground_push', 'in_app_feed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     // Connection verification document
@@ -41,6 +235,112 @@ service cloud.firestore {
     // Users Collection (Strict PII Isolation)
     match /users/{userId} {
       allow read, write: if isOwner(userId) || isAdmin();
+
+      // Personalized Patron Notifications Subcollection (Master Gate + Strict User Isolation)
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin() || (isSignedIn() && isOwner(userId) && existing().userId == request.auth.uid);
+        allow create: if isVerifiedUser()
+                      && isValidId(userId)
+                      && isValidId(notificationId)
+                      && (isAdmin() || isOwner(userId))
+                      && isValidPatronNotification(incoming(), userId, notificationId)
+                      && incoming().createdAt == request.time
+                      && incoming().updatedAt == request.time
+                      && exists(/databases/$(database)/documents/users/$(userId))
+                      && exists(/databases/$(database)/documents/pushCampaigns/$(incoming().campaignId));
+        allow update: if isVerifiedUser()
+                      && isValidId(userId)
+                      && isValidId(notificationId)
+                      && isValidPatronNotification(incoming(), userId, notificationId)
+                      && (
+                        isAdmin() ||
+                        (
+                          isOwner(userId)
+                          && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'deliveredVia', 'updatedAt'])
+                          && incoming().createdAt == existing().createdAt
+                          && incoming().userId == existing().userId
+                          && incoming().campaignId == existing().campaignId
+                          && incoming().updatedAt == request.time
+                        )
+                      );
+        allow delete: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // FCM Notification Subscriptions & Fabric Personalization Profiles
+    match /notificationSubscriptions/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isVerifiedUser()
+                    && isValidId(userId)
+                    && isOwner(userId)
+                    && isValidNotificationSubscription(incoming(), userId)
+                    && incoming().createdAt == request.time
+                    && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+                    && isValidId(userId)
+                    && isValidNotificationSubscription(incoming(), userId)
+                    && (
+                      (
+                        isAdmin()
+                        && incoming().uid == existing().uid
+                        && incoming().createdAt == existing().createdAt
+                        && incoming().updatedAt == request.time
+                      ) ||
+                      (
+                        isOwner(userId)
+                        && incoming().diff(existing()).affectedKeys().hasOnly([
+                          'fcmToken',
+                          'permissionStatus',
+                          'notifyNewArrivals',
+                          'notifySeasonalSales',
+                          'preferredGenders',
+                          'preferredFabrics',
+                          'preferredSeasons',
+                          'city',
+                          'deviceLabel',
+                          'updatedAt'
+                        ])
+                        && incoming().uid == existing().uid
+                        && incoming().createdAt == existing().createdAt
+                        && incoming().updatedAt == request.time
+                      )
+                    );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Admin Push Campaigns for New Fabric Arrivals & Seasonal Sales
+    match /pushCampaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && (isAdmin() || existing().status == 'dispatched');
+      allow list: if isAdmin() || existing().status == 'dispatched';
+      allow create: if isAdmin()
+                    && isValidId(campaignId)
+                    && isValidPushCampaign(incoming(), campaignId)
+                    && incoming().createdByUid == request.auth.uid
+                    && incoming().createdAt == request.time
+                    && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+                    && isValidId(campaignId)
+                    && isValidPushCampaign(incoming(), campaignId)
+                    && incoming().createdByUid == existing().createdByUid
+                    && incoming().createdAt == existing().createdAt
+                    && incoming().updatedAt == request.time
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                      'title',
+                      'body',
+                      'seasonTag',
+                      'targetGenders',
+                      'targetFabrics',
+                      'targetSeasons',
+                      'discountPercent',
+                      'targetUrl',
+                      'matchedRecipientsCount',
+                      'fcmTokensTargetedCount',
+                      'status',
+                      'updatedAt'
+                    ]);
+      allow delete: if isAdmin() && isValidId(campaignId);
     }
 
     // Orders Collection (Server & Authenticated Client Protection)

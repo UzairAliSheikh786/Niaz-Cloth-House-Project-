@@ -88,6 +88,9 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const craftType = search.get('craftType') || search.get('craft') || undefined;
     const collectionParam = search.get('collection') || undefined;
     const searchQuery = search.get('search') || search.get('q') || undefined;
+    const favoritesOnly = search.get('favoritesOnly') === 'true' || undefined;
+    const newArrivalsOnly = search.get('newArrivalsOnly') === 'true' || undefined;
+    const saleOnly = search.get('saleOnly') === 'true' || undefined;
 
     let page: PageRoute = 'home';
 
@@ -152,6 +155,9 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         craftType,
         collection: collectionParam,
         search: searchQuery,
+        favoritesOnly,
+        newArrivalsOnly,
+        saleOnly,
       } 
     };
   };
@@ -245,6 +251,9 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (params?.weaveType) query.set('weaveType', params.weaveType);
       if (params?.collection) query.set('collection', params.collection);
       if (params?.search) query.set('search', params.search);
+      if (params?.favoritesOnly) query.set('favoritesOnly', 'true');
+      if (params?.newArrivalsOnly) query.set('newArrivalsOnly', 'true');
+      if (params?.saleOnly) query.set('saleOnly', 'true');
     } else if (page === 'product-detail') {
       const targetId = resolvedId || productId || 'nch-001';
       const targetProduct = INITIAL_PRODUCTS.find((p) => p.id === targetId || p.slug === targetId);
