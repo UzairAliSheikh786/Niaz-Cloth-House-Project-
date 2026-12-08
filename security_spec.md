@@ -1,29 +1,31 @@
-# Firestore Security Specification — Niaz Cloth House (FCM Push Integration)
+# Firestore Security Specification — Niaz Cloth House
 
-## 1. Data Invariants
-1. **Subscription Ownership & Token Isolation (`/notificationSubscriptions/{userId}`)**:
-   - A `NotificationSubscription` document can only exist under a document ID matching an authenticated, email-verified user's `request.auth.uid`.
-   - FCM registration tokens (`fcmToken`) and user interests are PII/device-identifiers: only the owning patron (`isOwner(userId)`) or a verified administrator (`isAdmin()`) may read, list, update, or delete them.
-   - `uid` and `createdAt` are immutable after creation; timestamps (`createdAt`, `updatedAt`) MUST match `request.time`.
-2. **Campaign Integrity (`/pushCampaigns/{campaignId}`)**:
-   - Only verified administrators (`isAdmin()`) may create, update, or delete `pushCampaigns`.
-   - Public/patron reads (`get`/`list`) are strictly gated to `resource.data.status == 'dispatched'` (or `isAdmin()`), preventing drafts or scheduled internal campaigns from leaking.
-3. **Personalized Notification Isolation (`/users/{userId}/notifications/{notificationId}`)**:
-   - Stored as a subcollection under `/users/{userId}` so ownership derives from `{userId}` and parent `/users/{userId}` existence (`exists(...)` on `create`).
-   - Every notification MUST reference a valid, existing `/pushCampaigns/{campaignId}` document (preventing orphaned/spoofed notifications).
-   - Patrons may read/list only their own notifications (`resource.data.userId == request.auth.uid`) and may ONLY update `read`, `deliveredVia`, and `updatedAt` (never tampering with `title`, `body`, `discountPercent`, `userId`, or `campaignId`).
-   - Verified administrators (`isAdmin()`) may create personalized notifications for matched subscribers and manage records.
+## 1. Core Data Invariants
+1. **Global Safety Net**: Every unspecified path denies read and write (`match /{document=**} { allow read, write: if false; }`).
+2. **Patron Profile & RBAC Integrity (`/users/{userId}`)**:
+   - Only the owning patron (`isOwner(userId)`) or a verified administrator (`isAdmin()`) may `get` or `list` user documents.
+   - Non-admin patrons can NEVER create a profile with elevated `role` (`'Super Administrator'` or `'Store Administrator'`) and can NEVER modify `uid`, `email`, or `role` on update.
+3. **Order Ownership & Anti-Tampering (`/orders/{orderId}`)**:
+   - Unauthenticated anonymous order creation in Firestore is disallowed (all guest & checkout orders route through server-authoritative `POST /api/orders`); signed-in users mirroring their own order record MUST enforce `userId == request.auth.uid`, `status == 'Pending'`, allowlisted fields (`keys().hasOnly(...)`), and may NEVER set `paymentDetails.paymentStatus == 'Paid'` or update/delete existing orders.
+   - `get` and `list` on `/orders/{orderId}` strictly enforce `isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid)`.
+4. **Catalog & Settings Immutability (`/products`, `/productSummaries`, `/storeSettings`)**:
+   - Public `read` allowed for storefront browsing; all writes strictly require `isAdmin()`.
+5. **Reviews & Consultations (`/reviews`, `/consultations`, `/videoGenerations`)**:
+   - Reviews validate exact allowlisted keys, rating range `1..5`, string length bounds, and prevent non-admin callers from self-marking `verified: true`!
+   - Consultations strictly enforce `userId == request.auth.uid` on read, list, and create.
+6. **FCM Personalization (`/notificationSubscriptions`, `/pushCampaigns`, `/users/{uid}/notifications`)**:
+   - Preserves strict Master Gate, `exists(...)` campaign check, `request.time` timestamp integrity, `isValidId(...)`, and field-level update allowlists.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads (Must All Return PERMISSION_DENIED)
-1. **ID Poisoning**: Creating `/notificationSubscriptions/<1.5KB-junk-id>` -> rejected by `isValidId(userId)` (`<= 128` & `^[a-zA-Z0-9_\-]+$`).
-2. **Identity Spoofing**: User A creates `/notificationSubscriptions/UserB` with `uid: "UserB"` -> rejected by `isOwner(userId)`.
-3. **UID Mismatch**: User A creates `/notificationSubscriptions/UserA` with `uid: "UserB"` -> rejected by `data.uid == userId`.
-4. **Shadow / Ghost Field Injection**: Patron sends `{ ..., isAdminBypass: true }` on create or update -> rejected by `keys().hasOnly(...)` and `affectedKeys().hasOnly(...)`.
-5. **Unbounded Array / DoW Attack**: Patron sends `preferredFabrics` with 500 strings or a 10KB string -> rejected by `.size() <= 12` and length bounds.
-6. **Timestamp Forgery**: Client passes `createdAt: "2020-01-01T00:00:00Z"` or stale client `Timestamp` -> rejected by `createdAt == request.time` & `updatedAt == request.time`.
-7. **Unverified Email Spoof**: User with `email: "uzairaliuzairali640@gmail.com"` and `email_verified: false` tries to create a `pushCampaigns` doc -> rejected by `email_verified == true` inside `isAdmin()` and `isVerifiedUser()`.
-8. **Blanket Token Harvesting**: Non-admin patron attempts `list` on `/notificationSubscriptions` without `where('uid', '==', auth.uid)` -> rejected by `allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid)`.
-9. **Unauthorized Campaign Creation**: Regular signed-in shopper tries to create `/pushCampaigns/fake-sale` -> rejected by `isAdmin()`.
-10. **Orphaned Notification Injection**: Creating `/users/{uid}/notifications/n1` with non-existent `campaignId: "nonexistent"` -> rejected by `exists(/databases/$(database)/documents/pushCampaigns/$(incoming().campaignId))`.
-11. **Notification Tampering**: Patron tries to update `discountPercent: 99` or `title: "Free Bosski"` on their own `/users/{uid}/notifications/{id}` -> rejected by `affectedKeys().hasOnly(['read', 'deliveredVia', 'updatedAt'])`.
-12. **Cross-User Notification Read**: User A reads `/users/UserB/notifications/n1` -> rejected by `isOwner(userId)` and `resource.data.userId == request.auth.uid`.
+1. **ID Poisoning**: Creating `/orders/<1KB-junk-id>` or `/notificationSubscriptions/<junk-id>` -> rejected by `isValidId()`.
+2. **Identity Spoofing (Profile)**: User A reads or overwrites `/users/UserB` -> rejected by `isOwner(userId)`.
+3. **Self-Role Escalation**: Regular user writes `{ role: 'Super Administrator' }` into `/users/{ownUid}` -> rejected by role immutability & allowlist gate.
+4. **Forged Client Payment Status / Total**: Customer creates `/orders/{id}` with `status: 'Delivered'` or `paymentDetails: { paymentStatus: 'Paid' }` or mismatched `userId` -> rejected by `isValidClientOrderCreate()`.
+5. **Anonymous Order Tracking / Enumeration**: Unauthenticated or non-owner attempts `get` or `list` on `/orders` -> rejected.
+6. **Shadow / Ghost Field Injection**: Patron sends `{ ..., isAdminBypass: true }` or `{ ..., verified: true }` to `/reviews` or `/notificationSubscriptions` -> rejected by `keys().hasOnly(...)` / `verified == false`.
+7. **Unbounded Array / Denial-of-Wallet**: Sending `items` > 50 or `preferredFabrics` > 12 strings -> rejected by list `.size()` caps.
+8. **Timestamp Forgery**: Client passes stale `createdAt` on `/notificationSubscriptions` or `/pushCampaigns` -> rejected by `createdAt == request.time`.
+9. **Unverified Admin Email Spoof**: Account with admin email string and `email_verified: false` tries to write `/products` or `/pushCampaigns` -> rejected by `request.auth.token.email_verified == true`.
+10. **Blanket Collection Scraping**: Non-admin user calls `list` on `/users` or `/consultations` without ownership filter -> rejected by `resource.data.uid == request.auth.uid` / `resource.data.userId == request.auth.uid`.
+11. **Orphaned Notification Injection**: Creating `/users/{uid}/notifications/n1` referencing non-existent `campaignId` -> rejected by `exists(/databases/.../pushCampaigns/...)`.
+12. **Customer Modification of Existing Order**: Customer calls `update` or `delete` on their own `/orders/{orderId}` to change `total` or `status` -> rejected by `allow update, delete: if isAdmin()`.

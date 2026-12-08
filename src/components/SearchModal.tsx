@@ -62,27 +62,27 @@ export const SearchModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-start justify-center pt-16 sm:pt-24 px-4 select-none"
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-start justify-center pt-16 sm:pt-24 px-4 select-none"
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-white max-w-2xl w-full border border-neutral-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-[#0B0B0F] text-[#F7F4EE] max-w-2xl w-full border border-[#D4AF37]/30 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Search Input Bar */}
-        <div className="p-4 sm:p-5 border-b border-neutral-200 flex items-center gap-3 bg-white">
-          <Search className="w-5 h-5 text-black shrink-0" />
+        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center gap-3 bg-[#0E0E13]">
+          <Search className="w-5 h-5 text-[#D4AF37] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             placeholder="Search suits: Johara, Bin Rashid, Wash & Wear, Boski, Lawn..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full text-sm sm:text-base bg-transparent border-none focus:outline-none placeholder:text-neutral-400 text-black font-medium"
+            className="w-full text-sm sm:text-base bg-transparent border-none focus:outline-none placeholder:text-[#8C8478] text-[#F7F4EE] font-medium"
             aria-label="Search catalog"
           />
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="p-1 text-neutral-400 hover:text-black transition-colors"
+              className="p-1 text-[#8C8478] hover:text-[#F7F4EE] transition-colors"
               aria-label="Clear search"
             >
               <X className="w-4 h-4" />
@@ -91,7 +91,7 @@ export const SearchModal: React.FC = () => {
           <button
             onClick={() => setIsSearchOpen(false)}
             aria-label="Close search"
-            className="text-[11px] px-2.5 py-1 bg-neutral-100 text-neutral-700 hover:text-black hover:bg-neutral-200 transition-colors font-bold uppercase tracking-wider"
+            className="text-[11px] px-2.5 py-1 bg-[#14141A] border border-white/15 text-[#B8B0A2] hover:text-[#F7F4EE] hover:border-[#D4AF37] transition-colors font-bold uppercase tracking-wider"
           >
             ESC
           </button>
@@ -101,7 +101,7 @@ export const SearchModal: React.FC = () => {
         <div className="max-h-96 overflow-y-auto p-4 sm:p-5">
           {query.trim() === '' ? (
             <div className="space-y-4">
-              <div className="text-[11px] font-bold uppercase tracking-widest text-neutral-400">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-[#D4AF37]">
                 Popular Searches
               </div>
               <div className="flex flex-wrap gap-2">
@@ -118,7 +118,7 @@ export const SearchModal: React.FC = () => {
                   <button
                     key={item}
                     onClick={() => setQuery(item)}
-                    className="text-xs px-3 py-1.5 bg-neutral-100 hover:bg-black hover:text-white text-neutral-800 transition-all font-medium"
+                    className="text-xs px-3 py-1.5 bg-[#121216] border border-white/15 hover:bg-[#D4AF37] hover:text-[#060608] hover:border-[#D4AF37] text-[#F7F4EE] transition-all font-medium"
                   >
                     {item}
                   </button>
@@ -126,50 +126,59 @@ export const SearchModal: React.FC = () => {
               </div>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="py-8 text-center text-xs text-neutral-500">
-              No suits found matching "{query}". Try searching by brand (e.g. Johara, Tawakkal, Bin Saeed) or fabric (Wash & Wear, Boski).
+            <div className="py-8 text-center text-xs text-[#B8B0A2]">
+              No suits found matching &quot;{query}&quot;. Try searching by brand (e.g. Johara, Tawakkal, Bin Saeed) or fabric (Wash &amp; Wear, Boski).
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 pb-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] pb-1">
                 Found {filtered.length} Suit{filtered.length > 1 ? 's' : ''}:
               </div>
-              {filtered.map((item) => (
-                <div
-                  key={item.id}
-                  onClick={() => handleSelectProduct(item.id, item.slug)}
-                  className="flex items-center gap-3 p-2.5 bg-white hover:bg-neutral-50 border border-neutral-200 cursor-pointer transition-colors group"
-                >
-                  <OptimizedImage
-                    src={item.primaryImage}
-                    alt={`${item.title}`}
-                    width={48}
-                    height={64}
-                    maxWidth={400}
-                    sizes="48px"
-                    loading="lazy"
-                    pictureClassName="w-12 h-16 shrink-0 bg-neutral-100 block overflow-hidden"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[10px] font-bold tracking-wider uppercase text-neutral-500 block break-words [overflow-wrap:anywhere]">
-                      {item.brand || item.gender}
-                    </span>
-                    <h4 className="font-semibold text-xs text-black group-hover:underline line-clamp-2 break-words [overflow-wrap:anywhere] leading-snug">
-                      {item.title}
-                    </h4>
-                    <p className="text-[11px] text-neutral-500 break-words [overflow-wrap:anywhere] leading-snug">
-                      {item.fabric} · {item.cutDetails.length}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-xs font-black text-black tabular-nums">
-                      {formatPrice(item.price)}
+              {filtered.map((item) => {
+                const stocked = item.inStock && (item.stockQuantity ?? 1) > 0;
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => handleSelectProduct(item.id, item.slug)}
+                    className="flex items-center gap-3 p-2.5 bg-[#0E0E13] hover:border-[#D4AF37] border border-white/10 cursor-pointer transition-colors group"
+                  >
+                    <OptimizedImage
+                      src={item.primaryImage}
+                      alt={`${item.title}`}
+                      width={48}
+                      height={64}
+                      maxWidth={400}
+                      sizes="48px"
+                      loading="lazy"
+                      pictureClassName="w-12 h-16 shrink-0 bg-[#14141A] block overflow-hidden"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[10px] font-bold tracking-wider uppercase text-[#D4AF37] block truncate">
+                        {item.brand || item.gender}
+                      </span>
+                      <h4 className="font-semibold text-xs text-[#F7F4EE] group-hover:underline line-clamp-2 leading-snug">
+                        {item.title}
+                      </h4>
+                      <p className="text-[11px] text-[#B8B0A2] leading-snug">
+                        {item.fabric} · {item.cutDetails.length}
+                      </p>
                     </div>
-                    <span className="text-[10px] text-emerald-700 font-semibold uppercase">In Stock</span>
+                    <div className="text-right shrink-0">
+                      <div className="text-xs font-bold text-[#F7F4EE] tabular-nums">
+                        {formatPrice(item.price)}
+                      </div>
+                      <span
+                        className={`text-[10px] font-semibold uppercase ${
+                          stocked ? 'text-emerald-400' : 'text-red-400'
+                        }`}
+                      >
+                        {stocked ? 'In Stock' : 'Out of Stock'}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

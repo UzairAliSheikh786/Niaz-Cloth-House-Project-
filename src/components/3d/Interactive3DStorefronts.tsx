@@ -52,18 +52,18 @@ export const Interactive3DStorefronts: React.FC = () => {
   };
 
   return (
-    <section className="py-14 sm:py-20 bg-[#08080B] border-t border-[#C5A059]/20 relative overflow-hidden select-none">
+    <section className="py-14 sm:py-20 bg-[#09090D] border-t border-white/10 relative overflow-hidden select-none">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <p className="text-xs font-medium tracking-[0.22em] uppercase text-[#D4AF37] mb-1.5">
+            <p className="text-xs font-semibold tracking-[0.22em] uppercase text-[#D4AF37] mb-1.5">
               Curated Departments
             </p>
-            <h2 className="font-serif text-2xl sm:text-4xl text-[#F7F4EE] font-normal tracking-wide">
+            <h2 className="font-serif text-2xl sm:text-4xl text-[#F7F4EE] font-bold tracking-tight">
               The Couture Showcases
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-[#F7F4EE]/60 max-w-md leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#B8B0A2] max-w-md leading-relaxed">
             Direct from certified mills and master weavers to your wardrobe. Select a department to explore fabrics in detail.
           </p>
         </div>
@@ -88,7 +88,7 @@ export const Interactive3DStorefronts: React.FC = () => {
               transform: `perspective(1200px) rotateX(${womenRotate.x}deg) rotateY(${womenRotate.y}deg)`,
               transition: womenRotate.x === 0 ? 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)' : 'transform 0.1s ease-out',
             }}
-            className="group relative cursor-pointer border border-[#C5A059]/30 hover:border-[#D4AF37] bg-[#101014] overflow-hidden flex flex-col justify-end min-h-[420px] sm:min-h-[480px] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+            className="group relative cursor-pointer border border-white/15 hover:border-[#D4AF37] bg-[#0E0E13] overflow-hidden flex flex-col justify-end min-h-[420px] sm:min-h-[480px] rounded-md shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
           >
             <div
               className="absolute inset-0 pointer-events-none z-20 transition-opacity duration-300"
@@ -113,7 +113,7 @@ export const Interactive3DStorefronts: React.FC = () => {
 
             <div className="relative z-10 p-5 sm:p-8 space-y-3 min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#D4AF37]">
-                <span>Women's Couture</span>
+                <span>Women&apos;s Couture</span>
                 <span aria-hidden="true">·</span>
                 <span>3-Piece Unstitched</span>
               </div>
@@ -122,19 +122,19 @@ export const Interactive3DStorefronts: React.FC = () => {
                 Festive Lawn &amp; Chiffon
               </h3>
 
-              <p className="text-xs sm:text-sm text-[#F7F4EE]/75 max-w-md leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#B8B0A2] max-w-md leading-relaxed">
                 Embroidered silk, zari chiffon, and seasonal lawn ensembles by Johara, Bin Saeed, and Tawakkal.
               </p>
 
               <div className="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
                 {sampleWomenProduct && (
-                  <div className="text-xs text-[#E8D5A7]/85 min-w-0 flex-1">
+                  <div className="text-xs text-[#E8D5A7] min-w-0 flex-1">
                     <span className="block line-clamp-1 font-medium text-[#F7F4EE]">{sampleWomenProduct.title}</span>
                     <span className="text-[#D4AF37] tabular-nums">{formatPrice(sampleWomenProduct.price)}</span>
                   </div>
                 )}
 
-                <span className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-[#D4AF37] group-hover:bg-[#E5C158] text-[#060608] text-xs font-semibold tracking-widest uppercase transition-colors shrink-0 rounded-xs">
+                <span className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-[#D4AF37] group-hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-widest uppercase transition-colors shrink-0 rounded-xs">
                   <span>Explore</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
@@ -161,7 +161,7 @@ export const Interactive3DStorefronts: React.FC = () => {
               transform: `perspective(1200px) rotateX(${menRotate.x}deg) rotateY(${menRotate.y}deg)`,
               transition: menRotate.x === 0 ? 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)' : 'transform 0.1s ease-out',
             }}
-            className="group relative cursor-pointer border border-[#C5A059]/30 hover:border-[#D4AF37] bg-[#101014] overflow-hidden flex flex-col justify-end min-h-[420px] sm:min-h-[480px] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+            className="group relative cursor-pointer border border-white/15 hover:border-[#D4AF37] bg-[#0E0E13] overflow-hidden flex flex-col justify-end min-h-[420px] sm:min-h-[480px] rounded-md shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
           >
             <div
               className="absolute inset-0 pointer-events-none z-20 transition-opacity duration-300"
@@ -186,7 +186,7 @@ export const Interactive3DStorefronts: React.FC = () => {
 
             <div className="relative z-10 p-5 sm:p-8 space-y-3 min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#D4AF37]">
-                <span>Men's Sartorial</span>
+                <span>Men&apos;s Sartorial</span>
                 <span aria-hidden="true">·</span>
                 <span>4.5m Double Width</span>
               </div>
@@ -195,19 +195,19 @@ export const Interactive3DStorefronts: React.FC = () => {
                 Pure Boski &amp; Suiting
               </h3>
 
-              <p className="text-xs sm:text-sm text-[#F7F4EE]/75 max-w-md leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#B8B0A2] max-w-md leading-relaxed">
                 Authentic 8-pound Chinese Boski silk, wrinkle-resistant Wash &amp; Wear, combed cotton, and Kamalia Khaddar.
               </p>
 
               <div className="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
                 {sampleMenProduct && (
-                  <div className="text-xs text-[#E8D5A7]/85 min-w-0 flex-1">
+                  <div className="text-xs text-[#E8D5A7] min-w-0 flex-1">
                     <span className="block line-clamp-1 font-medium text-[#F7F4EE]">{sampleMenProduct.title}</span>
                     <span className="text-[#D4AF37] tabular-nums">{formatPrice(sampleMenProduct.price)}</span>
                   </div>
                 )}
 
-                <span className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-[#D4AF37] group-hover:bg-[#E5C158] text-[#060608] text-xs font-semibold tracking-widest uppercase transition-colors shrink-0 rounded-xs">
+                <span className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-[#D4AF37] group-hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-widest uppercase transition-colors shrink-0 rounded-xs">
                   <span>Explore</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>

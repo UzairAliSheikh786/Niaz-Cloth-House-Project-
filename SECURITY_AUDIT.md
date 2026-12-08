@@ -1,68 +1,24 @@
-# Niaz Cloth House — Cybersecurity Audit & Remediation Matrix
+# Niaz Cloth House — Comprehensive Security Audit (Phase 1 Baseline)
 
-**Audit Date**: November 10, 2026  
-**Auditor**: Senior Cybersecurity & Application Security Architect  
-**Classification**: High-Priority Security Remediation  
+**Scope**: Express API (`server.ts`), Client Auth & Token Handling (`AdminPage.tsx`, `PatronAuthModal.tsx`, `WhatsAppCatalogSyncModal.tsx`), Checkout & Payments (`CheckoutModal.tsx`, `ShopContext.tsx`), Cloud Firestore Rules (`firestore.rules`), and Storage/File Handling.
 
 ---
 
-## 1. Vulnerability Findings & Risk Assessment
+## 1. Critical & High-Severity Findings Verified in Code
 
-| Ref | Target Component | Vulnerability Description | Severity | Remediation Plan |
+| ID | Location | Vulnerability & Exact Evidence | Risk | Required Remediation |
 |---|---|---|---|---|
-| **SEC-01** | `firestore.rules` `/orders/{orderId}` | Public read via `allow get: if true;`. Anyone knowing or guessing an order ID can view full customer PII (name, phone, WhatsApp, full delivery address, order items). | **CRITICAL** | Restrict `get` to authenticated account owner (`resource.data.userId == request.auth.uid`) or verified administrator. For guest order tracking, enforce a secure server proxy with phone/email verification. |
-| **SEC-02** | `firestore.rules` `/users/{userId}` | Broad read via `allow read: if isSignedIn();`. Any authenticated customer could query and read another customer's profile document. | **HIGH** | Restrict `read` to `isOwner(userId) || isAdmin()`. |
-| **SEC-03** | `server.ts` `GET /api/orders` | Unauthenticated endpoint returning complete list of all orders including customer phone numbers, addresses, and order history. | **CRITICAL** | Protect endpoint with `requireAdminAuth` middleware validating session token or admin secret header. |
-| **SEC-04** | `server.ts` `POST /api/orders` | Unvalidated client pricing. Server accepted arbitrary `subtotal` and `total` from request payload without recalculating from database. | **CRITICAL** | Implement server-side authoritative price recalculation: validate product IDs, verify in-stock status, fetch authoritative unit price, add design option prices, check active promotions, compute shipping fee. |
-| **SEC-05** | `server.ts` `PATCH /api/orders/:id/status` | Unauthenticated status update. Anyone could change order status to `Delivered` or `Cancelled`. | **HIGH** | Enforce admin authentication middleware and validate allowed status transitions. |
-| **SEC-06** | `firestore.rules` Admin Check | Admin email checks lacked `email_verified == true`, making email spoofing theoretically possible if unverified email providers were enabled. | **MEDIUM** | Add `request.auth.token.email_verified == true` to `isAdmin()` helper. |
-| **SEC-07** | `server.ts` Admin Endpoints | Endpoints `/api/admin/backups`, `/api/admin/upload-image`, `/api/load-test/run` lacked uniform rate limiting and session guard. | **MEDIUM** | Apply token-bucket rate limiter and administrative session validation. |
-| **SEC-08** | Client Pricing & Promos | Frontend components displaying simulated strike-through discounts without an active administrator promotion. | **MEDIUM** | Strictly enforce pricing rules: no discount is displayed unless an active, non-expired promotion exists in store settings. |
+| **SEC-01** | `server.ts:1223-1255` | **Order Tracking IDOR**: `GET /api/orders/track/:id` validates `?phone=` *only if* `phone` query parameter is provided (`if (phone)` at line `1231`). Omitting `?phone=` on predictable sequential IDs (`NCH-1970-xxxxx` / `NCH-1977-1042`) discloses customer city, items, quantities, payment method, subtotal, and total. | **CRITICAL** | Require mandatory customer verification (`phone` matching customer record OR signed verification token) on `/api/orders/track/:id`; replace sequential 4/5-digit numeric IDs with high-entropy unguessable references (`NCH-70-<8 hex/alnum>`); never expose full address or phone publicly. |
+| **SEC-02** | `server.ts:895,1060,1405,1500,1510,1524` | **Unauthenticated Sensitive Admin/Ops Endpoints**: `GET /api/diagnostics`, `POST /api/cache/purge`, `POST /api/load-test/run`, `GET /api/load-test/history`, `GET /api/admin/backups`, and `POST /api/admin/backups/create` have **no `requireAdminAuth` middleware**. (`AdminPage.tsx:509,527,754` also omits Bearer headers when calling purge/load-test/upload). | **CRITICAL** | Enforce `requireAdminAuth` on all `/api/admin/*`, `/api/cache/*`, `/api/load-test/*`, `/api/diagnostics`, and mutating inventory/backup endpoints. Update client admin fetch wrapper to send credentials cleanly. |
+| **SEC-03** | `server.ts:1191-1210` & `AdminPage.tsx:783-815` | **SVG Upload Stored XSS & Unbounded File Write**: `/api/admin/upload-image` accepts arbitrary base64 MIME types via `/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/`, allowing `image/svg+xml` script execution under `/images/*`, lacks decoded binary magic-byte checks, lacks explicit size limit rejection (`413`), and lacks path traversal confinement. Client silently stores raw multi-MB base64 strings directly inside Firestore docs on upload failure. | **CRITICAL** | Allow strictly `png`, `jpeg`/`jpg`, `webp`; verify binary magic bytes; enforce strict `<= 5 MB` image cap; neutralize filename and confine writes inside `path.resolve(PUBLIC_IMAGES_DIR)` with `path.sep` prefix check; block client raw base64 catalog writes to Firestore. |
+| **SEC-04** | `server.ts:1258-1353`, `CheckoutModal.tsx`, `ShopContext.tsx` | **Authoritative Order, Stock & Payment Tampering**: Client calculates/asserts simulated card payment (`paymentStatus: 'Paid'`, demo `"4242"` + OTP `"849201"`), `POST /api/orders` checks only static `INITIAL_PRODUCTS` (ignoring admin-created/edited products and `inStock`), does not validate stock quantity or reserve stock atomically, and accepts no `idempotencyKey`. | **HIGH** | Rebuild order engine so server resolves prices, promos, shipping, and real stock atomically from durable store; reject negative/zero quantities & out-of-stock SKUs; enforce idempotency keys; mark card gateway unconfigured/server-webhook-only unless verified via webhook HMAC signature—never trust client `"Paid"`. |
+| **SEC-05** | `firestore.rules:236-237,347-366,369-380,403-407` | **Firestore Privilege Escalation & Forged Order Creation**: <br>1. `/users/{userId}` `allow read, write: if isOwner(userId)` lets any user self-write an arbitrary `role` (`Super Administrator`) into their own document.<br>2. `/orders/{orderId}` `allow create` permits unauthenticated anonymous users to create documents claiming `status: 'Delivered'` or `paymentStatus: 'Paid'` and arbitrary `total` / missing `userId` ownership check.<br>3. `/reviews/{reviewId}` & `/consultations/{consultationId}` lack `keys().hasOnly(...)` field allowlists and server-time constraints (`request.time`); `/reviews` allows unauthenticated fake creations.<br>4. Notice `src/firebase.ts:196-216` logs errors with `console.warn` instead of propagating security failures clearly on rejected writes. | **CRITICAL** | Restrict user profile fields (`role` immutable by non-admins); tighten `/orders` rules so clients cannot forge administrative statuses/paymentStatus or someone else's `userId`; add `keys().hasOnly(...)`, length bounds, `isValidId`, and `request.time` validation across `/reviews`, `/consultations`, `/products`, `/storeSettings`, `/orders`. Verify with `npx eslint firestore.rules` and automated dirty-dozen tests. |
+| **SEC-06** | `AdminPage.tsx:187-296,314-315`, `PatronAuthModal.tsx:172-173`, `WhatsAppCatalogSyncModal.tsx:237` | **XSS-Exposed Admin Token Persistence**: `niaz_admin_token` is persisted in both `localStorage` and `sessionStorage`. Any XSS script can exfiltrate long-lived admin Bearer tokens. `POST /api/admin/logout` (`server.ts:1186`) performs zero token revocation. `server.ts:1089` lacks per-account lockout and `AdminPage.tsx:406` password change is fake. | **HIGH** | Remove all `localStorage` and `sessionStorage` storage of admin tokens. Authenticate admin via `HttpOnly; Secure; SameSite=None; Partitioned` cookie paired with `Origin` validation + short-lived in-memory Bearer/CSRF state, add `jti` token revocation denylist on logout, enforce brute-force lockout, and add scrypt-hashed first-run setup + real password change when env override is absent. |
+| **SEC-07** | `server.ts:469-473,1373-1386,1645-1651` | **Reflected XSS, Unvalidated Reviews, Missing Security Headers**: <br>1. `GET /google:token.html` reflects unescaped `req.params.token` in `text/html`.<br>2. `POST /api/reviews` accepts arbitrary unsanitized payloads without rate limits or schema check and hardcodes `verified: true`.<br>3. Express omits `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `Content-Security-Policy`; error handler can leak `err.message`. | **MEDIUM–HIGH** | Strictly validate `[a-fA-F0-9]+` token on `/google:token.html`; enforce security response headers middleware; restrict CORS & Origin on authenticated mutations; sanitize all JSON API errors (zero stack traces); rate-limit reviews/orders and mark public reviews `verified: false` unless tied to a verified order. |
+| **SEC-08** | `package.json`, `bun.lock` | **Known Dependency Vulnerabilities**: Package audit (`bun audit`) reported 23 dependency advisories (2 critical, 13 high, 6 moderate, 2 low) and outdated `@google/genai` (`2.4.0`). | **MEDIUM** | Upgrade `@google/genai` and validate runtime dependencies; keep secrets strictly server-side (`process.env`). |
 
 ---
 
-## 2. Hardened Access Control Specification
-
-### A. Firestore Rules Hardening
-- **Global Default**: `match /{document=**} { allow read, write: if false; }`
-- **Admins Collection / Verified Email**:
-  ```javascript
-  function isAdmin() {
-    return isSignedIn() && (
-      (request.auth.token.email in ['uzairaliuzairali640@gmail.com', 'admin@nch.com', 'admin@niazclothhouse.com'] &&
-       request.auth.token.email_verified == true) ||
-      exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-    );
-  }
-  ```
-- **Orders Access**:
-  - `allow create`: Allowed with schema validation (`id`, `customer`, `items`, `total`, `paymentMethod`).
-  - `allow get`: Restricted to `isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid)`.
-  - `allow list`: Restricted to `isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid)`.
-  - `allow update, delete`: Restricted to `isAdmin()`.
-- **Users Access**:
-  - `allow read, write`: Restricted to `isOwner(userId) || isAdmin()`.
-
-### B. Express Server Security Middleware
-- **Header Hardening**:
-  - `X-Content-Type-Options: nosniff`
-  - `X-Frame-Options: SAMEORIGIN`
-  - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
-- **Rate Limiting**:
-  - General API: 100 requests per minute per IP.
-  - Checkout / Order Submission: 10 requests per 5 minutes per IP.
-  - Admin Authentication: 5 attempts per 15 minutes per IP.
-- **Server Authoritative Order Calculation**:
-  - Browser passes `{ items: [{ productId, quantity, selectedDesignId }], customer, paymentMethod }`.
-  - Server looks up products in authoritative catalog.
-  - Subtotal = Sum(product.price * quantity + (designOption.additionalPrice || 0) * quantity).
-  - Shipping = Subtotal >= settings.freeShippingThreshold ? 0 : settings.shippingFee.
-  - Discount = Active Promotion ? (Subtotal * promotion.discountPercent / 100) : 0.
-  - Total = Subtotal - Discount + Shipping.
-  - Mismatch between client expectation and server calculation logs an audit warning and uses server total.
-
----
-
-## 3. Residual Risks & Gateway Credentials
-- Real-time card processing (e.g. PayMob, CyberSource) requires external merchant credentials.
-- Until merchant API keys are provisioned in `.env`, manual payment gateways (EasyPaisa, JazzCash, Direct Bank Transfer) operate via verified manual transaction references (`transactionId`), and Cash on Delivery operates with payment status `COD (Pending Collection)`.
+## 2. Residual Operational Requirements
+- Real card gateway settlement requires merchant API & webhook secrets configured via environment variables (`PAYFAST_*` / `STRIPE_*`); until provisioned, online card payment must **never** fabricate OTP approval or `'Paid'` status in client or server code.
+- Express runtime relies on local durable JSON ledger + optional Firebase client rules because no Firebase Admin service account credential is injected in standard preview containers. Production deployments with Firebase Admin credentials should layer server SDK order writes directly atop Firestore rules.

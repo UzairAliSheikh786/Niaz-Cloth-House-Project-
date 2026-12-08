@@ -61,7 +61,7 @@ export const BrandEntranceReveal: React.FC<BrandEntranceRevealProps> = ({
       aria-label="Niaz Cloth House Luxury Boutique Entrance"
       onClick={handleDismiss}
       onMouseMove={handleMouseMove}
-      className={`fixed inset-0 z-50 flex items-center justify-center cursor-pointer select-none overflow-hidden transition-all duration-600 bg-[#1F1F1F]/95 backdrop-blur-md ${
+      className={`fixed inset-0 z-50 flex items-center justify-center cursor-pointer select-none overflow-hidden transition-all duration-600 bg-[#060608]/95 backdrop-blur-md ${
         isExiting ? 'opacity-0 pointer-events-none scale-105' : 'opacity-100 scale-100'
       }`}
     >
@@ -91,7 +91,7 @@ export const BrandEntranceReveal: React.FC<BrandEntranceRevealProps> = ({
       >
         {/* Refined Heritage Monogram Emblem */}
         <div className="flex items-center justify-center mb-2">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-[#D4AF37]/60 bg-[#1F1F1F] flex items-center justify-center shadow-[0_4px_30px_rgba(212,175,55,0.2)] relative">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-[#D4AF37]/60 bg-[#0B0B0F] flex items-center justify-center shadow-[0_4px_30px_rgba(212,175,55,0.2)] relative">
             <span className="font-serif text-2xl sm:text-3xl font-light text-[#D4AF37] tracking-[0.2em] pl-1">
               NCH
             </span>
@@ -137,7 +137,7 @@ export const BrandEntranceReveal: React.FC<BrandEntranceRevealProps> = ({
               e.stopPropagation();
               handleDismiss();
             }}
-            className="px-8 py-3 bg-[#D4AF37] hover:bg-[#E5C158] text-[#1F1F1F] text-xs font-medium tracking-[0.25em] uppercase transition-all duration-300 inline-flex items-center gap-3 shadow-lg hover:shadow-[#D4AF37]/30"
+            className="px-8 py-3 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-[0.25em] uppercase transition-all duration-300 inline-flex items-center gap-3 shadow-lg hover:shadow-[#D4AF37]/30"
           >
             <span>Enter Boutique</span>
             <ArrowRight className="w-4 h-4" />
@@ -156,7 +156,7 @@ export const BrandEntranceReveal: React.FC<BrandEntranceRevealProps> = ({
           e.stopPropagation();
           handleDismiss();
         }}
-        className="absolute top-6 right-6 px-4 py-2 text-[#E8E0D2]/70 hover:text-[#F7F4EE] transition-colors z-20 flex items-center gap-1.5 border border-[#D4AF37]/30 hover:border-[#D4AF37] bg-[#1F1F1F]/60"
+        className="absolute top-6 right-6 px-4 py-2 text-[#E8E0D2]/70 hover:text-[#F7F4EE] transition-colors z-20 flex items-center gap-1.5 border border-[#D4AF37]/30 hover:border-[#D4AF37] bg-[#0B0B0F]/80"
         aria-label="Skip entrance animation"
       >
         <span className="text-[11px] tracking-widest uppercase font-sans">Skip</span>

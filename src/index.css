@@ -5,11 +5,13 @@
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', 'Space Mono', monospace;
 
-  /* Niaz Cloth House Royal Noir & Champagne Gold Palette (Est. 1970) */
-  --color-noir: #060608;
-  --color-onyx: #111115;
+  /* Niaz Cloth House Heritage Obsidian Black & Gold Palette (Est. 1970) */
+  --color-cream: #060608;
+  --color-surface: #0E0E13;
   --color-ivory: #F7F4EE;
-  --color-charcoal: #18181C;
+  --color-noir: #060608;
+  --color-onyx: #121216;
+  --color-charcoal: #0B0B0F;
   --color-gold: #D4AF37;
   --color-champagne: #C5A059;
   --color-gold-light: #E8D5A7;
@@ -89,16 +91,16 @@ h1, h2, h3, h4, .font-display {
   font-family: 'Playfair Display', Georgia, serif;
 }
 
-/* Luxury Noir & Gold Scrollbar */
+/* Heritage Obsidian & Gold Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0B0B0E;
+  background: #0E0E13;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C5A059;
+  background: #8A6D29;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
@@ -115,23 +117,23 @@ h1, h2, h3, h4, .font-display {
 
 /* Luxury Atelier Glass & Card Utilities */
 .glass-atelier {
-  background: rgba(17, 17, 21, 0.9);
+  background: rgba(14, 14, 19, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(197, 160, 89, 0.25);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  box-shadow: 0 10px 36px -6px rgba(0, 0, 0, 0.72);
 }
 
 .glass-atelier-dark {
-  background: rgba(10, 10, 14, 0.94);
+  background: rgba(6, 6, 8, 0.96);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(212, 175, 55, 0.28);
-  box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  box-shadow: 0 12px 44px -10px rgba(0, 0, 0, 0.85);
 }
 
 .gold-glow {
-  box-shadow: 0 0 25px -4px rgba(212, 175, 55, 0.35);
+  box-shadow: 0 0 25px -4px rgba(212, 175, 55, 0.3);
 }
 
 @keyframes fadeIn3D {

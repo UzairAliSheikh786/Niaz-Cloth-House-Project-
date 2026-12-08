@@ -46,11 +46,11 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ items }) => {
 
           return (
             <li key={`${item.path}-${index}`} className="flex items-center gap-1.5 min-w-0 max-w-full">
-              {index > 0 && <ChevronRight className="w-3.5 h-3.5 text-[#C5A059]/45 shrink-0" aria-hidden="true" />}
+              {index > 0 && <ChevronRight className="w-3.5 h-3.5 text-[#D4AF37]/60 shrink-0" aria-hidden="true" />}
               {isLast ? (
                 <span
                   aria-current="page"
-                  className="font-semibold text-[#D4AF37] min-w-0 max-w-full break-words [overflow-wrap:anywhere] leading-snug"
+                  className="font-semibold text-[#F7F4EE] min-w-0 max-w-full break-words [overflow-wrap:anywhere] leading-snug"
                 >
                   {item.name}
                 </span>
@@ -79,7 +79,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ items }) => {
                   }}
                   className="hover:text-[#D4AF37] transition-colors flex items-center gap-1 hover:underline min-w-0 max-w-full break-words [overflow-wrap:anywhere]"
                 >
-                  {index === 0 && <Home className="w-3.5 h-3.5 text-[#C5A059] shrink-0" aria-hidden="true" />}
+                  {index === 0 && <Home className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" aria-hidden="true" />}
                   <span className="min-w-0 break-words [overflow-wrap:anywhere]">{item.name}</span>
                 </a>
               )}

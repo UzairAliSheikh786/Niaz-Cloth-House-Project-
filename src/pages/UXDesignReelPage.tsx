@@ -339,12 +339,12 @@ export const UXDesignReelPage: React.FC = () => {
           {/* Center-Bottom Website Screen Card + Bold Gold Banner */}
           <div className="relative z-20 px-4 pb-6 space-y-3.5">
             {/* Floating Live Niaz Cloth House Website Screen Card */}
-            <div className="bg-[#FAF8F4] text-[#1F1F1F] border border-[#D4AF37] p-2.5 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[#1F1F1F]/10 pb-1.5 mb-2">
-                <span className="font-serif text-[10px] font-bold tracking-[0.14em] uppercase text-[#1F1F1F]">
+            <div className="bg-[#0B0B0F] text-[#F7F4EE] border border-[#D4AF37] p-2.5 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-white/10 pb-1.5 mb-2">
+                <span className="font-serif text-[10px] font-bold tracking-[0.14em] uppercase text-[#F7F4EE]">
                   Niaz Cloth House Storefront
                 </span>
-                <span className="text-[8px] uppercase tracking-widest text-[#8A6D1D] font-semibold">
+                <span className="text-[8px] uppercase tracking-widest text-[#D4AF37] font-semibold">
                   Pre-Launch UX Audit
                 </span>
               </div>

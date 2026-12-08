@@ -1,4 +1,4 @@
-import { Product } from '../types';
+import type { Product } from '../types.ts';
 
 export type WhatsAppSyncFormat = 'full-digest' | 'segmented-batches' | 'single-card' | 'meta-csv';
 
@@ -23,7 +23,7 @@ export interface SyncBatch {
 }
 
 export const STORE_WHATSAPP_NUMBER = '923346565636'; // 0334-6565636
-export const STORE_ADDRESS = 'Shop # 166-C / # 170 Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi';
+export const STORE_ADDRESS = 'Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi';
 export const STORE_NAME = 'Niaz Cloth House (Since 1970)';
 export const STORE_BASE_URL = 'https://nch.com';
 

@@ -214,7 +214,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       {
         id: 'boski-seal',
         name: 'Imperial Gold-Woven Seal Edge Cut (4.5m)',
-        description: 'Featuring an authentic commemorative gold silk selvedge marking 1977 origin.',
+        description: 'Featuring an authentic commemorative gold silk selvedge marking 1970 origin.',
         additionalPrice: 1500,
       },
     ],
@@ -224,7 +224,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       ironing: 'Iron inside-out on low silk heat with a damp press cloth.',
       preservation: 'Wrap in breathable muslin or mulmul cloth away from direct sunlight.',
     },
-    heritageNotes: 'Niaz Cloth House has imported authentic Chinese Boski bolts since 1977, certified by thread count density test.',
+    heritageNotes: 'Niaz Cloth House has imported authentic Chinese Boski bolts since 1970, certified by thread count density test.',
   },
   {
     id: 'nch-002',
@@ -1924,7 +1924,7 @@ export const HERITAGE_TIMELINE = [
   {
     year: '1970',
     title: 'The Foundation in Rawalpindi',
-    description: 'Haji Niaz Ahmad opens the unstitched fabric shop at 170 Paris Bazaar, Rawalpindi. Today, his family carries forward the legacy with the shop name unchanged.',
+    description: 'Haji Niaz Ahmad opens the unstitched fabric shop at Shop # 166-C, Paris Bazaar, Rawalpindi. Today, his family carries forward the legacy with the shop name unchanged.',
   },
   {
     year: '1989',

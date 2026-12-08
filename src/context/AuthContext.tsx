@@ -60,8 +60,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalView, setAuthModalView] = useState<'login' | 'signup' | 'forgot' | 'profile'>('login');
 
-  // Admin authorization check (hardened to verified admin email)
-  const isAdmin = user ? (user.email === 'uzairaliuzairali640@gmail.com' || user.email === 'admin@nch.com' || user.email === 'admin@niazclothhouse.com') : false;
+  // Admin authorization check (requires verified email matching Firestore isAdmin())
+  const isAdmin = Boolean(
+    user &&
+      user.emailVerified &&
+      (user.email === 'uzairaliuzairali640@gmail.com' ||
+        user.email === 'admin@nch.com' ||
+        user.email === 'admin@niazclothhouse.com')
+  );
 
   useEffect(() => {
     analytics.init();
@@ -74,24 +80,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const userDocRef = doc(db, 'users', currentUser.uid);
           const snap = await getDoc(userDocRef);
-          const assignedRole = currentUser.email === 'uzairaliuzairali640@gmail.com' 
-            ? 'Super Administrator' 
-            : (currentUser.email === 'admin@nch.com' || currentUser.email === 'admin@niazclothhouse.com' ? 'Store Administrator' : 'Customer');
+          const isVerifiedAdmin = Boolean(
+            currentUser.emailVerified &&
+              (currentUser.email === 'uzairaliuzairali640@gmail.com' ||
+                currentUser.email === 'admin@nch.com' ||
+                currentUser.email === 'admin@niazclothhouse.com')
+          );
+          const assignedRole = isVerifiedAdmin
+            ? currentUser.email === 'uzairaliuzairali640@gmail.com'
+              ? 'Super Administrator'
+              : 'Store Administrator'
+            : 'Customer';
 
           const now = new Date().toISOString();
           if (snap.exists()) {
             const data = snap.data() as PatronProfile;
-            const updatedProfile: PatronProfile = {
-              ...data,
-              email: currentUser.email || data.email,
+            const patchProfile: Partial<PatronProfile> = {
               displayName: currentUser.displayName || data.displayName || 'Customer',
               photoURL: currentUser.photoURL || data.photoURL || '',
               isOnline: true,
               lastLoginAt: now,
-              role: assignedRole,
+              ...(isVerifiedAdmin ? { role: assignedRole } : {}),
             };
-            await setDoc(userDocRef, updatedProfile, { merge: true });
-            setUserProfile(updatedProfile);
+            await setDoc(userDocRef, patchProfile, { merge: true });
+            setUserProfile({ ...data, ...patchProfile });
           } else {
             const newProfile: PatronProfile = {
               uid: currentUser.uid,
@@ -109,7 +121,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setUserProfile(newProfile);
           }
         } catch (err) {
-          handleFirestoreError(err, OperationType.GET, `users/${currentUser.uid}`);
           errorTracker.captureException(err, { category: 'auth' });
         }
       } else {

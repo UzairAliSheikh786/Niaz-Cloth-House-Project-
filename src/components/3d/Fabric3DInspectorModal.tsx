@@ -231,7 +231,7 @@ export const Fabric3DInspectorModal: React.FC<Fabric3DInspectorModalProps> = ({
     drapeMesh.receiveShadow = !isSoftwareGl;
     boltGroup.add(drapeMesh);
 
-    // Part 5: Embossed Brass Niaz 1977 Seal Medallion
+    // Part 5: Embossed Brass Niaz 1970 Seal Medallion
     const sealGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.05, 32);
     const sealMesh = new THREE.Mesh(sealGeo, brassMat);
     sealMesh.rotation.x = Math.PI * 0.5;
@@ -637,7 +637,7 @@ export const Fabric3DInspectorModal: React.FC<Fabric3DInspectorModalProps> = ({
             {product && (
               <button
                 onClick={handleAddToCart}
-                className="w-full py-3 px-4 bg-white hover:bg-neutral-200 text-black text-xs font-sans font-bold tracking-[0.2em] uppercase transition-all shadow-md active:scale-98 flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-sans font-bold tracking-[0.2em] uppercase transition-all shadow-md active:scale-98 flex items-center justify-center gap-2"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>Add to Shopping Bag</span>

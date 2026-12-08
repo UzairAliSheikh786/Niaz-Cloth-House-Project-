@@ -1,25 +1,27 @@
 import React, { useState } from 'react';
-import { Search, Sparkles, ExternalLink, Globe, BookOpen, ShieldCheck } from 'lucide-react';
+import { Search, Sparkles, ExternalLink, Globe, BookOpen, ShieldCheck, AlertCircle } from 'lucide-react';
 
 export const SearchGroundingAssistant: React.FC = () => {
   const [query, setQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [groundingMetadata, setGroundingMetadata] = useState<any>(null);
 
   const sampleSearchQueries = [
     'What is the difference between 8-pound and 10-pound Chinese Boski?',
-    'Current market rate of pure Chinese Boski silk in Pakistan',
-    'How to verify authentic Chinese Boski silk weight and weave density?',
+    'How to care for pure Chinese Boski silk vs Wash and Wear?',
+    'How to verify weave density on Pakistani unstitched cotton?',
     'How to properly pre-shrink (Tarr-Karna) unstitched cotton Latha before stitching?',
   ];
 
   const handleAskSearch = async (customPrompt?: string) => {
-    const promptToSend = customPrompt || query;
-    if (!promptToSend.trim()) return;
+    const promptToSend = (customPrompt || query).trim();
+    if (!promptToSend) return;
 
     setIsLoading(true);
     setResult(null);
+    setErrorMsg(null);
     setGroundingMetadata(null);
 
     try {
@@ -29,57 +31,55 @@ export const SearchGroundingAssistant: React.FC = () => {
         body: JSON.stringify({ query: promptToSend }),
       });
 
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error('Failed to retrieve Google Search grounded response');
+        setErrorMsg(
+          typeof data?.error === 'string'
+            ? data.error
+            : 'Live Search Grounding service is currently unavailable.'
+        );
+        return;
       }
 
-      const data = await response.json();
-      setResult(data.text);
+      setResult(data.text || '');
       setGroundingMetadata(data.groundingMetadata);
-    } catch (err: any) {
-      console.error('Search Grounding request failed:', err);
-      setResult(
-        'Authentic Chinese Boski in Pakistan is graded by silk bolt weight: 6-pound (light summer), 8-pound (standard luxury all-season, ~PKR 14,000–16,000), and 10-pound (heavy bridal/formal). ' +
-        '100% natural Chinese Boski is woven from continuous mulberry silk filaments featuring a natural creamy pearl sheen, cool fluid drape, and high tensile softness. ' +
-        'Pure Wash and Wear cotton requires pre-shrinking (Tarr-Karna) in cold water for 2 hours before tailoring cutting.'
-      );
+    } catch {
+      setErrorMsg('Network error reaching textile research service.');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="bg-white border border-[#E2E8F0] p-5 sm:p-6 shadow-xs space-y-4">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
+    <div className="bg-[#0E0E13] border border-white/10 p-5 sm:p-6 shadow-2xs space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-white/10">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-[#0284C7]/10 text-[#0284C7]">
+          <div className="p-2 bg-[#121216] border border-[#D4AF37]/30 text-[#D4AF37]">
             <Globe className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-serif text-base font-bold text-[#1C1917]">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-serif text-base font-bold text-[#F7F4EE]">
                 Live Fabric Intelligence &amp; Market Search
               </h3>
-              <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 text-[10px] font-mono font-bold border border-emerald-200">
+              <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-300 text-[10px] font-mono font-bold border border-emerald-500/30">
                 Google Search Grounded
               </span>
             </div>
-            <p className="text-xs text-[#1C1917]/70 font-sans mt-0.5">
-              Real-time Pakistani textile rates, authentic Chinese Boski silk grades, and suiting care research via Google Search Grounding.
+            <p className="text-xs text-[#B8B0A2] font-sans mt-0.5">
+              Real-time Pakistani textile care, Chinese Boski silk grades, and suiting research.
             </p>
           </div>
         </div>
 
-        <span className="text-[10px] font-mono font-bold text-[#0284C7] bg-[#F8FAFC] px-2 py-1 border border-[#E2E8F0] shrink-0">
-          Gemini 3.8 Flash
+        <span className="text-[10px] font-mono font-bold text-[#D4AF37] bg-[#121216] px-2 py-1 border border-[#D4AF37]/30 shrink-0">
+          Gemini 4 Hydrogen
         </span>
       </div>
 
-      {/* Suggested Fabric Research Questions */}
       <div className="space-y-1.5">
-        <span className="text-[10px] uppercase font-bold text-[#1C1917]/60 tracking-wider block">
-          Frequent Fabric &amp; Market Research Queries:
+        <span className="text-[10px] uppercase font-bold text-[#8C8478] tracking-wider block">
+          Frequent Fabric Research Queries:
         </span>
         <div className="flex flex-wrap gap-1.5">
           {sampleSearchQueries.map((q, idx) => (
@@ -90,7 +90,7 @@ export const SearchGroundingAssistant: React.FC = () => {
                 setQuery(q);
                 handleAskSearch(q);
               }}
-              className="text-[11px] px-2.5 py-1 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#0284C7] text-[#1C1917] transition-colors text-left"
+              className="text-[11px] px-2.5 py-1 bg-[#121216] border border-white/15 hover:border-[#D4AF37] text-[#F7F4EE] transition-colors text-left"
             >
               {q}
             </button>
@@ -98,7 +98,6 @@ export const SearchGroundingAssistant: React.FC = () => {
         </div>
       </div>
 
-      {/* Search Input Form */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -106,44 +105,47 @@ export const SearchGroundingAssistant: React.FC = () => {
         }}
         className="flex items-center gap-2"
       >
-        <div className="relative flex-1">
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ask about silk thread counts, khaddar weaving techniques, or current Boski prices..."
-            className="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] text-xs focus:border-[#0284C7] focus:bg-white focus:outline-none transition-colors"
-          />
-        </div>
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Ask about silk weights, khaddar weaving, or textile care..."
+          className="flex-1 px-3.5 py-2.5 bg-[#14141A] border border-white/15 text-xs text-[#F7F4EE] placeholder:text-[#8C8478] focus:border-[#D4AF37] focus:outline-none transition-colors"
+        />
         <button
           type="submit"
           disabled={isLoading || !query.trim()}
-          className="px-4 py-2.5 bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 shrink-0"
+          className="px-4 py-2.5 bg-[#D4AF37] hover:bg-[#E5C158] disabled:opacity-50 text-[#060608] text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 shrink-0"
         >
-          {isLoading ? <Sparkles className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+          {isLoading ? <Sparkles className="w-4 h-4 animate-spin text-[#060608]" /> : <Search className="w-4 h-4 text-[#060608]" />}
           <span>{isLoading ? 'Researching...' : 'Search Market'}</span>
         </button>
       </form>
 
-      {/* Grounded Response Area */}
+      {errorMsg && (
+        <div role="alert" className="p-4 bg-red-500/15 border border-red-500/30 text-xs text-red-200 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
       {result && (
-        <div className="p-4 bg-[#FAF9F5] border border-emerald-200/80 space-y-3 animate-in fade-in">
-          <div className="flex items-center justify-between text-xs pb-1.5 border-b border-emerald-100">
-            <span className="font-semibold text-emerald-950 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+        <div className="p-4 bg-[#121216] border border-[#D4AF37]/40 space-y-3">
+          <div className="flex items-center justify-between text-xs pb-1.5 border-b border-white/10">
+            <span className="font-semibold text-[#F7F4EE] flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               <span>Grounded Google Search Market Data</span>
             </span>
-            <span className="text-[10px] font-mono text-emerald-800">Live Web Sources</span>
+            <span className="text-[10px] font-mono text-[#8C8478]">Live Web Sources</span>
           </div>
 
-          <div className="text-xs text-[#1C1917]/85 font-sans leading-relaxed whitespace-pre-line">
+          <div className="text-xs text-[#F7F4EE]/90 font-sans leading-relaxed whitespace-pre-line">
             {result}
           </div>
 
-          {/* Web Search Sources list */}
           {groundingMetadata?.groundingChunks && groundingMetadata.groundingChunks.length > 0 && (
-            <div className="pt-2 border-t border-emerald-100 space-y-1">
-              <span className="text-[10px] uppercase font-bold text-emerald-800 tracking-wider block">
+            <div className="pt-2 border-t border-white/10 space-y-1">
+              <span className="text-[10px] uppercase font-bold text-[#D4AF37] tracking-wider block">
                 Google Search Sources:
               </span>
               <div className="flex flex-wrap gap-2 text-[11px]">
@@ -156,9 +158,9 @@ export const SearchGroundingAssistant: React.FC = () => {
                       href={web.uri || '#'}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-emerald-800 hover:underline bg-white px-2 py-0.5 border border-emerald-200"
+                      className="inline-flex items-center gap-1 text-[#F7F4EE] hover:text-[#D4AF37] bg-[#14141A] px-2 py-0.5 border border-white/15"
                     >
-                      <BookOpen className="w-3 h-3 text-emerald-700" />
+                      <BookOpen className="w-3 h-3 text-[#D4AF37]" />
                       <span className="truncate max-w-[220px]">{web.title || 'Web Source'}</span>
                       <ExternalLink className="w-2.5 h-2.5" />
                     </a>

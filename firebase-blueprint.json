@@ -2,63 +2,67 @@
   "entities": {
     "User": {
       "title": "User",
-      "description": "Registered patron profile authenticated via Firebase Google Sign-In",
+      "description": "Registered patron profile authenticated via Firebase Auth",
       "type": "object",
       "properties": {
-        "uid": { "type": "string", "description": "Firebase Auth UID" },
-        "email": { "type": "string", "description": "Customer email" },
-        "displayName": { "type": "string", "description": "Customer full name" },
-        "photoURL": { "type": "string", "description": "Avatar photo URL" },
-        "phone": { "type": "string", "description": "Primary phone number" },
-        "city": { "type": "string", "description": "Default delivery city in Pakistan" },
-        "createdAt": { "type": "string", "description": "Profile creation timestamp" }
+        "uid": { "type": "string", "description": "Firebase Auth UID", "maxLength": 128 },
+        "email": { "type": "string", "description": "Customer email", "maxLength": 160 },
+        "displayName": { "type": "string", "description": "Customer full name", "maxLength": 120 },
+        "photoURL": { "type": "string", "description": "Avatar photo URL", "maxLength": 512 },
+        "phone": { "type": "string", "description": "Primary phone number", "maxLength": 32 },
+        "city": { "type": "string", "description": "Default delivery city in Pakistan", "maxLength": 80 },
+        "address": { "type": "string", "description": "Delivery street address", "maxLength": 300 },
+        "role": { "type": "string", "enum": ["Customer", "Store Administrator", "Super Administrator"], "description": "Least-privilege role" },
+        "isOnline": { "type": "boolean", "description": "Presence state" },
+        "lastLoginAt": { "type": "string", "description": "Last sign-in ISO timestamp", "maxLength": 64 },
+        "lastActiveAt": { "type": "string", "description": "Last activity ISO timestamp", "maxLength": 64 },
+        "createdAt": { "type": "string", "description": "Profile creation ISO timestamp", "maxLength": 64 }
       },
-      "required": ["uid", "email"]
+      "required": ["uid", "email", "displayName", "createdAt"]
     },
     "Order": {
       "title": "Order",
-      "description": "Unstitched fabric customer order placed via Cash-on-Delivery or WhatsApp",
+      "description": "Unstitched fabric customer order tracked with server-authoritative verification",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "Unique Order ID e.g. NCH-1977-1042" },
-        "userId": { "type": "string", "description": "UID of ordering patron if signed in" },
-        "customer": {
-          "type": "object",
-          "description": "Shipping details of the patron"
-        },
-        "items": {
-          "type": "array",
-          "description": "List of unstitched fabrics ordered"
-        },
+        "id": { "type": "string", "description": "High-entropy Order Reference e.g. NCH-70-A9F21B4C", "maxLength": 64 },
+        "userId": { "type": "string", "description": "UID of ordering patron if signed in", "maxLength": 128 },
+        "customer": { "type": "object", "description": "Shipping details of the patron" },
+        "items": { "type": "array", "description": "Bounded list of unstitched fabrics ordered (max 50)" },
         "subtotal": { "type": "number", "description": "Subtotal in PKR" },
+        "discountTotal": { "type": "number", "description": "Active promotional discount in PKR" },
         "shipping": { "type": "number", "description": "Shipping fee in PKR" },
         "total": { "type": "number", "description": "Grand total in PKR" },
         "status": {
           "type": "string",
-          "enum": ["Pending", "Processing", "Shipped", "Delivered"],
+          "enum": ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled", "Failed", "Returned"],
           "description": "Order dispatch stage"
         },
         "paymentMethod": {
           "type": "string",
-          "enum": ["Cash on Delivery", "WhatsApp Direct"],
+          "enum": ["Cash on Delivery", "Online Payment Gateway (Debit/Credit Card)", "EasyPaisa", "JazzCash", "Direct Bank Transfer", "WhatsApp Direct"],
           "description": "Selected checkout gateway"
         },
-        "createdAt": { "type": "string", "description": "Order creation timestamp" }
+        "paymentDetails": { "type": "object", "description": "Payment verification details" },
+        "date": { "type": "string", "description": "Order ISO timestamp", "maxLength": 64 },
+        "createdAt": { "type": "string", "description": "Order creation timestamp", "maxLength": 64 }
       },
       "required": ["id", "customer", "items", "total", "status", "paymentMethod"]
     },
     "Review": {
       "title": "Review",
-      "description": "Verified patron testimonial and fabric rating",
+      "description": "Patron testimonial and fabric rating",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "Review ID" },
-        "productId": { "type": "string", "description": "Referenced fabric ID" },
-        "authorName": { "type": "string", "description": "Name of customer" },
-        "city": { "type": "string", "description": "Customer city in Pakistan" },
+        "id": { "type": "string", "description": "Review ID", "maxLength": 128 },
+        "productId": { "type": "string", "description": "Referenced fabric ID", "maxLength": 128 },
+        "authorUid": { "type": "string", "description": "Author Firebase Auth UID", "maxLength": 128 },
+        "authorName": { "type": "string", "description": "Name of customer", "maxLength": 100 },
+        "city": { "type": "string", "description": "Customer city in Pakistan", "maxLength": 80 },
         "rating": { "type": "number", "description": "Rating score from 1 to 5" },
-        "comment": { "type": "string", "description": "Review body" },
-        "createdAt": { "type": "string", "description": "Review date" }
+        "comment": { "type": "string", "description": "Review body", "maxLength": 1000 },
+        "verified": { "type": "boolean", "description": "Admin-verified buyer status" },
+        "createdAt": { "type": "string", "description": "Review date", "maxLength": 64 }
       },
       "required": ["id", "authorName", "rating", "comment"]
     },
@@ -67,11 +71,13 @@
       "description": "Authentic unstitched fabric product cut or suit piece",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "Product SKU ID" },
-        "title": { "type": "string", "description": "Product title" },
-        "fabric": { "type": "string", "description": "Fabric type" },
-        "gender": { "type": "string", "description": "Gender classification" },
+        "id": { "type": "string", "description": "Product SKU ID", "maxLength": 128 },
+        "sku": { "type": "string", "description": "Warehouse SKU code", "maxLength": 64 },
+        "title": { "type": "string", "description": "Product title", "maxLength": 180 },
+        "fabric": { "type": "string", "description": "Fabric type", "maxLength": 64 },
+        "gender": { "type": "string", "description": "Gender classification", "maxLength": 24 },
         "price": { "type": "number", "description": "Price in PKR" },
+        "stockQuantity": { "type": "number", "description": "Available units in store stock" },
         "inStock": { "type": "boolean", "description": "Inventory stock status" }
       },
       "required": ["id", "title", "fabric", "price", "inStock"]
@@ -81,53 +87,55 @@
       "description": "Lightweight listing projection of unstitched fabric products for paginated Shop queries",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "Product SKU ID" },
-        "title": { "type": "string", "description": "Product title" },
-        "slug": { "type": "string", "description": "URL slug" },
-        "fabric": { "type": "string", "description": "Fabric type" },
-        "gender": { "type": "string", "description": "Gender classification" },
+        "id": { "type": "string", "description": "Product SKU ID", "maxLength": 128 },
+        "title": { "type": "string", "description": "Product title", "maxLength": 180 },
+        "slug": { "type": "string", "description": "URL slug", "maxLength": 180 },
+        "fabric": { "type": "string", "description": "Fabric type", "maxLength": 64 },
+        "gender": { "type": "string", "description": "Gender classification", "maxLength": 24 },
         "price": { "type": "number", "description": "Price in PKR" },
+        "stockQuantity": { "type": "number", "description": "Available units" },
         "inStock": { "type": "boolean", "description": "Inventory stock status" },
-        "primaryImage": { "type": "string", "description": "Primary card image path" }
+        "primaryImage": { "type": "string", "description": "Primary card image path", "maxLength": 400 }
       },
       "required": ["id", "title", "fabric", "price", "inStock"]
     },
     "VideoGeneration": {
       "title": "VideoGeneration",
-      "description": "Veo 3 cinematic unstitched fabric video runway preview",
+      "description": "Unstitched fabric runway visualization record",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "Generation ID" },
-        "prompt": { "type": "string", "description": "Fabric prompt in motion" },
+        "id": { "type": "string", "description": "Generation ID", "maxLength": 128 },
+        "userId": { "type": "string", "description": "Creator UID", "maxLength": 128 },
+        "prompt": { "type": "string", "description": "Fabric prompt in motion", "maxLength": 500 },
         "aspectRatio": { "type": "string", "enum": ["16:9", "9:16"], "description": "Video aspect ratio" },
-        "videoUrl": { "type": "string", "description": "Stream or download URL" },
-        "createdAt": { "type": "string", "description": "Generation timestamp" }
+        "videoUrl": { "type": "string", "description": "Stream URL", "maxLength": 512 },
+        "createdAt": { "type": "string", "description": "Generation timestamp", "maxLength": 64 }
       },
-      "required": ["id", "prompt", "aspectRatio"]
+      "required": ["id", "userId", "prompt", "aspectRatio"]
     },
     "ChatConsultation": {
       "title": "ChatConsultation",
       "description": "Patron fabric inquiries and AI Concierge consultation logs",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "Consultation ID" },
-        "userId": { "type": "string", "description": "Patron UID or guest token" },
+        "id": { "type": "string", "description": "Consultation ID", "maxLength": 128 },
+        "userId": { "type": "string", "description": "Patron UID", "maxLength": 128 },
         "messagesCount": { "type": "number", "description": "Total messages" },
-        "lastTopic": { "type": "string", "description": "Summary topic" },
-        "createdAt": { "type": "string", "description": "Creation timestamp" }
+        "lastTopic": { "type": "string", "description": "Summary topic", "maxLength": 240 },
+        "createdAt": { "type": "string", "description": "Creation timestamp", "maxLength": 64 }
       },
-      "required": ["id", "messagesCount"]
+      "required": ["id", "userId", "messagesCount"]
     },
     "StoreSettings": {
       "title": "StoreSettings",
       "description": "Store operational metadata, pricing rules, shipping rates, and promotions",
       "type": "object",
       "properties": {
-        "storeName": { "type": "string", "description": "Store name" },
-        "tagline": { "type": "string", "description": "Store tagline" },
-        "phone": { "type": "string", "description": "Official phone number" },
-        "whatsapp": { "type": "string", "description": "WhatsApp number" },
-        "address": { "type": "string", "description": "Physical store address in Paris Bazaar" },
+        "storeName": { "type": "string", "description": "Store name", "maxLength": 120 },
+        "tagline": { "type": "string", "description": "Store tagline", "maxLength": 160 },
+        "phone": { "type": "string", "description": "Official phone number", "maxLength": 32 },
+        "whatsapp": { "type": "string", "description": "WhatsApp number", "maxLength": 32 },
+        "address": { "type": "string", "description": "Physical store address in Paris Bazaar", "maxLength": 300 },
         "shippingFee": { "type": "number", "description": "Standard delivery fee in PKR" },
         "freeShippingThreshold": { "type": "number", "description": "Free shipping order threshold in PKR" }
       },
@@ -138,8 +146,8 @@
       "description": "Patron FCM registration token and personalized fabric/seasonal push notification preferences",
       "type": "object",
       "properties": {
-        "uid": { "type": "string", "description": "Owner Firebase Auth UID" },
-        "fcmToken": { "type": "string", "description": "Firebase Cloud Messaging Web Push registration token" },
+        "uid": { "type": "string", "description": "Owner Firebase Auth UID", "maxLength": 128 },
+        "fcmToken": { "type": "string", "description": "Firebase Cloud Messaging Web Push registration token", "maxLength": 512 },
         "permissionStatus": {
           "type": "string",
           "enum": ["default", "granted", "denied", "unsupported"],
@@ -150,8 +158,8 @@
         "preferredGenders": { "type": "array", "description": "Target departments (Men, Women, Unisex)" },
         "preferredFabrics": { "type": "array", "description": "Preferred fabric weaves and mills" },
         "preferredSeasons": { "type": "array", "description": "Preferred seasons (Summer, Winter, All Season)" },
-        "city": { "type": "string", "description": "Optional customer city" },
-        "deviceLabel": { "type": "string", "description": "Browser/device descriptor" },
+        "city": { "type": "string", "description": "Optional customer city", "maxLength": 80 },
+        "deviceLabel": { "type": "string", "description": "Browser/device descriptor", "maxLength": 120 },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
       },
@@ -173,31 +181,23 @@
       "description": "Admin-dispatched personalized FCM campaign for new fabric arrivals or seasonal sales",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "Campaign ID" },
-        "type": {
-          "type": "string",
-          "enum": ["new_arrival", "seasonal_sale"],
-          "description": "Campaign category"
-        },
-        "title": { "type": "string", "description": "Notification headline" },
-        "body": { "type": "string", "description": "Notification message body" },
-        "seasonTag": { "type": "string", "description": "Seasonal collection label" },
+        "id": { "type": "string", "description": "Campaign ID", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["new_arrival", "seasonal_sale"], "description": "Campaign category" },
+        "title": { "type": "string", "description": "Notification headline", "maxLength": 140 },
+        "body": { "type": "string", "description": "Notification message body", "maxLength": 500 },
+        "seasonTag": { "type": "string", "description": "Seasonal collection label", "maxLength": 60 },
         "targetGenders": { "type": "array", "description": "Target customer departments" },
         "targetFabrics": { "type": "array", "description": "Target fabric types" },
         "targetSeasons": { "type": "array", "description": "Target seasons" },
         "discountPercent": { "type": "number", "description": "Optional seasonal sale percentage" },
-        "productId": { "type": "string", "description": "Referenced product ID if single arrival" },
-        "productSlug": { "type": "string", "description": "Referenced product slug" },
-        "imageUrl": { "type": "string", "description": "Rich notification image URL" },
-        "targetUrl": { "type": "string", "description": "Deep-link path on storefront" },
+        "productId": { "type": "string", "description": "Referenced product ID if single arrival", "maxLength": 128 },
+        "productSlug": { "type": "string", "description": "Referenced product slug", "maxLength": 160 },
+        "imageUrl": { "type": "string", "description": "Rich notification image URL", "maxLength": 400 },
+        "targetUrl": { "type": "string", "description": "Deep-link path on storefront", "maxLength": 256 },
         "matchedRecipientsCount": { "type": "number", "description": "Matched opted-in patrons count" },
         "fcmTokensTargetedCount": { "type": "number", "description": "Active FCM device tokens targeted" },
-        "status": {
-          "type": "string",
-          "enum": ["scheduled", "dispatched", "archived"],
-          "description": "Lifecycle status"
-        },
-        "createdByUid": { "type": "string", "description": "Admin UID who created campaign" },
+        "status": { "type": "string", "enum": ["scheduled", "dispatched", "archived"], "description": "Lifecycle status" },
+        "createdByUid": { "type": "string", "description": "Admin UID who created campaign", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
       },
@@ -228,27 +228,19 @@
       "description": "Personalized notification record scoped to a single patron under /users/{userId}/notifications",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "Notification ID" },
-        "userId": { "type": "string", "description": "Recipient UID" },
-        "campaignId": { "type": "string", "description": "Source PushCampaign ID" },
-        "type": {
-          "type": "string",
-          "enum": ["new_arrival", "seasonal_sale"],
-          "description": "Notification type"
-        },
-        "title": { "type": "string", "description": "Personalized headline" },
-        "body": { "type": "string", "description": "Personalized body copy" },
+        "id": { "type": "string", "description": "Notification ID", "maxLength": 128 },
+        "userId": { "type": "string", "description": "Recipient UID", "maxLength": 128 },
+        "campaignId": { "type": "string", "description": "Source PushCampaign ID", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["new_arrival", "seasonal_sale"], "description": "Notification type" },
+        "title": { "type": "string", "description": "Personalized headline", "maxLength": 140 },
+        "body": { "type": "string", "description": "Personalized body copy", "maxLength": 500 },
         "matchedReasons": { "type": "array", "description": "Personalization match tags" },
-        "targetUrl": { "type": "string", "description": "Storefront deep link" },
-        "productId": { "type": "string", "description": "Optional linked fabric ID" },
-        "imageUrl": { "type": "string", "description": "Notification thumbnail image" },
+        "targetUrl": { "type": "string", "description": "Storefront deep link", "maxLength": 256 },
+        "productId": { "type": "string", "description": "Optional linked fabric ID", "maxLength": 128 },
+        "imageUrl": { "type": "string", "description": "Notification thumbnail image", "maxLength": 400 },
         "discountPercent": { "type": "number", "description": "Optional sale discount" },
         "read": { "type": "boolean", "description": "Whether patron has viewed alert" },
-        "deliveredVia": {
-          "type": "string",
-          "enum": ["fcm_push", "foreground_push", "in_app_feed"],
-          "description": "Delivery channel used"
-        },
+        "deliveredVia": { "type": "string", "enum": ["fcm_push", "foreground_push", "in_app_feed"], "description": "Delivery channel used" },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
       },
@@ -286,7 +278,7 @@
     },
     "/users/{userId}": {
       "schema": "User",
-      "description": "Individual customer profile documents restricted to owner"
+      "description": "Individual customer profile documents restricted to owner or admin with immutable role"
     },
     "/users/{userId}/notifications/{notificationId}": {
       "schema": "PatronNotification",
@@ -302,19 +294,19 @@
     },
     "/orders/{orderId}": {
       "schema": "Order",
-      "description": "Customer unstitched orders accessible by customer or admin"
+      "description": "Customer unstitched orders accessible only by authenticated owner or admin"
     },
     "/reviews/{reviewId}": {
       "schema": "Review",
-      "description": "Publicly readable reviews with authenticated creation"
+      "description": "Publicly readable reviews with validated schema creation"
     },
     "/videoGenerations/{videoId}": {
       "schema": "VideoGeneration",
-      "description": "Patron fabric runway videos generated with Veo 3"
+      "description": "Patron fabric runway videos"
     },
     "/consultations/{consultationId}": {
       "schema": "ChatConsultation",
-      "description": "Patron fabric concierge conversation sessions"
+      "description": "Patron fabric concierge conversation sessions scoped by userId"
     }
   }
 }

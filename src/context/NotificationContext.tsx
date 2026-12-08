@@ -21,9 +21,7 @@ import {
 } from 'firebase/firestore';
 import {
   db,
-  handleFirestoreError,
   isMessagingSupported,
-  OperationType,
   registerFcmServiceWorker,
   requestFcmDeviceToken,
   revokeFcmDeviceToken,
@@ -249,7 +247,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           });
         }
       } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, `notificationSubscriptions/${user.uid}`);
+        console.warn('Notification preference sync note:', err);
       }
     },
     [user, userProfile?.city]
@@ -382,7 +380,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         }
       },
       (err) => {
-        handleFirestoreError(err, OperationType.GET, `notificationSubscriptions/${user.uid}`);
+        console.warn('Notification subscription listener fallback:', err?.message || err);
       }
     );
 
@@ -439,7 +437,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         initialHydrationDoneRef.current = true;
       },
       (err) => {
-        handleFirestoreError(err, OperationType.LIST, `users/${user.uid}/notifications`);
+        console.warn('User notifications listener fallback:', err?.message || err);
       }
     );
 
@@ -523,7 +521,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         hydrated = true;
       },
       (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'pushCampaigns');
+        console.warn('Push campaigns feed listener fallback:', err?.message || err);
       }
     );
 

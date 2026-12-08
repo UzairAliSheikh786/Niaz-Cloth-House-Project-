@@ -39,7 +39,7 @@ export abstract class AbstractNavigationAgent {
   };
 
   protected readonly storeName: string = 'Niaz Cloth House';
-  protected readonly storeAddress: string = 'Shop # 170 / # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi';
+  protected readonly storeAddress: string = 'Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi';
   protected readonly storePhone: string = '0334-6565636';
 
   abstract getStorePlaceDetails(): PlaceInsight;
@@ -70,7 +70,7 @@ export class GoogleMapsNavigationAgent extends AbstractNavigationAgent {
       hours: 'Monday to Sunday: 10:00 AM – 9:00 PM',
       phone: this.storePhone,
       metroStationNearby: 'Committee Chowk Metro Bus Station (300m / 4-minute walk)',
-      landmarkDirections: 'Enter Paris Bazaar from the Moti Bazar archway near Committee Chowk. Shop # 170 is situated right on the main commercial lane.',
+      landmarkDirections: 'Enter Paris Bazaar from the Moti Bazar archway near Committee Chowk. Shop # 166-C is situated right on the main commercial lane.',
     };
   }
 
@@ -83,7 +83,7 @@ export class GoogleMapsNavigationAgent extends AbstractNavigationAgent {
   ): Promise<RouteDetail> {
     const trimmedOrigin = origin.trim();
     const encodedDestination = encodeURIComponent(
-      'Niaz Cloth House, Shop 170 Paris Bazaar, Committee Chowk Rawalpindi'
+      'Niaz Cloth House, Shop 166-C Paris Bazaar, Committee Chowk Rawalpindi'
     );
     const encodedOrigin = encodeURIComponent(trimmedOrigin);
     const directMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodedOrigin}&destination=${encodedDestination}&travelmode=${mode.toLowerCase().replace(' ', '_')}`;
@@ -93,7 +93,7 @@ export class GoogleMapsNavigationAgent extends AbstractNavigationAgent {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          query: `Provide exact driving, transit, and walking route directions from "${trimmedOrigin}" to Niaz Cloth House at Shop #170 Paris Bazaar, Committee Chowk, Rawalpindi. Include estimated distance in kilometers, travel time in minutes, landmark navigation points, and parking advice.`,
+          query: `Provide exact driving, transit, and walking route directions from "${trimmedOrigin}" to Niaz Cloth House at Shop # 166-C Paris Bazaar, Committee Chowk, Rawalpindi. Include estimated distance in kilometers, travel time in minutes, landmark navigation points, and parking advice.`,
         }),
       });
 
@@ -110,7 +110,7 @@ export class GoogleMapsNavigationAgent extends AbstractNavigationAgent {
 
         return {
           originName: trimmedOrigin,
-          destinationName: `${this.storeName} (Shop # 170 Paris Bazaar)`,
+          destinationName: `${this.storeName} (Shop # 166-C Paris Bazaar)`,
           distanceKm: this.estimateDistance(trimmedOrigin),
           estimatedDuration: this.estimateDuration(trimmedOrigin, mode),
           trafficCondition: 'Moderate',
@@ -119,7 +119,7 @@ export class GoogleMapsNavigationAgent extends AbstractNavigationAgent {
             `Depart from ${trimmedOrigin} heading toward Murree Road / Rawalpindi Central corridor.`,
             `Follow signs to Committee Chowk intersection under the Metro bus flyover.`,
             `Turn into Moti Bazar access road leading to Paris Bazaar gate.`,
-            `Proceed 150 meters into Paris Bazaar to Shop # 170 & # 166-C on your right.`,
+            `Proceed 150 meters into Paris Bazaar to Shop # 166-C on your right.`,
           ],
           parkingAdvice: 'Dedicated vehicle parking is available at Committee Chowk Municipal Parking Plaza (2 minutes walk).',
           googleMapsUrl: directMapsUrl,
@@ -140,7 +140,7 @@ export class GoogleMapsNavigationAgent extends AbstractNavigationAgent {
         `Begin journey from ${trimmedOrigin} towards Rawalpindi city center.`,
         `Navigate along Murree Road / Mall Road towards Committee Chowk.`,
         `From Committee Chowk Metro station, proceed 300 meters into Paris Bazaar.`,
-        `Arrive at Shop #170 Niaz Cloth House on the main Paris Bazaar lane.`,
+        `Arrive at Shop # 166-C Niaz Cloth House on the main Paris Bazaar lane.`,
       ],
       parkingAdvice: 'Public & valet parking available at Committee Chowk Plaza.',
       googleMapsUrl: directMapsUrl,

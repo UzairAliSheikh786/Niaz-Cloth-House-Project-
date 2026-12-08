@@ -20,7 +20,7 @@ import {
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../../firebase';
+import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import { useShop } from '../../context/ShopContext';
 import { Product } from '../../types';
@@ -122,7 +122,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
         setCampaigns(list);
       },
       (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'pushCampaigns');
+        console.warn('[FCM] Unable to subscribe to pushCampaigns:', err?.message || err);
       }
     );
 
@@ -139,7 +139,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
         setSubscribers(list);
       },
       (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'notificationSubscriptions');
+        console.warn('[FCM] Unable to subscribe to notificationSubscriptions:', err?.message || err);
       }
     );
 
@@ -323,11 +323,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
               updatedAt: serverTimestamp(),
             });
           } catch (err) {
-            handleFirestoreError(
-              err,
-              OperationType.CREATE,
-              `users/${sub.uid}/notifications/${notifId}`
-            );
+            console.warn(`[FCM] Notification fanout failed for user ${sub.uid}:`, err);
           }
         })
       );
@@ -337,7 +333,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
       );
       onClearPreset?.();
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `pushCampaigns/${campaignId}`);
+      console.warn('[FCM] Failed to dispatch campaign:', err);
       showToast('Failed to dispatch campaign. Verify admin permissions.');
     } finally {
       setIsDispatching(false);
@@ -355,18 +351,18 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
   };
 
   return (
-    <div className="space-y-6 text-[#1C1917]">
+    <div className="space-y-6 text-[#F7F4EE]">
       {/* Firebase Admin Auth Notice if only staff password session active */}
       {(!isAdmin || !user?.emailVerified) && (
-        <div className="p-4 bg-[#FAF7F2] border-l-4 border-[#D4AF37] border-y border-r border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-4 bg-[#121216] border-l-4 border-[#D4AF37] border-y border-r border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 text-xs">
-            <strong className="font-bold uppercase tracking-wider text-[#1C1917] flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#B48A1E]" />
+            <strong className="font-bold uppercase tracking-wider text-[#F7F4EE] flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
               <span>Connect Verified Firebase Admin Session</span>
             </strong>
-            <p className="text-neutral-600">
+            <p className="text-[#B8B0A2]">
               Firestore rules require your verified admin Google account ({' '}
-              <code className="font-mono text-[11px] bg-black/5 px-1">
+              <code className="font-mono text-[11px] bg-[#14141A] border border-white/10 text-[#D4AF37] px-1">
                 uzairaliuzairali640@gmail.com
               </code>
               ) to read subscriber FCM tokens and dispatch personalized push campaigns.
@@ -375,7 +371,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
           <button
             type="button"
             onClick={() => void signInWithGoogle()}
-            className="px-4 py-2 bg-[#1C1917] hover:bg-black text-[#D4AF37] text-xs font-bold uppercase tracking-wider shrink-0"
+            className="px-4 py-2 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold uppercase tracking-wider shrink-0 transition-colors"
           >
             Connect Admin Google Account
           </button>
@@ -384,48 +380,48 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
 
       {/* Audience Metrics Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#E2E8F0] p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-neutral-500 uppercase tracking-wider font-semibold">
+        <div className="bg-[#0E0E13] border border-white/10 p-4 space-y-1">
+          <div className="flex items-center justify-between text-xs text-[#B8B0A2] uppercase tracking-wider font-semibold">
             <span>Opted-In Patrons</span>
-            <Users className="w-4 h-4 text-[#0284C7]" />
+            <Users className="w-4 h-4 text-[#D4AF37]" />
           </div>
-          <p className="text-2xl font-serif font-bold text-[#1C1917] tabular-nums">
+          <p className="text-2xl font-serif font-bold text-[#F7F4EE] tabular-nums">
             {subscribers.length}
           </p>
-          <p className="text-[11px] text-neutral-500">Saved fabric preference profiles</p>
+          <p className="text-[11px] text-[#8C8478]">Saved fabric preference profiles</p>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-neutral-500 uppercase tracking-wider font-semibold">
+        <div className="bg-[#0E0E13] border border-white/10 p-4 space-y-1">
+          <div className="flex items-center justify-between text-xs text-[#B8B0A2] uppercase tracking-wider font-semibold">
             <span>Active FCM Tokens</span>
-            <Smartphone className="w-4 h-4 text-emerald-600" />
+            <Smartphone className="w-4 h-4 text-emerald-400" />
           </div>
-          <p className="text-2xl font-serif font-bold text-[#1C1917] tabular-nums">
+          <p className="text-2xl font-serif font-bold text-[#F7F4EE] tabular-nums">
             {activeTokenSubscribersCount}
           </p>
-          <p className="text-[11px] text-neutral-500">Web Push registered browsers</p>
+          <p className="text-[11px] text-[#8C8478]">Web Push registered browsers</p>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-neutral-500 uppercase tracking-wider font-semibold">
+        <div className="bg-[#0E0E13] border border-white/10 p-4 space-y-1">
+          <div className="flex items-center justify-between text-xs text-[#B8B0A2] uppercase tracking-wider font-semibold">
             <span>New Arrival Opt-Ins</span>
-            <Sparkles className="w-4 h-4 text-[#B48A1E]" />
+            <Sparkles className="w-4 h-4 text-[#D4AF37]" />
           </div>
-          <p className="text-2xl font-serif font-bold text-[#1C1917] tabular-nums">
+          <p className="text-2xl font-serif font-bold text-[#F7F4EE] tabular-nums">
             {subscribers.filter((s) => s.notifyNewArrivals).length}
           </p>
-          <p className="text-[11px] text-neutral-500">Subscribed to fresh fabric drops</p>
+          <p className="text-[11px] text-[#8C8478]">Subscribed to fresh fabric drops</p>
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-neutral-500 uppercase tracking-wider font-semibold">
+        <div className="bg-[#0E0E13] border border-white/10 p-4 space-y-1">
+          <div className="flex items-center justify-between text-xs text-[#B8B0A2] uppercase tracking-wider font-semibold">
             <span>Seasonal Sale Opt-Ins</span>
-            <Tag className="w-4 h-4 text-[#8C4830]" />
+            <Tag className="w-4 h-4 text-[#D4AF37]" />
           </div>
-          <p className="text-2xl font-serif font-bold text-[#1C1917] tabular-nums">
+          <p className="text-2xl font-serif font-bold text-[#F7F4EE] tabular-nums">
             {subscribers.filter((s) => s.notifySeasonalSales).length}
           </p>
-          <p className="text-[11px] text-neutral-500">Subscribed to Eid &amp; Winter sales</p>
+          <p className="text-[11px] text-[#8C8478]">Subscribed to Eid &amp; Winter sales</p>
         </div>
       </div>
 
@@ -433,25 +429,25 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form
           onSubmit={handleDispatchCampaign}
-          className="lg:col-span-7 bg-white border border-[#E2E8F0] p-5 space-y-5"
+          className="lg:col-span-7 bg-[#0E0E13] border border-white/10 p-5 space-y-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
-              <h3 className="font-serif text-lg font-bold text-[#1C1917]">
+              <h3 className="font-serif text-lg font-bold text-[#F7F4EE]">
                 Personalized FCM Campaign Composer
               </h3>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-[#B8B0A2]">
                 Target patrons automatically by fabric weave, department, and season.
               </p>
             </div>
-            <div className="flex border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-xs font-semibold">
+            <div className="flex border border-white/15 bg-[#121216] p-0.5 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => handleCampaignTypeSwitch('new_arrival')}
                 className={`px-3 py-1.5 transition-colors ${
                   campaignType === 'new_arrival'
-                    ? 'bg-[#1C1917] text-[#D4AF37]'
-                    : 'text-neutral-600 hover:text-black'
+                    ? 'bg-[#D4AF37] text-[#060608] font-bold'
+                    : 'text-[#B8B0A2] hover:text-[#F7F4EE]'
                 }`}
               >
                 New Arrival
@@ -461,8 +457,8 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                 onClick={() => handleCampaignTypeSwitch('seasonal_sale')}
                 className={`px-3 py-1.5 transition-colors ${
                   campaignType === 'seasonal_sale'
-                    ? 'bg-[#8C4830] text-white'
-                    : 'text-neutral-600 hover:text-black'
+                    ? 'bg-[#8C4830] text-[#F7F4EE]'
+                    : 'text-[#B8B0A2] hover:text-[#F7F4EE]'
                 }`}
               >
                 Seasonal Sale
@@ -472,13 +468,13 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
 
           {/* Product Quick-Link Selector */}
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#B8B0A2]">
               Link Catalog Fabric (Optional Quick-Fill)
             </label>
             <select
               value={selectedProductId}
               onChange={(e) => handleProductPick(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-[#E2E8F0] bg-[#F8FAFC] focus:outline-none focus:border-[#0284C7]"
+              className="w-full px-3 py-2 text-xs border border-white/15 bg-[#14141A] text-[#F7F4EE] focus:outline-none focus:border-[#D4AF37]"
             >
               <option value="">-- Custom Seasonal / Collection Campaign --</option>
               {products.map((p) => (
@@ -491,7 +487,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#B8B0A2]">
                 Notification Headline
               </label>
               <input
@@ -500,13 +496,13 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                 maxLength={140}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#E2E8F0] bg-[#F8FAFC] focus:outline-none focus:border-[#0284C7]"
+                className="w-full px-3 py-2 text-xs border border-white/15 bg-[#14141A] text-[#F7F4EE] focus:outline-none focus:border-[#D4AF37]"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#B8B0A2]">
                   Season Tag
                 </label>
                 <input
@@ -514,12 +510,12 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                   maxLength={60}
                   value={seasonTag}
                   onChange={(e) => setSeasonTag(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#E2E8F0] bg-[#F8FAFC] focus:outline-none focus:border-[#0284C7]"
+                  className="w-full px-3 py-2 text-xs border border-white/15 bg-[#14141A] text-[#F7F4EE] focus:outline-none focus:border-[#D4AF37]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#B8B0A2]">
                   Discount %
                 </label>
                 <input
@@ -529,14 +525,14 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                   value={discountPercent}
                   onChange={(e) => setDiscountPercent(Number(e.target.value))}
                   disabled={campaignType !== 'seasonal_sale'}
-                  className="w-full px-3 py-2 text-xs border border-[#E2E8F0] bg-[#F8FAFC] focus:outline-none focus:border-[#0284C7] disabled:opacity-50"
+                  className="w-full px-3 py-2 text-xs border border-white/15 bg-[#14141A] text-[#F7F4EE] focus:outline-none focus:border-[#D4AF37] disabled:opacity-50"
                 />
               </div>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#B8B0A2]">
               Push Notification Message
             </label>
             <textarea
@@ -545,13 +541,13 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
               maxLength={500}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-[#E2E8F0] bg-[#F8FAFC] focus:outline-none focus:border-[#0284C7]"
+              className="w-full px-3 py-2 text-xs border border-white/15 bg-[#14141A] text-[#F7F4EE] focus:outline-none focus:border-[#D4AF37]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#B8B0A2]">
                 Deep-Link Destination URL
               </label>
               <input
@@ -559,37 +555,37 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                 required
                 value={targetUrl}
                 onChange={(e) => setTargetUrl(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-mono border border-[#E2E8F0] bg-[#F8FAFC] focus:outline-none focus:border-[#0284C7]"
+                className="w-full px-3 py-2 text-xs font-mono border border-white/15 bg-[#14141A] text-[#F7F4EE] focus:outline-none focus:border-[#D4AF37]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#B8B0A2]">
                 Thumbnail Image Path
               </label>
               <input
                 type="text"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-mono border border-[#E2E8F0] bg-[#F8FAFC] focus:outline-none focus:border-[#0284C7]"
+                className="w-full px-3 py-2 text-xs font-mono border border-white/15 bg-[#14141A] text-[#F7F4EE] focus:outline-none focus:border-[#D4AF37]"
               />
             </div>
           </div>
 
           {/* Personalization Segment Filters */}
-          <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] space-y-4">
+          <div className="p-4 bg-[#121216] border border-white/10 space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#1C1917]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#F7F4EE]">
                 Target Audience Segmentation
               </span>
-              <span className="text-xs font-semibold text-[#0284C7] tabular-nums">
+              <span className="text-xs font-semibold text-[#D4AF37] tabular-nums">
                 Matches {matchedAudience.length} patron(s) · {matchedTokenCount} FCM token(s)
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C8478]">
                   Departments
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -600,8 +596,8 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                       onClick={() => toggleGender(g)}
                       className={`px-2.5 py-1 text-xs border transition-colors ${
                         targetGenders.includes(g)
-                          ? 'bg-[#1C1917] text-[#D4AF37] border-[#1C1917]'
-                          : 'bg-white text-neutral-600 border-[#E2E8F0]'
+                          ? 'bg-[#D4AF37] text-[#060608] border-[#D4AF37] font-bold'
+                          : 'bg-[#14141A] text-[#B8B0A2] border-white/15 hover:text-[#F7F4EE]'
                       }`}
                     >
                       {g}
@@ -611,7 +607,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C8478]">
                   Seasons
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -622,8 +618,8 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                       onClick={() => toggleSeason(s)}
                       className={`px-2.5 py-1 text-xs border transition-colors ${
                         targetSeasons.includes(s)
-                          ? 'bg-[#1C1917] text-[#D4AF37] border-[#1C1917]'
-                          : 'bg-white text-neutral-600 border-[#E2E8F0]'
+                          ? 'bg-[#D4AF37] text-[#060608] border-[#D4AF37] font-bold'
+                          : 'bg-[#14141A] text-[#B8B0A2] border-white/15 hover:text-[#F7F4EE]'
                       }`}
                     >
                       {s}
@@ -634,7 +630,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C8478]">
                 Fabric Weaves (Leave empty to notify all selected departments)
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -645,8 +641,8 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                     onClick={() => toggleFabric(opt.id)}
                     className={`px-2.5 py-1 text-[11px] border transition-colors ${
                       targetFabrics.includes(opt.id)
-                        ? 'bg-[#8C4830] text-white border-[#8C4830]'
-                        : 'bg-white text-neutral-600 border-[#E2E8F0]'
+                        ? 'bg-[#D4AF37] text-[#060608] border-[#D4AF37] font-bold'
+                        : 'bg-[#14141A] text-[#B8B0A2] border-white/15 hover:text-[#F7F4EE]'
                     }`}
                   >
                     {opt.id}
@@ -659,7 +655,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
           <button
             type="submit"
             disabled={isDispatching || !isAdmin || !user?.emailVerified}
-            className="w-full py-3 px-4 bg-[#1C1917] hover:bg-black text-[#D4AF37] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+            className="w-full py-3 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
           >
             <Send className="w-4 h-4" />
             <span>
@@ -672,7 +668,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
 
         {/* Live Push Notification Preview & Campaign History */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-[#0B0B0E] border border-[#C5A059]/30 p-5 text-[#F7F4EE] space-y-4">
+          <div className="bg-[#060608] border border-[#D4AF37]/30 p-5 text-[#F7F4EE] space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D4AF37]">
                 Device Push Preview
@@ -680,17 +676,17 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
               <BellRing className="w-4 h-4 text-[#D4AF37]" />
             </div>
 
-            <div className="p-3.5 bg-[#15151C] border border-white/10 flex items-start gap-3 shadow-xl">
+            <div className="p-3.5 bg-[#121216] border border-white/10 flex items-start gap-3 shadow-xl">
               <img
                 src={imageUrl || '/pwa-192x192.png'}
                 alt=""
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = '/pwa-192x192.png';
                 }}
-                className="w-12 h-14 object-cover border border-[#C5A059]/30 shrink-0"
+                className="w-12 h-14 object-cover border border-[#D4AF37]/30 shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2 text-[10px] text-[#F7F4EE]/55">
+                <div className="flex items-center justify-between gap-2 text-[10px] text-[#8C8478]">
                   <span className="font-semibold text-[#D4AF37] uppercase tracking-wider">
                     Niaz Cloth House · Now
                   </span>
@@ -699,7 +695,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                 <p className="font-serif text-sm text-[#F7F4EE] font-medium mt-0.5 leading-snug">
                   {title || 'Notification Title'}
                 </p>
-                <p className="text-xs text-[#F7F4EE]/75 mt-1 leading-relaxed">
+                <p className="text-xs text-[#B8B0A2] mt-1 leading-relaxed">
                   {targetFabrics[0]
                     ? `For your ${targetFabrics[0]} watchlist — ${body}`
                     : body}
@@ -707,54 +703,54 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
               </div>
             </div>
 
-            <div className="text-[11px] text-[#F7F4EE]/60 flex flex-wrap gap-2">
-              <span className="px-2 py-0.5 border border-[#C5A059]/30 text-[#E8D5A7]">
+            <div className="text-[11px] text-[#B8B0A2] flex flex-wrap gap-2">
+              <span className="px-2 py-0.5 border border-[#D4AF37]/30 text-[#D4AF37]">
                 Target: {targetGenders.join(', ') || 'All Departments'}
               </span>
-              <span className="px-2 py-0.5 border border-[#C5A059]/30 text-[#E8D5A7]">
+              <span className="px-2 py-0.5 border border-[#D4AF37]/30 text-[#D4AF37]">
                 Route: {targetUrl}
               </span>
             </div>
           </div>
 
           {/* Dispatched Campaign History */}
-          <div className="bg-white border border-[#E2E8F0] p-5 space-y-3">
-            <h4 className="font-serif text-base font-bold text-[#1C1917]">
+          <div className="bg-[#0E0E13] border border-white/10 p-5 space-y-3">
+            <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
               Recent Push Campaigns ({campaigns.length})
             </h4>
 
             {campaigns.length === 0 ? (
-              <p className="text-xs text-neutral-500 py-6 text-center border border-dashed border-[#E2E8F0]">
+              <p className="text-xs text-[#8C8478] py-6 text-center border border-dashed border-white/15">
                 No FCM campaigns dispatched yet. Compose your first New Arrival or Seasonal Sale alert.
               </p>
             ) : (
               <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
                 {campaigns.map((camp) => (
-                  <div key={camp.id} className="p-3 border border-[#E2E8F0] bg-[#F8FAFC] space-y-2">
+                  <div key={camp.id} className="p-3 border border-white/10 bg-[#121216] space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                           camp.type === 'seasonal_sale'
-                            ? 'bg-[#8C4830] text-white'
-                            : 'bg-[#1C1917] text-[#D4AF37]'
+                            ? 'bg-[#8C4830] text-[#F7F4EE]'
+                            : 'bg-[#D4AF37] text-[#060608]'
                         }`}
                       >
                         {camp.type === 'seasonal_sale'
                           ? `Sale${camp.discountPercent > 0 ? ` ${camp.discountPercent}%` : ''}`
                           : 'New Arrival'}
                       </span>
-                      <span className="text-[10px] text-neutral-500">
+                      <span className="text-[10px] text-[#8C8478]">
                         {formatFirestoreDateLabel(camp.createdAt)}
                       </span>
                     </div>
 
-                    <p className="text-xs font-bold text-[#1C1917]">{camp.title}</p>
-                    <p className="text-[11px] text-neutral-600 line-clamp-2">{camp.body}</p>
+                    <p className="text-xs font-bold text-[#F7F4EE]">{camp.title}</p>
+                    <p className="text-[11px] text-[#B8B0A2] line-clamp-2">{camp.body}</p>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] text-neutral-500">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] text-[#8C8478]">
                       <span>
-                        Matched: <strong>{camp.matchedRecipientsCount}</strong> · FCM Tokens:{' '}
-                        <strong>{camp.fcmTokensTargetedCount}</strong>
+                        Matched: <strong className="text-[#F7F4EE]">{camp.matchedRecipientsCount}</strong> · FCM Tokens:{' '}
+                        <strong className="text-[#F7F4EE]">{camp.fcmTokensTargetedCount}</strong>
                       </span>
                       <div className="flex items-center gap-2">
                         <button
@@ -762,7 +758,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                           onClick={() =>
                             setExpandedPayloadId((prev) => (prev === camp.id ? null : camp.id))
                           }
-                          className="text-[#0284C7] hover:underline inline-flex items-center gap-1 font-semibold"
+                          className="text-[#D4AF37] hover:underline inline-flex items-center gap-1 font-semibold"
                         >
                           <Code2 className="w-3 h-3" />
                           <span>FCM Payload</span>
@@ -770,11 +766,11 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCopyPayload(camp)}
-                          className="text-[#1C1917] hover:text-[#0284C7] inline-flex items-center gap-1 font-semibold"
+                          className="text-[#F7F4EE] hover:text-[#D4AF37] inline-flex items-center gap-1 font-semibold"
                         >
                           {copiedPayloadId === camp.id ? (
                             <>
-                              <Check className="w-3 h-3 text-emerald-600" />
+                              <Check className="w-3 h-3 text-emerald-400" />
                               <span>Copied</span>
                             </>
                           ) : (
@@ -788,7 +784,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                     </div>
 
                     {expandedPayloadId === camp.id && (
-                      <pre className="p-2.5 bg-[#0B0B0E] text-[#E8D5A7] text-[10px] font-mono overflow-x-auto border border-[#C5A059]/30">
+                      <pre className="p-2.5 bg-[#060608] text-[#D4AF37] text-[10px] font-mono overflow-x-auto border border-[#D4AF37]/30">
                         {JSON.stringify(
                           buildFcmHttpV1PayloadPreview(
                             camp,

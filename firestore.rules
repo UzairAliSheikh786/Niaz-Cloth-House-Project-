@@ -2,7 +2,7 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Global Default Deny
+    // Pillar 0: Global Default Deny Safety Net
     match /{document=**} {
       allow read, write: if false;
     }
@@ -51,6 +51,96 @@ service cloud.firestore {
 
     function isValidSeasonList(val) {
       return val is list && val.size() <= 3 && val.hasOnly(['Summer', 'Winter', 'All Season']);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'phone',
+          'city',
+          'address',
+          'role',
+          'isOnline',
+          'lastLoginAt',
+          'lastActiveAt',
+          'createdAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 300))
+        && (!('role' in data) || (data.role is string && data.role.size() <= 40))
+        && (!('isOnline' in data) || data.isOnline is bool)
+        && (!('lastLoginAt' in data) || (data.lastLoginAt is string && data.lastLoginAt.size() <= 64))
+        && (!('lastActiveAt' in data) || (data.lastActiveAt is string && data.lastActiveAt.size() <= 64));
+    }
+
+    function isValidOrderRecord(data, orderId) {
+      return data.keys().hasAll(['id', 'customer', 'items', 'subtotal', 'shipping', 'total', 'status', 'paymentMethod'])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'date',
+          'customer',
+          'items',
+          'subtotal',
+          'discountTotal',
+          'promotionTitle',
+          'shipping',
+          'total',
+          'currency',
+          'fxRateApplied',
+          'status',
+          'paymentMethod',
+          'paymentDetails',
+          'idempotencyKey',
+          'auditEvents',
+          'offlineQueued',
+          'createdAt'
+        ])
+        && data.id is string && data.id == orderId && isValidId(data.id)
+        && (!('userId' in data) || (data.userId is string && data.userId.size() <= 128))
+        && data.customer is map
+        && data.items is list && data.items.size() > 0 && data.items.size() <= 50
+        && data.subtotal is number && data.subtotal > 0
+        && data.shipping is number && data.shipping >= 0
+        && data.total is number && data.total > 0
+        && data.status in ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Failed', 'Returned']
+        && data.paymentMethod in [
+          'Cash on Delivery',
+          'Online Payment Gateway (Debit/Credit Card)',
+          'EasyPaisa',
+          'JazzCash',
+          'Direct Bank Transfer',
+          'WhatsApp Direct'
+        ]
+        && (!('discountTotal' in data) || (data.discountTotal is number && data.discountTotal >= 0))
+        && (!('date' in data) || (data.date is string && data.date.size() <= 64))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!('currency' in data) || data.currency in ['PKR', 'USD']);
+    }
+
+    function isValidReview(data, reviewId) {
+      return data.keys().hasAll(['id', 'authorName', 'rating', 'comment', 'createdAt'])
+        && data.keys().hasOnly(['id', 'productId', 'authorUid', 'authorName', 'city', 'rating', 'title', 'comment', 'verified', 'createdAt'])
+        && data.id is string && data.id == reviewId && isValidId(data.id)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 1000
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && (!('productId' in data) || (data.productId is string && data.productId.size() <= 128))
+        && (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && (!('title' in data) || (data.title is string && data.title.size() <= 140))
+        && (!('verified' in data) || data.verified is bool);
     }
 
     function isValidNotificationSubscription(data, userId) {
@@ -223,20 +313,54 @@ service cloud.firestore {
 
     // Connection verification document
     match /test/connection {
-      allow read: if true;
+      allow get: if true;
     }
 
-    // Store Settings (Business info, announcements, shipping parameters, promotions)
+    // Store Settings (Known config doc get only, admin-only write)
     match /storeSettings/{settingId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(settingId);
+      allow list: if isAdmin();
+      allow write: if isValidId(settingId) && isAdmin();
     }
 
-    // Users Collection (Strict PII Isolation)
+    // Users Collection (Strict PII Isolation & Immutable Role Enforcement)
     match /users/{userId} {
-      allow read, write: if isOwner(userId) || isAdmin();
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isSignedIn()
+                    && isValidId(userId)
+                    && isOwner(userId)
+                    && isValidUserProfile(incoming(), userId)
+                    && (
+                      isAdmin() ||
+                      (!('role' in incoming()) || incoming().role == 'Customer')
+                    );
+      allow update: if isSignedIn()
+                    && isValidId(userId)
+                    && isValidUserProfile(incoming(), userId)
+                    && (
+                      isAdmin() ||
+                      (
+                        isOwner(userId)
+                        && incoming().uid == existing().uid
+                        && incoming().email == existing().email
+                        && incoming().createdAt == existing().createdAt
+                        && (!('role' in incoming()) || incoming().role == existing().role)
+                        && incoming().diff(existing()).affectedKeys().hasOnly([
+                          'displayName',
+                          'photoURL',
+                          'phone',
+                          'city',
+                          'address',
+                          'isOnline',
+                          'lastLoginAt',
+                          'lastActiveAt'
+                        ])
+                      )
+                    );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
 
-      // Personalized Patron Notifications Subcollection (Master Gate + Strict User Isolation)
+      // Personalized Patron Notifications Subcollection
       match /notifications/{notificationId} {
         allow get: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
         allow list: if isAdmin() || (isSignedIn() && isOwner(userId) && existing().userId == request.auth.uid);
@@ -343,67 +467,78 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(campaignId);
     }
 
-    // Orders Collection (Server & Authenticated Client Protection)
+    // Orders Collection: Anti-Tampering & Strict Ownership
     match /orders/{orderId} {
-      // Order Creation: Validate required fields and reasonable size
-      allow create: if request.resource.data.id is string
-                    && request.resource.data.id.size() <= 64
-                    && request.resource.data.total is number
-                    && request.resource.data.total > 0
-                    && request.resource.data.items is list
-                    && request.resource.data.items.size() > 0
-                    && request.resource.data.items.size() <= 50
-                    && request.resource.data.customer is map;
-      
-      // Order Read: Strict access - only the account owner or verified store administrator
-      allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      
-      // Order List: Restricted to store administrator or matching account owner
-      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      
-      // Order Status Updates & Cancellations: Strictly store administrator
-      allow update, delete: if isAdmin();
+      allow create: if isValidId(orderId)
+                    && isValidOrderRecord(incoming(), orderId)
+                    && (
+                      isAdmin() ||
+                      (
+                        isSignedIn()
+                        && incoming().userId == request.auth.uid
+                        && incoming().status == 'Pending'
+                        && (!('paymentDetails' in incoming()) || !('paymentStatus' in incoming().paymentDetails) || incoming().paymentDetails.paymentStatus in ['COD (Pending Collection)', 'Pending Verification'])
+                      )
+                    );
+      allow get: if isValidId(orderId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow update: if isAdmin() && isValidId(orderId) && isValidOrderRecord(incoming(), orderId);
+      allow delete: if isAdmin() && isValidId(orderId);
     }
 
-    // Customer Reviews Collection (Verified authentic product feedback)
+    // Customer Reviews Collection
     match /reviews/{reviewId} {
-      allow read: if true;
-      allow create: if request.resource.data.productId is string
-                    && request.resource.data.authorName is string
-                    && request.resource.data.authorName.size() <= 100
-                    && request.resource.data.rating is number
-                    && request.resource.data.rating >= 1
-                    && request.resource.data.rating <= 5
-                    && request.resource.data.comment is string
-                    && request.resource.data.comment.size() <= 1000;
-      allow update, delete: if isAdmin();
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isSignedIn()
+                    && isValidId(reviewId)
+                    && isValidReview(incoming(), reviewId)
+                    && (!('authorUid' in incoming()) || incoming().authorUid == request.auth.uid)
+                    && (isAdmin() || !('verified' in incoming()) || incoming().verified == false);
+      allow update: if isAdmin() && isValidId(reviewId) && isValidReview(incoming(), reviewId);
+      allow delete: if isAdmin() && isValidId(reviewId);
     }
 
-    // Products Collection (Unstitched Fabrics Catalog)
+    // Products Collection (Admin-only writes)
     match /products/{productId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow write: if isValidId(productId) && isAdmin();
     }
 
-    // Product Summaries Collection (Slim Projection for Paginated Shop Queries)
+    // Product Summaries Collection (Slim Projection)
     match /productSummaries/{productId} {
       allow get: if isValidId(productId);
       allow list: if true;
       allow write: if isValidId(productId) && isAdmin();
     }
 
-    // Video Generations (Veo 3 unstitched fabric runway visualizations)
+    // Video Generations
     match /videoGenerations/{videoId} {
-      allow read: if true;
-      allow create: if isSignedIn();
-      allow delete: if isAdmin();
+      allow get: if isValidId(videoId);
+      allow list: if true;
+      allow create: if isSignedIn()
+                    && isValidId(videoId)
+                    && incoming().keys().hasAll(['id', 'userId', 'prompt', 'aspectRatio'])
+                    && incoming().keys().hasOnly(['id', 'userId', 'prompt', 'aspectRatio', 'videoUrl', 'createdAt'])
+                    && incoming().id == videoId
+                    && incoming().userId == request.auth.uid
+                    && incoming().prompt is string && incoming().prompt.size() <= 500;
+      allow delete: if isValidId(videoId) && isAdmin();
     }
 
     // Consultations & Chat Inquiries Collection
     match /consultations/{consultationId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow create: if true;
-      allow update, delete: if isAdmin();
+      allow get: if isValidId(consultationId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isSignedIn()
+                    && isValidId(consultationId)
+                    && incoming().keys().hasAll(['id', 'userId', 'messagesCount'])
+                    && incoming().keys().hasOnly(['id', 'userId', 'messagesCount', 'lastTopic', 'createdAt'])
+                    && incoming().id == consultationId
+                    && incoming().userId == request.auth.uid
+                    && incoming().messagesCount is number && incoming().messagesCount >= 1;
+      allow update, delete: if isValidId(consultationId) && isAdmin();
     }
   }
 }

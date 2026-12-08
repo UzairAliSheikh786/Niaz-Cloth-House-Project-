@@ -1,15 +1,11 @@
-/**
- * Object-Oriented Architecture: Payment Gateway Domain
- * Demonstrates Abstraction, Encapsulation, and Polymorphism.
- */
-
-import { PaymentMethod, OrderPaymentDetails, CustomerDetails } from '../../types';
+import type { CustomerDetails, OrderPaymentDetails, OrderPaymentStatus, PaymentMethod } from '../../types.ts';
 
 export interface PaymentProcessingResult {
   success: boolean;
   transactionId?: string;
-  status: 'Paid' | 'Pending Verification' | 'COD';
+  status: OrderPaymentStatus;
   instructions: string;
+  requiresServerWebhook?: boolean;
   error?: string;
 }
 
@@ -50,9 +46,6 @@ export abstract class AbstractPaymentGateway {
   abstract getInstructions(amount: number): string;
 }
 
-/**
- * Polymorphic EasyPaisa Implementation
- */
 export class EasyPaisaGateway extends AbstractPaymentGateway {
   constructor() {
     super('EasyPaisa');
@@ -75,23 +68,20 @@ export class EasyPaisaGateway extends AbstractPaymentGateway {
     customer: CustomerDetails;
     paymentDetails?: OrderPaymentDetails;
   }): Promise<PaymentProcessingResult> {
-    const tid = input.paymentDetails?.transactionId?.trim() || `EP-PENDING-${Date.now().toString().slice(-6)}`;
+    const tid = input.paymentDetails?.transactionId?.trim() || `EP-WAIT-${input.orderId.slice(-6)}`;
     return {
       success: true,
       transactionId: tid,
-      status: input.paymentDetails?.transactionId ? 'Pending Verification' : 'Pending Verification',
-      instructions: `Please transfer ₨ ${input.amount.toLocaleString()} via EasyPaisa to ${this.officialContactNumber} (${this.officialAccountTitle}) and send a screenshot to WhatsApp 0334-6565636.`,
+      status: 'Pending Verification',
+      instructions: `Transfer PKR ${input.amount.toLocaleString()} via EasyPaisa to ${this.officialContactNumber} (${this.officialAccountTitle}). Your order enters confirmation once verified by our Paris Bazaar desk.`,
     };
   }
 
   public getInstructions(amount: number): string {
-    return `Send ₨ ${amount.toLocaleString()} to EasyPaisa Mobile Account: ${this.officialContactNumber} (Title: ${this.officialAccountTitle}).`;
+    return `Send PKR ${amount.toLocaleString()} to EasyPaisa Account ${this.officialContactNumber} (${this.officialAccountTitle}).`;
   }
 }
 
-/**
- * Polymorphic JazzCash Implementation
- */
 export class JazzCashGateway extends AbstractPaymentGateway {
   constructor() {
     super('JazzCash');
@@ -114,34 +104,28 @@ export class JazzCashGateway extends AbstractPaymentGateway {
     customer: CustomerDetails;
     paymentDetails?: OrderPaymentDetails;
   }): Promise<PaymentProcessingResult> {
-    const tid = input.paymentDetails?.transactionId?.trim() || `JC-PENDING-${Date.now().toString().slice(-6)}`;
+    const tid = input.paymentDetails?.transactionId?.trim() || `JC-WAIT-${input.orderId.slice(-6)}`;
     return {
       success: true,
       transactionId: tid,
       status: 'Pending Verification',
-      instructions: `Please transfer ₨ ${input.amount.toLocaleString()} via JazzCash to ${this.officialContactNumber} (${this.officialAccountTitle}) and share your transaction confirmation with WhatsApp 0334-6565636.`,
+      instructions: `Transfer PKR ${input.amount.toLocaleString()} via JazzCash to ${this.officialContactNumber} (${this.officialAccountTitle}). Our team verifies your TID before dispatch.`,
     };
   }
 
   public getInstructions(amount: number): string {
-    return `Send ₨ ${amount.toLocaleString()} to JazzCash Account: ${this.officialContactNumber} (Title: ${this.officialAccountTitle}).`;
+    return `Send PKR ${amount.toLocaleString()} to JazzCash Account ${this.officialContactNumber} (${this.officialAccountTitle}).`;
   }
 }
 
-/**
- * Polymorphic Cash On Delivery Implementation
- */
-export class CashOnDeliveryGateway extends AbstractPaymentGateway {
+export class DirectBankTransferGateway extends AbstractPaymentGateway {
   constructor() {
-    super('Cash on Delivery');
+    super('Direct Bank Transfer');
   }
 
-  public validate(input: {
-    amount: number;
-    customer: CustomerDetails;
-  }): { isValid: boolean; error?: string } {
-    if (!input.customer.address || input.customer.address.trim().length < 5) {
-      return { isValid: false, error: 'A complete delivery address is required for Cash on Delivery.' };
+  public validate(input: { amount: number; customer: CustomerDetails }): { isValid: boolean; error?: string } {
+    if (input.amount <= 0) {
+      return { isValid: false, error: 'Order total must be greater than zero.' };
     }
     return { isValid: true };
   }
@@ -150,41 +134,111 @@ export class CashOnDeliveryGateway extends AbstractPaymentGateway {
     orderId: string;
     amount: number;
     customer: CustomerDetails;
+    paymentDetails?: OrderPaymentDetails;
   }): Promise<PaymentProcessingResult> {
+    const tid = input.paymentDetails?.transactionId?.trim() || `IBFT-WAIT-${input.orderId.slice(-6)}`;
     return {
       success: true,
-      status: 'COD',
-      instructions: `Your parcel will be dispatched via express courier with open-delivery inspection. Please pay ₨ ${input.amount.toLocaleString()} in cash to the rider at your doorstep.`,
+      transactionId: tid,
+      status: 'Pending Verification',
+      instructions: `Send IBFT/Raast transfer of PKR ${input.amount.toLocaleString()} and share your reference number with WhatsApp ${this.officialContactNumber}.`,
     };
   }
 
   public getInstructions(amount: number): string {
-    return `Pay ₨ ${amount.toLocaleString()} in cash upon delivery to the courier rider.`;
+    return `IBFT / Raast transfer for PKR ${amount.toLocaleString()}. WhatsApp confirmation to ${this.officialContactNumber}.`;
   }
 }
 
-/**
- * Polymorphic Factory Dispatcher
- */
+export class CashOnDeliveryGateway extends AbstractPaymentGateway {
+  constructor() {
+    super('Cash on Delivery');
+  }
+
+  public validate(input: { amount: number; customer: CustomerDetails }): { isValid: boolean; error?: string } {
+    if (!input.customer.address || input.customer.address.trim().length < 5) {
+      return { isValid: false, error: 'A complete delivery address is required for Cash on Delivery.' };
+    }
+    return { isValid: true };
+  }
+
+  public async process(input: { orderId: string; amount: number; customer: CustomerDetails }): Promise<PaymentProcessingResult> {
+    return {
+      success: true,
+      status: 'COD (Pending Collection)',
+      instructions: `Pay PKR ${input.amount.toLocaleString()} in cash upon parcel arrival after inspecting your unstitched fabric seal.`,
+    };
+  }
+
+  public getInstructions(amount: number): string {
+    return `Pay PKR ${amount.toLocaleString()} in cash upon parcel delivery.`;
+  }
+}
+
+export class WhatsAppDirectGateway extends AbstractPaymentGateway {
+  constructor() {
+    super('WhatsApp Direct');
+  }
+
+  public validate(input: { amount: number; customer: CustomerDetails }): { isValid: boolean; error?: string } {
+    if (!input.customer.phone || input.customer.phone.trim().length < 7) {
+      return { isValid: false, error: 'A valid phone/WhatsApp number is required.' };
+    }
+    return { isValid: true };
+  }
+
+  public async process(input: { orderId: string; amount: number; customer: CustomerDetails }): Promise<PaymentProcessingResult> {
+    return {
+      success: true,
+      status: 'Pending Verification',
+      instructions: `Order ${input.orderId} (PKR ${input.amount.toLocaleString()}) reserved pending confirmation with our Paris Bazaar concierge on ${this.officialContactNumber}.`,
+    };
+  }
+
+  public getInstructions(amount: number): string {
+    return `Coordinate directly via WhatsApp ${this.officialContactNumber} for order total PKR ${amount.toLocaleString()}.`;
+  }
+}
+
+export class OnlineCardWebhookGateway extends AbstractPaymentGateway {
+  constructor() {
+    super('Online Payment Gateway (Debit/Credit Card)');
+  }
+
+  public validate(input: { amount: number; customer: CustomerDetails }): { isValid: boolean; error?: string } {
+    if (input.amount <= 0) {
+      return { isValid: false, error: 'Order total must be greater than zero.' };
+    }
+    return { isValid: true };
+  }
+
+  public async process(input: { orderId: string; amount: number; customer: CustomerDetails }): Promise<PaymentProcessingResult> {
+    return {
+      success: true,
+      status: 'Pending Verification',
+      requiresServerWebhook: true,
+      instructions: `Order ${input.orderId} awaits verified gateway settlement webhook confirmation for PKR ${input.amount.toLocaleString()}.`,
+    };
+  }
+
+  public getInstructions(amount: number): string {
+    return `Online card payment for PKR ${amount.toLocaleString()} settles exclusively via server-verified webhook callback.`;
+  }
+}
+
 export class PaymentGatewayFactory {
   private static gateways: Map<PaymentMethod, AbstractPaymentGateway> = new Map();
 
   static {
-    const ep = new EasyPaisaGateway();
-    const jc = new JazzCashGateway();
-    const cod = new CashOnDeliveryGateway();
-
-    this.gateways.set('EasyPaisa', ep);
-    this.gateways.set('JazzCash', jc);
-    this.gateways.set('Cash on Delivery', cod);
+    this.gateways.set('EasyPaisa', new EasyPaisaGateway());
+    this.gateways.set('JazzCash', new JazzCashGateway());
+    this.gateways.set('Direct Bank Transfer', new DirectBankTransferGateway());
+    this.gateways.set('Cash on Delivery', new CashOnDeliveryGateway());
+    this.gateways.set('WhatsApp Direct', new WhatsAppDirectGateway());
+    this.gateways.set('Online Payment Gateway (Debit/Credit Card)', new OnlineCardWebhookGateway());
   }
 
   public static getGateway(method: PaymentMethod): AbstractPaymentGateway {
-    const gateway = this.gateways.get(method);
-    if (!gateway) {
-      // Default fallback to Cash on Delivery
-      return this.gateways.get('Cash on Delivery')!;
-    }
-    return gateway;
+    return this.gateways.get(method) || this.gateways.get('Cash on Delivery')!;
   }
 }

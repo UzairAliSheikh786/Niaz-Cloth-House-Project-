@@ -1,17 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Sparkles, 
-  Send, 
-  X, 
-  RotateCcw, 
-  Bot, 
-  User, 
-  ChevronDown, 
-  Clock, 
-  Zap, 
-  Crown, 
-  HelpCircle,
-  Scissors
+import {
+  Sparkles,
+  Send,
+  X,
+  RotateCcw,
+  Bot,
+  User,
+  Crown,
+  Scissors,
+  AlertCircle,
+  MessageCircle,
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 
@@ -21,43 +19,36 @@ export interface ChatMessage {
   text: string;
   timestamp: string;
   modelUsed?: string;
-  fromCache?: boolean;
+  isError?: boolean;
 }
 
 const QUICK_PROMPTS = [
   "How much fabric cut do I need for 5'10\" height?",
-  "Difference between 8-pound and 10-pound Boski",
-  "How to properly pre-shrink (Tarr-Karna) Latha?",
-  "Which fabric is best for winter wedding guest?",
+  'Difference between 8-pound and 10-pound Boski',
+  'How to properly pre-shrink (Tarr-Karna) Latha?',
+  'Which cotton or wash & wear suits summer weather?',
 ];
 
 export const GeminiChatbot: React.FC = () => {
   const { isCheckoutOpen } = useShop();
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<'gemini-3.8-flash' | 'gemini-3.1-flash-lite' | 'gemini-4-argon'>('gemini-3.8-flash');
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>(() => {
-    return [
-      {
-        id: 'msg-welcome',
-        role: 'model',
-        text: 'Welcome to Niaz Cloth House (Shop 170 Paris Bazaar, Rawalpindi). I am your fabric concierge. Ask me anything about fabric cuts for your height, the difference between 6lb, 8lb, and 10lb Boski silk, fabric care, or international shipping worldwide.',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        modelUsed: 'gemini-3.8-flash',
-      },
-    ];
-  });
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    {
+      id: 'msg-welcome',
+      role: 'model',
+      text: 'Welcome to Niaz Cloth House (Shop # 166-C, Paris Bazaar, Rawalpindi · Est. 1970). Ask me about unstitched suit lengths, 6lb/8lb/10lb Chinese Boski silk, pre-shrinkage care, or current catalog prices.',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      modelUsed: 'gemini-4-hydrogen',
+    },
+  ]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   useEffect(() => {
     if (isOpen) {
-      scrollToBottom();
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isOpen]);
 
@@ -74,51 +65,72 @@ export const GeminiChatbot: React.FC = () => {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
-    const newHistory = [...messages, userMsg];
-    setMessages(newHistory);
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
     setInputMessage('');
     setIsLoading(true);
 
     try {
-      // Send conversation history to backend Gemini endpoint
       const response = await fetch('/api/gemini/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: newHistory.map((m) => ({
-            role: m.role,
-            text: m.text,
-          })),
-          modelName: selectedModel,
+          message: text,
+          messages: nextHistory
+            .filter((m) => !m.isError)
+            .map((m) => ({
+              role: m.role,
+              text: m.text,
+            })),
         }),
       });
 
+      const data = await response.json().catch(() => ({}));
+
       if (!response.ok) {
-        throw new Error(`Chat API error: ${response.status}`);
+        const errMessage =
+          typeof data?.error === 'string'
+            ? data.error
+            : `Concierge service returned status ${response.status}.`;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            role: 'model',
+            text: errMessage,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            isError: true,
+          },
+        ]);
+        return;
       }
 
-      const data = await response.json();
+      const replyText = String(data.reply || data.text || '').trim();
+      if (!replyText) {
+        throw new Error('Empty concierge response.');
+      }
 
-      const modelMsg: ChatMessage = {
-        id: `model-${Date.now()}`,
-        role: 'model',
-        text: data.text || 'Thank you for your inquiry. Our Paris Bazaar store experts are always at your service.',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        modelUsed: data.modelUsed || selectedModel,
-        fromCache: data.fromCache,
-      };
-
-      setMessages((prev) => [...prev, modelMsg]);
-    } catch (err: any) {
-      console.error('Chat error:', err);
-      const errorMsg: ChatMessage = {
-        id: `err-${Date.now()}`,
-        role: 'model',
-        text: 'Our shop assistant is currently busy helping customers at our Paris Bazaar store. Please ask any question about our pure 8-pound Boski silk, Wash and Wear cotton, or WhatsApp our shop team directly at 0334-6565636.',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        modelUsed: selectedModel,
-      };
-      setMessages((prev) => [...prev, errorMsg]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `model-${Date.now()}`,
+          role: 'model',
+          text: replyText,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          modelUsed: data.model || data.modelUsed || 'gemini-4-hydrogen',
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: 'model',
+          text: 'Unable to connect to the live Fabric Concierge right now. Please reach our Paris Bazaar desk directly on WhatsApp (0334-6565636).',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          isError: true,
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -129,9 +141,9 @@ export const GeminiChatbot: React.FC = () => {
       {
         id: `welcome-${Date.now()}`,
         role: 'model',
-        text: 'Chat history cleared. How can I help you with our fabrics today?',
+        text: 'Conversation cleared. How may I assist you with Niaz Cloth House fabrics today?',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        modelUsed: selectedModel,
+        modelUsed: 'gemini-4-hydrogen',
       },
     ]);
   };
@@ -141,9 +153,10 @@ export const GeminiChatbot: React.FC = () => {
       {/* Floating Concierge Launcher Button */}
       <div className="fixed bottom-5 right-36 sm:bottom-6 sm:right-40 z-40 select-none print:hidden">
         <button
+          type="button"
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Open Fabric Concierge Chat"
-          className="group flex items-center gap-2 bg-[#111115] hover:bg-[#18181D] text-[#E8D5A7] px-3.5 py-3 rounded-full shadow-xl transition-all duration-200 border border-[#C5A059]/40 hover:border-[#D4AF37] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+          className="group flex items-center gap-2 bg-[#0B0B0F] hover:bg-[#14141A] text-[#F7F4EE] px-3.5 py-3 rounded-full shadow-xl transition-all duration-200 border border-[#D4AF37]/60 hover:border-[#D4AF37] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
         >
           <Sparkles className="w-4 h-4 text-[#D4AF37]" />
           <span className="hidden sm:inline text-xs font-medium tracking-wide text-[#F7F4EE]">
@@ -152,92 +165,56 @@ export const GeminiChatbot: React.FC = () => {
         </button>
       </div>
 
-      {/* Slide-Up / Floating Chat Drawer Window */}
+      {/* Floating Chat Drawer */}
       {isOpen && (
-        <div 
+        <div
           role="dialog"
-          aria-label="Niaz Fabric Assistant Chat"
-          className="fixed bottom-20 right-4 sm:bottom-22 sm:right-6 w-[92vw] sm:w-[420px] max-h-[80vh] sm:max-h-[640px] bg-white border border-[#E2E8F0] shadow-2xl flex flex-col z-50 overflow-hidden animate-in slide-in-from-bottom-4 duration-200"
+          aria-label="Niaz Fabric Concierge Chat"
+          className="fixed bottom-20 right-4 sm:bottom-22 sm:right-6 w-[92vw] sm:w-[420px] max-h-[80vh] sm:max-h-[640px] bg-[#0E0E13] border border-[#D4AF37]/40 shadow-2xl flex flex-col z-50 overflow-hidden"
         >
           {/* Header */}
-          <div className="bg-[#1C1917] text-[#F8FAFC] p-3.5 sm:p-4 border-b border-[#38332E] flex items-center justify-between shrink-0">
+          <div className="bg-[#060608] text-[#F7F4EE] p-3.5 sm:p-4 border-b border-white/10 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-[#0284C7]/30 border border-[#38BDF8]/50 flex items-center justify-center shrink-0">
-                <Crown className="w-4 h-4 text-[#38BDF8]" />
+              <div className="w-9 h-9 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/50 flex items-center justify-center shrink-0">
+                <Crown className="w-4 h-4 text-[#D4AF37]" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <h3 className="font-serif text-sm font-bold text-white">Niaz Fabric Assistant</h3>
-                  <span className="text-[9px] uppercase font-bold px-1.5 py-0.2 bg-[#0284C7] text-white">AI</span>
+                  <h3 className="font-serif text-sm font-bold text-[#F7F4EE]">Niaz Fabric Concierge</h3>
+                  <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 bg-[#D4AF37] text-[#060608]">
+                    Catalog AI
+                  </span>
                 </div>
-                <p className="text-[10px] text-white/60">Paris Bazaar Rawalpindi · Since 1970</p>
+                <p className="text-[10px] text-[#B8B0A2]">
+                  Shop # 166-C Paris Bazaar · Gemini 4 Hydrogen
+                </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1">
               <button
+                type="button"
                 onClick={handleResetChat}
                 title="Reset conversation"
-                className="p-1.5 text-white/60 hover:text-white hover:bg-white/10 transition-colors rounded-sm"
+                aria-label="Reset conversation"
+                className="p-1.5 text-[#B8B0A2] hover:text-[#F7F4EE] hover:bg-white/10 transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
                 title="Close chat"
-                className="p-1.5 text-white/60 hover:text-white hover:bg-white/10 transition-colors rounded-sm"
+                aria-label="Close chat"
+                className="p-1.5 text-[#B8B0A2] hover:text-[#F7F4EE] hover:bg-white/10 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Model Selection Selector */}
-          <div className="bg-[#F5EFEB] px-3 py-2 border-b border-[#E2E8F0] flex items-center justify-between text-xs shrink-0">
-            <div className="flex items-center gap-1.5 text-[#1C1917]/70 font-semibold text-[11px]">
-              <Zap className="w-3.5 h-3.5 text-[#0284C7]" />
-              <span>Speed & Detail:</span>
-            </div>
-
-            <div className="flex items-center gap-1 bg-white p-0.5 border border-[#E2E8F0]">
-              <button
-                type="button"
-                onClick={() => setSelectedModel('gemini-3.8-flash')}
-                className={`px-2 py-0.5 text-[10px] font-semibold transition-all ${
-                  selectedModel === 'gemini-3.8-flash'
-                    ? 'bg-[#1C1917] text-white shadow-xs'
-                    : 'text-[#1C1917]/70 hover:text-[#1C1917]'
-                }`}
-              >
-                Standard
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedModel('gemini-3.1-flash-lite')}
-                className={`px-2 py-0.5 text-[10px] font-semibold transition-all ${
-                  selectedModel === 'gemini-3.1-flash-lite'
-                    ? 'bg-[#1C1917] text-white shadow-xs'
-                    : 'text-[#1C1917]/70 hover:text-[#1C1917]'
-                }`}
-              >
-                Fast
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedModel('gemini-4-argon')}
-                className={`px-2 py-0.5 text-[10px] font-semibold transition-all ${
-                  selectedModel === 'gemini-4-argon'
-                    ? 'bg-[#0284C7] text-white shadow-xs'
-                    : 'text-[#1C1917]/70 hover:text-[#1C1917]'
-                }`}
-              >
-                Detailed Advice
-              </button>
-            </div>
-          </div>
-
-          {/* Messages Scrollable Thread */}
-          <div className="flex-1 p-3.5 sm:p-4 overflow-y-auto space-y-3.5 bg-[#F8FAFC]">
+          {/* Messages Thread */}
+          <div className="flex-1 p-3.5 sm:p-4 overflow-y-auto space-y-3.5 bg-[#0B0B0F]">
             {messages.map((msg) => {
               const isUser = msg.role === 'user';
               return (
@@ -248,32 +225,50 @@ export const GeminiChatbot: React.FC = () => {
                   <div
                     className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
                       isUser
-                        ? 'bg-[#4A5D4E] text-white'
-                        : 'bg-[#1C1917] text-[#38BDF8] border border-[#38BDF8]/30'
+                        ? 'bg-[#D4AF37] text-[#060608]'
+                        : msg.isError
+                        ? 'bg-red-500/15 text-red-400 border border-red-500/30'
+                        : 'bg-[#121216] text-[#D4AF37] border border-[#D4AF37]/40'
                     }`}
                   >
-                    {isUser ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
+                    {isUser ? (
+                      <User className="w-3.5 h-3.5" />
+                    ) : msg.isError ? (
+                      <AlertCircle className="w-3.5 h-3.5" />
+                    ) : (
+                      <Bot className="w-3.5 h-3.5" />
+                    )}
                   </div>
 
                   <div className={`max-w-[82%] space-y-1 ${isUser ? 'items-end text-right' : 'items-start text-left'}`}>
                     <div
-                      className={`p-3 text-xs leading-relaxed shadow-xs ${
+                      className={`p-3 text-xs leading-relaxed shadow-2xs ${
                         isUser
-                          ? 'bg-[#4A5D4E] text-white rounded-tl-xl rounded-bl-xl rounded-tr-sm'
-                          : 'bg-white border border-[#E2E8F0] text-[#1C1917] rounded-tr-xl rounded-br-xl rounded-tl-sm'
+                          ? 'bg-[#D4AF37] text-[#060608] font-medium rounded-tl-xl rounded-bl-xl rounded-tr-sm'
+                          : msg.isError
+                          ? 'bg-red-500/15 border border-red-500/30 text-red-200 rounded-tr-xl rounded-br-xl rounded-tl-sm'
+                          : 'bg-[#121216] border border-white/10 text-[#F7F4EE] rounded-tr-xl rounded-br-xl rounded-tl-sm'
                       }`}
                     >
                       {msg.text}
+                      {msg.isError && (
+                        <div className="mt-2 pt-2 border-t border-red-500/30">
+                          <a
+                            href="https://wa.me/923346565636?text=Hello%20Niaz%20Cloth%20House%2C%20I%20have%20a%20fabric%20inquiry."
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300 hover:underline"
+                          >
+                            <MessageCircle className="w-3 h-3" />
+                            <span>Chat on WhatsApp (0334-6565636)</span>
+                          </a>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-[9px] text-[#1C1917]/50 font-mono px-1">
+                    <div className="flex items-center gap-1.5 text-[9px] text-[#8C8478] font-mono px-1">
                       <span>{msg.timestamp}</span>
-                      {msg.modelUsed && !isUser && (
-                        <span>· {msg.modelUsed.replace('gemini-', '')}</span>
-                      )}
-                      {msg.fromCache && !isUser && (
-                        <span className="text-emerald-700 font-semibold">· Cached</span>
-                      )}
+                      {msg.modelUsed && !isUser && <span>· {msg.modelUsed}</span>}
                     </div>
                   </div>
                 </div>
@@ -282,16 +277,16 @@ export const GeminiChatbot: React.FC = () => {
 
             {isLoading && (
               <div className="flex items-start gap-2.5">
-                <div className="w-7 h-7 rounded-full bg-[#1C1917] text-[#38BDF8] flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-full bg-[#121216] border border-[#D4AF37]/40 text-[#D4AF37] flex items-center justify-center shrink-0">
                   <Bot className="w-3.5 h-3.5" />
                 </div>
-                <div className="bg-white border border-[#E2E8F0] p-3 text-xs text-[#1C1917]/70 rounded-tr-xl rounded-br-xl rounded-tl-sm flex items-center gap-2">
+                <div className="bg-[#121216] border border-white/10 p-3 text-xs text-[#B8B0A2] rounded-tr-xl rounded-br-xl rounded-tl-sm flex items-center gap-2">
                   <div className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0284C7] animate-bounce"></span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0284C7] animate-bounce [animation-delay:0.2s]"></span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0284C7] animate-bounce [animation-delay:0.4s]"></span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37] animate-bounce" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37] animate-bounce [animation-delay:0.2s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37] animate-bounce [animation-delay:0.4s]" />
                   </div>
-                  <span className="text-[11px] font-sans">Checking fabric details...</span>
+                  <span className="text-[11px] font-sans">Consulting live catalog...</span>
                 </div>
               </div>
             )}
@@ -299,10 +294,10 @@ export const GeminiChatbot: React.FC = () => {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Quick Prompts Chips */}
-          <div className="p-2.5 bg-white border-t border-[#E2E8F0] shrink-0">
-            <div className="text-[10px] text-[#1C1917]/60 font-semibold mb-1.5 flex items-center gap-1">
-              <Scissors className="w-3 h-3 text-[#0284C7]" />
+          {/* Quick Prompts */}
+          <div className="p-2.5 bg-[#0E0E13] border-t border-white/10 shrink-0">
+            <div className="text-[10px] text-[#B8B0A2] font-semibold mb-1.5 flex items-center gap-1">
+              <Scissors className="w-3 h-3 text-[#D4AF37]" />
               <span>Common Questions:</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -312,7 +307,7 @@ export const GeminiChatbot: React.FC = () => {
                   type="button"
                   disabled={isLoading}
                   onClick={() => handleSendMessage(prompt)}
-                  className="text-[10px] bg-[#F8FAFC] hover:bg-[#F2EDE7] text-[#1C1917]/80 hover:text-[#1C1917] px-2 py-1 border border-[#E2E8F0] rounded-xs transition-colors truncate max-w-full disabled:opacity-50"
+                  className="text-[10px] bg-[#14141A] hover:bg-[#1C1C24] hover:border-[#D4AF37] text-[#F7F4EE] px-2 py-1 border border-white/15 transition-colors truncate max-w-full disabled:opacity-50"
                 >
                   {prompt}
                 </button>
@@ -321,7 +316,7 @@ export const GeminiChatbot: React.FC = () => {
           </div>
 
           {/* Input Box */}
-          <div className="p-3 bg-white border-t border-[#E2E8F0] shrink-0">
+          <div className="p-3 bg-[#060608] border-t border-white/10 shrink-0">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -333,15 +328,16 @@ export const GeminiChatbot: React.FC = () => {
                 type="text"
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                placeholder="Ask about fabric length, Boski, Cotton, or Khaddar..."
+                placeholder="Ask about fabric length, Boski weight, or care..."
                 disabled={isLoading}
-                className="flex-1 text-xs py-2 px-3 bg-[#F8FAFC] border border-[#E2E8F0] text-[#1C1917] placeholder:text-[#1C1917]/40 focus:outline-none focus:border-[#0284C7] transition-colors"
+                className="flex-1 text-xs py-2 px-3 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37] transition-colors"
               />
               <button
                 type="submit"
                 disabled={!inputMessage.trim() || isLoading}
-                className="p-2 bg-[#0284C7] hover:bg-[#0369A1] active:bg-[#075985] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                className="p-2 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                 title="Send message"
+                aria-label="Send message"
               >
                 <Send className="w-4 h-4" />
               </button>

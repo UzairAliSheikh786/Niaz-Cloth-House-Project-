@@ -17,6 +17,7 @@ export type PageRoute =
   | 'cookies'
   | 'refund'
   | 'ux-reel'
+  | 'track-order'
   | 'not-found';
 
 export interface NavFilterParams {
@@ -134,6 +135,8 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       page = 'shop';
     } else if (path.includes('ux-reel') || path.includes('ux-states') || path === '/reel') {
       page = 'ux-reel';
+    } else if (path.includes('track-order') || path === '/track') {
+      page = 'track-order';
     } else if (path === '/' || path === '' || path === '/index.html' || path === '/home') {
       page = 'home';
     } else {
@@ -270,6 +273,8 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       path = '/refund-policy';
     } else if (page === 'ux-reel') {
       path = '/ux-reel';
+    } else if (page === 'track-order') {
+      path = '/track-order';
     }
 
     const queryString = query.toString();

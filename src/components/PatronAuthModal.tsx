@@ -23,6 +23,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useShop } from '../context/ShopContext';
 import { useNavigation } from '../context/NavigationContext';
+import { loginAdminSession } from '../utils/adminApi';
 
 export const PatronAuthModal: React.FC = () => {
   const { 
@@ -146,36 +147,21 @@ export const PatronAuthModal: React.FC = () => {
     }
   };
 
-  // Handle Admin Portal Login (Server Authenticated)
+  // Handle Admin Portal Login (Server Authenticated via HttpOnly Cookie + In-Memory Session)
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAdminError('');
     setAdminIsLoading(true);
 
     try {
-      const res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          username: adminUsername.trim(),
-          password: adminPassword,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Invalid administrator username or password.');
-      }
-
-      sessionStorage.setItem('niaz_admin_token', data.token);
-      localStorage.setItem('niaz_admin_token', data.token);
+      const data = await loginAdminSession(adminUsername.trim(), adminPassword);
       closeAuthModal();
       showToast(`Welcome back, ${data.user?.fullName || 'Admin'}! Staff portal unlocked.`);
       navigateTo('admin');
-    } catch (err: any) {
-      setAdminError(err.message || 'Authentication failed. Please verify credentials.');
+    } catch (err: unknown) {
+      setAdminError(
+        err instanceof Error ? err.message : 'Authentication failed. Please verify credentials.'
+      );
     } finally {
       setAdminIsLoading(false);
     }
@@ -246,26 +232,26 @@ export const PatronAuthModal: React.FC = () => {
     : [];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <div 
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-modal-title"
-        className={`bg-white w-full border border-[#E2E8F0] shadow-2xl overflow-hidden relative my-6 animate-in zoom-in-95 duration-200 ${
+        className={`bg-[#0E0E13] w-full border border-[#D4AF37]/30 shadow-2xl overflow-hidden relative my-6 animate-in zoom-in-95 duration-200 ${
           authModalView === 'profile' || authModalView === 'forgot'
             ? 'max-w-lg'
             : 'max-w-4xl'
         }`}
       >
         {/* Top Header Strip */}
-        <div className="bg-[#1C1917] text-[#F8FAFC] p-4 sm:p-5 border-b border-[#38332E] flex items-center justify-between">
+        <div className="bg-[#060608] text-[#F7F4EE] p-4 sm:p-5 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-[#0284C7]/30 border border-[#38BDF8]/50 flex items-center justify-center shrink-0">
-              <Lock className="w-4 h-4 text-[#38BDF8]" />
+            <div className="w-9 h-9 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/50 flex items-center justify-center shrink-0">
+              <Lock className="w-4 h-4 text-[#D4AF37]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 id="auth-modal-title" className="font-serif text-base sm:text-lg font-bold text-white tracking-wide">
+                <h3 id="auth-modal-title" className="font-serif text-base sm:text-lg font-bold text-[#F7F4EE] tracking-wide">
                   {authModalView === 'profile' 
                     ? 'My Customer Account & Profile' 
                     : authModalView === 'forgot'
@@ -273,7 +259,7 @@ export const PatronAuthModal: React.FC = () => {
                     : 'Account & Staff Access Portal'}
                 </h3>
               </div>
-              <p className="text-[11px] text-white/60">
+              <p className="text-[11px] text-[#B8B0A2]">
                 {authModalView === 'profile' || authModalView === 'forgot'
                   ? 'Niaz Cloth House · Paris Bazaar, Rawalpindi'
                   : 'Select your portal: Customer Account or Store Admin Panel'}
@@ -283,7 +269,7 @@ export const PatronAuthModal: React.FC = () => {
 
           <button
             onClick={closeAuthModal}
-            className="p-1.5 text-white/60 hover:text-white hover:bg-white/10 transition-colors rounded-sm"
+            className="p-1.5 text-[#B8B0A2] hover:text-[#F7F4EE] hover:bg-white/10 transition-colors rounded-sm"
             aria-label="Close authentication modal"
           >
             <X className="w-5 h-5" />
@@ -292,16 +278,16 @@ export const PatronAuthModal: React.FC = () => {
 
         {/* Global Error Alert Banner */}
         {errorMessage && (
-          <div className="bg-red-50 border-b border-red-200 p-3 text-xs text-red-800 flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+          <div className="bg-red-500/15 border-b border-red-500/30 p-3 text-xs text-red-300 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">{errorMessage}</p>
           </div>
         )}
 
         {/* Global Success Alert Banner */}
         {successMessage && (
-          <div className="bg-emerald-50 border-b border-emerald-200 p-3 text-xs text-emerald-800 flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <div className="bg-emerald-500/15 border-b border-emerald-500/30 p-3 text-xs text-emerald-300 flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">{successMessage}</p>
           </div>
         )}
@@ -310,25 +296,25 @@ export const PatronAuthModal: React.FC = () => {
         {/* VIEW A: FORGOT PASSWORD */}
         {/* ======================================================== */}
         {authModalView === 'forgot' && (
-          <div className="p-6">
+          <div className="p-6 bg-[#0E0E13]">
             <form onSubmit={handleForgotPassword} className="space-y-4">
-              <p className="text-xs text-[#1C1917]/75 leading-relaxed">
+              <p className="text-xs text-[#B8B0A2] leading-relaxed">
                 Enter your registered customer email address and we will dispatch a password reset link to your email.
               </p>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                <label className="block text-xs font-semibold text-[#F7F4EE] mb-1">
                   Registered Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3 top-2.5 text-[#1C1917]/40" />
+                  <Mail className="w-4 h-4 absolute left-3 top-2.5 text-[#8C8478]" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="customer@example.com"
-                    className="w-full text-xs py-2 pl-9 pr-3 bg-[#F8FAFC] border border-[#E2E8F0] text-[#1C1917] focus:outline-none focus:border-[#0284C7]"
+                    className="w-full text-xs py-2 pl-9 pr-3 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
                   />
                 </div>
               </div>
@@ -336,7 +322,7 @@ export const PatronAuthModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-4 bg-[#0284C7] hover:bg-[#0369A1] active:bg-[#075985] text-white text-xs font-semibold tracking-wide transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full py-2.5 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isLoading ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -345,11 +331,11 @@ export const PatronAuthModal: React.FC = () => {
                 )}
               </button>
 
-              <div className="pt-3 border-t border-[#E2E8F0] text-center text-xs">
+              <div className="pt-3 border-t border-white/10 text-center text-xs">
                 <button
                   type="button"
                   onClick={() => openAuthModal('login')}
-                  className="text-[#0284C7] font-semibold hover:underline"
+                  className="text-[#D4AF37] font-semibold hover:underline"
                 >
                   ← Back to Portal Selection
                 </button>
@@ -362,9 +348,9 @@ export const PatronAuthModal: React.FC = () => {
         {/* VIEW B: CUSTOMER PROFILE & SETTINGS */}
         {/* ======================================================== */}
         {authModalView === 'profile' && user && (
-          <div className="p-6 space-y-5">
+          <div className="p-6 space-y-5 bg-[#0E0E13]">
             {/* Profile Card */}
-            <div className="flex items-center gap-3.5 pb-4 border-b border-[#E2E8F0]">
+            <div className="flex items-center gap-3.5 pb-4 border-b border-white/10">
               {user.photoURL ? (
                 <img
                   src={user.photoURL}
@@ -374,38 +360,38 @@ export const PatronAuthModal: React.FC = () => {
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
-                  className="w-12 h-12 rounded-full object-cover border border-[#E2E8F0]"
+                  className="w-12 h-12 rounded-full object-cover border border-[#D4AF37]/40"
                 />
               ) : (
-                <div className="w-12 h-12 rounded-full bg-[#0284C7] text-white flex items-center justify-center text-lg font-serif font-bold">
+                <div className="w-12 h-12 rounded-full bg-[#D4AF37] text-[#060608] flex items-center justify-center text-lg font-serif font-bold">
                   {(user.displayName || 'C')[0]}
                 </div>
               )}
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h4 className="font-serif font-bold text-sm text-[#1C1917] truncate">
+                  <h4 className="font-serif font-bold text-sm text-[#F7F4EE] truncate">
                     {user.displayName || 'Customer'}
                   </h4>
                 </div>
-                <p className="text-xs text-[#1C1917]/60 truncate font-mono">
+                <p className="text-xs text-[#B8B0A2] truncate font-mono">
                   {user.email}
                 </p>
               </div>
             </div>
 
             {/* Email Verification Banner */}
-            <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between text-xs">
+            <div className="p-3 bg-[#121216] border border-white/10 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 {user.emailVerified ? (
                   <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span className="font-medium text-emerald-800">Email Verified</span>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span className="font-medium text-emerald-300">Email Verified</span>
                   </>
                 ) : (
                   <>
-                    <AlertCircle className="w-4 h-4 text-amber-600" />
-                    <span className="font-medium text-amber-900">Email Unverified</span>
+                    <AlertCircle className="w-4 h-4 text-amber-400" />
+                    <span className="font-medium text-amber-300">Email Unverified</span>
                   </>
                 )}
               </div>
@@ -415,7 +401,7 @@ export const PatronAuthModal: React.FC = () => {
                   type="button"
                   onClick={handleResendVerification}
                   disabled={isLoading}
-                  className="text-[11px] font-semibold text-[#0284C7] hover:underline"
+                  className="text-[11px] font-semibold text-[#D4AF37] hover:underline"
                 >
                   Resend Email
                 </button>
@@ -424,46 +410,46 @@ export const PatronAuthModal: React.FC = () => {
 
             {/* Edit Contact & Delivery Details */}
             <form onSubmit={handleSaveProfile} className="space-y-3 pt-1 text-xs">
-              <span className="font-bold text-[#1C1917] block uppercase tracking-wider text-[10px]">
+              <span className="font-bold text-[#F7F4EE] block uppercase tracking-wider text-[10px]">
                 Delivery Information (Saved for Checkout)
               </span>
 
               <div>
-                <label className="block text-[#1C1917]/70 font-medium mb-1">WhatsApp / Mobile Number</label>
+                <label className="block text-[#B8B0A2] font-medium mb-1">WhatsApp / Mobile Number</label>
                 <input
                   type="tel"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
                   placeholder="0334-6565636"
-                  className="w-full py-2 px-3 bg-[#F8FAFC] border border-[#E2E8F0] text-[#1C1917]"
+                  className="w-full py-2 px-3 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#1C1917]/70 font-medium mb-1">City in Pakistan</label>
+                <label className="block text-[#B8B0A2] font-medium mb-1">City in Pakistan</label>
                 <input
                   type="text"
                   value={editCity}
                   onChange={(e) => setEditCity(e.target.value)}
                   placeholder="Rawalpindi"
-                  className="w-full py-2 px-3 bg-[#F8FAFC] border border-[#E2E8F0] text-[#1C1917]"
+                  className="w-full py-2 px-3 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSavingProfile}
-                className="w-full py-2 bg-[#4A5D4E] hover:bg-[#3D4D40] text-white font-semibold transition-colors flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] font-bold transition-colors flex items-center justify-center gap-1.5"
               >
                 {isSavingProfile ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <span>Save Details</span>}
               </button>
             </form>
 
             {/* Quick Staff Switch Button */}
-            <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between text-xs">
+            <div className="p-3 bg-[#121216] border border-[#D4AF37]/30 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#0284C7]" />
-                <span className="text-[#1C1917]/80">Store Administrator or Staff?</span>
+                <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+                <span className="text-[#B8B0A2]">Store Administrator or Staff?</span>
               </div>
               <button
                 type="button"
@@ -471,18 +457,18 @@ export const PatronAuthModal: React.FC = () => {
                   closeAuthModal();
                   navigateTo('admin');
                 }}
-                className="text-[#0284C7] font-bold hover:underline"
+                className="text-[#D4AF37] font-bold hover:underline"
               >
                 Open Admin Panel →
               </button>
             </div>
 
             {/* Actions & Sign Out */}
-            <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
+            <div className="pt-3 border-t border-white/10 space-y-2">
               <button
                 type="button"
                 onClick={logout}
-                className="w-full py-2 px-3 border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-semibold text-[#1C1917] flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-2 px-3 bg-[#14141A] border border-white/15 hover:bg-[#1C1C24] hover:border-[#D4AF37] text-xs font-semibold text-[#F7F4EE] flex items-center justify-center gap-2 transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>
@@ -493,14 +479,14 @@ export const PatronAuthModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsDeletingConfirm(true)}
-                  className="w-full py-1.5 text-[11px] text-red-700 hover:text-red-900 transition-colors flex items-center justify-center gap-1.5"
+                  className="w-full py-1.5 text-[11px] text-red-400 hover:text-red-300 transition-colors flex items-center justify-center gap-1.5"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Delete Account & Purge Data (GDPR Right to Erasure)</span>
                 </button>
               ) : (
-                <div className="p-3 bg-red-50 border border-red-200 text-xs text-red-900 space-y-2">
-                  <p className="font-semibold text-red-800">
+                <div className="p-3 bg-red-500/15 border border-red-500/30 text-xs text-red-200 space-y-2">
+                  <p className="font-semibold text-red-300">
                     Are you sure you want to permanently erase your account and all associated order tokens? This action cannot be undone.
                   </p>
                   <div className="flex items-center gap-2">
@@ -508,14 +494,14 @@ export const PatronAuthModal: React.FC = () => {
                       type="button"
                       onClick={handleDeleteAccountConfirm}
                       disabled={isLoading}
-                      className="flex-1 py-1.5 bg-red-700 hover:bg-red-800 text-white font-semibold text-xs transition-colors"
+                      className="flex-1 py-1.5 bg-red-600 hover:bg-red-500 text-white font-semibold text-xs transition-colors"
                     >
                       {isLoading ? 'Erasing...' : 'Yes, Delete Permanently'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsDeletingConfirm(false)}
-                      className="px-3 py-1.5 bg-white border border-gray-300 text-gray-700 text-xs font-semibold"
+                      className="px-3 py-1.5 bg-[#14141A] border border-white/15 text-[#F7F4EE] hover:bg-[#1C1C24] text-xs font-semibold"
                     >
                       Cancel
                     </button>
@@ -530,36 +516,36 @@ export const PatronAuthModal: React.FC = () => {
         {/* VIEW C: SIDE-BY-SIDE DUAL PORTAL (CUSTOMER & ADMIN) */}
         {/* ======================================================== */}
         {(authModalView === 'login' || authModalView === 'signup') && (
-          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]">
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/10">
             
             {/* ---------------------------------------------------- */}
             {/* SIDE 1 (LEFT): CUSTOMER / USER PORTAL */}
             {/* ---------------------------------------------------- */}
-            <div className="p-5 sm:p-6 bg-[#F8FAFC]/60 flex flex-col justify-between space-y-4">
+            <div className="p-5 sm:p-6 bg-[#0B0B0F] flex flex-col justify-between space-y-4">
               <div>
                 {/* Customer Header Tag */}
-                <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+                <div className="flex items-center justify-between pb-3 border-b border-white/10">
                   <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-[#0284C7]/10 text-[#0284C7] rounded-sm">
+                    <div className="p-1.5 bg-[#D4AF37]/15 text-[#D4AF37] rounded-sm">
                       <ShoppingBag className="w-4 h-4" />
                     </div>
                     <div>
-                      <h4 className="font-serif text-sm sm:text-base font-bold text-[#1C1917]">
+                      <h4 className="font-serif text-sm sm:text-base font-bold text-[#F7F4EE]">
                         As a Customer / User
                       </h4>
                     </div>
                   </div>
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-[#0284C7]/10 text-[#0284C7]">
+                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[#D4AF37]">
                     Shoppers
                   </span>
                 </div>
 
-                <p className="text-xs text-[#1C1917]/70 mt-2 leading-relaxed font-sans">
+                <p className="text-xs text-[#B8B0A2] mt-2 leading-relaxed font-sans">
                   Browse pure unstitched fabrics, save delivery details, and track your courier orders.
                 </p>
 
                 {/* Customer Mode Tabs: Sign In vs Sign Up */}
-                <div className="flex border border-[#E2E8F0] bg-white mt-4 p-0.5">
+                <div className="flex border border-white/15 bg-[#121216] mt-4 p-0.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -568,8 +554,8 @@ export const PatronAuthModal: React.FC = () => {
                     }}
                     className={`flex-1 py-1.5 text-xs font-semibold transition-colors ${
                       customerAuthMode === 'signin'
-                        ? 'bg-[#0284C7] text-white shadow-2xs'
-                        : 'text-[#1C1917]/70 hover:text-[#1C1917]'
+                        ? 'bg-[#D4AF37] text-[#060608] shadow-2xs'
+                        : 'text-[#B8B0A2] hover:text-[#F7F4EE]'
                     }`}
                   >
                     Customer Sign In
@@ -582,8 +568,8 @@ export const PatronAuthModal: React.FC = () => {
                     }}
                     className={`flex-1 py-1.5 text-xs font-semibold transition-colors ${
                       customerAuthMode === 'signup'
-                        ? 'bg-[#0284C7] text-white shadow-2xs'
-                        : 'text-[#1C1917]/70 hover:text-[#1C1917]'
+                        ? 'bg-[#D4AF37] text-[#060608] shadow-2xs'
+                        : 'text-[#B8B0A2] hover:text-[#F7F4EE]'
                     }`}
                   >
                     Create Account (Sign Up)
@@ -596,7 +582,7 @@ export const PatronAuthModal: React.FC = () => {
                     type="button"
                     onClick={signInWithGoogle}
                     disabled={isLoading}
-                    className="w-full py-2 px-3 bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#1C1917] flex items-center justify-center gap-2 transition-colors shadow-2xs"
+                    className="w-full py-2 px-3 bg-[#14141A] hover:bg-[#1C1C24] border border-white/15 hover:border-[#D4AF37] text-xs font-semibold text-[#F7F4EE] flex items-center justify-center gap-2 transition-colors shadow-2xs"
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24">
                       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -609,8 +595,8 @@ export const PatronAuthModal: React.FC = () => {
                 </div>
 
                 <div className="relative flex items-center justify-center my-3.5">
-                  <div className="border-t border-[#E2E8F0] w-full" />
-                  <span className="bg-[#F8FAFC] px-2 text-[10px] uppercase tracking-wider text-[#1C1917]/50 font-bold absolute">
+                  <div className="border-t border-white/10 w-full" />
+                  <span className="bg-[#0B0B0F] px-2 text-[10px] uppercase tracking-wider text-[#8C8478] font-bold absolute">
                     Or with Email
                   </span>
                 </div>
@@ -619,47 +605,47 @@ export const PatronAuthModal: React.FC = () => {
                 {customerAuthMode === 'signin' ? (
                   <form onSubmit={handleEmailLogin} className="space-y-3">
                     <div>
-                      <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                      <label className="block text-xs font-semibold text-[#F7F4EE] mb-1">
                         Email Address
                       </label>
                       <div className="relative">
-                        <Mail className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#1C1917]/40" />
+                        <Mail className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
                         <input
                           type="email"
                           required
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="customer@example.com"
-                          className="w-full text-xs py-2 pl-9 pr-3 bg-white border border-[#E2E8F0] text-[#1C1917] focus:outline-none focus:border-[#0284C7]"
+                          className="w-full text-xs py-2 pl-9 pr-3 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
                         />
                       </div>
                     </div>
 
                     <div>
                       <div className="flex justify-between items-center mb-1">
-                        <label className="text-xs font-semibold text-[#1C1917]">Password</label>
+                        <label className="text-xs font-semibold text-[#F7F4EE]">Password</label>
                         <button
                           type="button"
                           onClick={() => openAuthModal('forgot')}
-                          className="text-[11px] text-[#0284C7] hover:underline"
+                          className="text-[11px] text-[#D4AF37] hover:underline"
                         >
                           Forgot password?
                         </button>
                       </div>
                       <div className="relative">
-                        <Lock className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#1C1917]/40" />
+                        <Lock className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
                         <input
                           type={showPassword ? 'text' : 'password'}
                           required
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="••••••••"
-                          className="w-full text-xs py-2 pl-9 pr-9 bg-white border border-[#E2E8F0] text-[#1C1917] focus:outline-none focus:border-[#0284C7]"
+                          className="w-full text-xs py-2 pl-9 pr-9 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-2.5 text-[#1C1917]/40 hover:text-[#1C1917]"
+                          className="absolute right-3 top-2.5 text-[#8C8478] hover:text-[#F7F4EE]"
                         >
                           {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         </button>
@@ -669,7 +655,7 @@ export const PatronAuthModal: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full py-2.5 px-4 bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-semibold tracking-wide transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-xs"
+                      className="w-full py-2.5 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-xs"
                     >
                       {isLoading ? (
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -682,45 +668,45 @@ export const PatronAuthModal: React.FC = () => {
                   /* CUSTOMER SIGN UP FORM */
                   <form onSubmit={handleEmailSignUp} className="space-y-3">
                     <div>
-                      <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                      <label className="block text-xs font-semibold text-[#F7F4EE] mb-1">
                         Full Name *
                       </label>
                       <div className="relative">
-                        <UserIcon className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#1C1917]/40" />
+                        <UserIcon className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
                         <input
                           type="text"
                           required
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="e.g. Tariq Mehmood"
-                          className="w-full text-xs py-2 pl-9 pr-3 bg-white border border-[#E2E8F0] text-[#1C1917] focus:outline-none focus:border-[#0284C7]"
+                          className="w-full text-xs py-2 pl-9 pr-3 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                      <label className="block text-xs font-semibold text-[#F7F4EE] mb-1">
                         Email Address *
                       </label>
                       <div className="relative">
-                        <Mail className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#1C1917]/40" />
+                        <Mail className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
                         <input
                           type="email"
                           required
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="tariq@example.com"
-                          className="w-full text-xs py-2 pl-9 pr-3 bg-white border border-[#E2E8F0] text-[#1C1917] focus:outline-none focus:border-[#0284C7]"
+                          className="w-full text-xs py-2 pl-9 pr-3 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                      <label className="block text-xs font-semibold text-[#F7F4EE] mb-1">
                         Password (min 6 characters) *
                       </label>
                       <div className="relative">
-                        <Lock className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#1C1917]/40" />
+                        <Lock className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
                         <input
                           type={showPassword ? 'text' : 'password'}
                           required
@@ -728,12 +714,12 @@ export const PatronAuthModal: React.FC = () => {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Create password"
-                          className="w-full text-xs py-2 pl-9 pr-9 bg-white border border-[#E2E8F0] text-[#1C1917] focus:outline-none focus:border-[#0284C7]"
+                          className="w-full text-xs py-2 pl-9 pr-9 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-2.5 text-[#1C1917]/40 hover:text-[#1C1917]"
+                          className="absolute right-3 top-2.5 text-[#8C8478] hover:text-[#F7F4EE]"
                         >
                           {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         </button>
@@ -742,7 +728,7 @@ export const PatronAuthModal: React.FC = () => {
 
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                        <label className="block text-xs font-semibold text-[#F7F4EE] mb-1">
                           Phone (WhatsApp)
                         </label>
                         <input
@@ -750,12 +736,12 @@ export const PatronAuthModal: React.FC = () => {
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="0334-6565636"
-                          className="w-full text-xs py-2 px-2.5 bg-white border border-[#E2E8F0] text-[#1C1917] focus:outline-none focus:border-[#0284C7]"
+                          className="w-full text-xs py-2 px-2.5 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                        <label className="block text-xs font-semibold text-[#F7F4EE] mb-1">
                           City in Pakistan
                         </label>
                         <input
@@ -763,7 +749,7 @@ export const PatronAuthModal: React.FC = () => {
                           value={city}
                           onChange={(e) => setCity(e.target.value)}
                           placeholder="Rawalpindi"
-                          className="w-full text-xs py-2 px-2.5 bg-white border border-[#E2E8F0] text-[#1C1917] focus:outline-none focus:border-[#0284C7]"
+                          className="w-full text-xs py-2 px-2.5 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
                         />
                       </div>
                     </div>
@@ -771,7 +757,7 @@ export const PatronAuthModal: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full py-2.5 px-4 bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-semibold tracking-wide transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-xs"
+                      className="w-full py-2.5 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-xs"
                     >
                       {isLoading ? (
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -784,8 +770,8 @@ export const PatronAuthModal: React.FC = () => {
               </div>
 
               {/* Bottom Customer Guarantee */}
-              <div className="pt-2 text-[11px] text-[#1C1917]/60 flex items-center gap-1.5 border-t border-[#E2E8F0]">
-                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <div className="pt-2 text-[11px] text-[#B8B0A2] flex items-center gap-1.5 border-t border-white/10">
+                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>Nationwide Cash on Delivery (COD) across all cities of Pakistan</span>
               </div>
             </div>
@@ -793,33 +779,33 @@ export const PatronAuthModal: React.FC = () => {
             {/* ---------------------------------------------------- */}
             {/* SIDE 2 (RIGHT): STORE ADMIN / STAFF PORTAL */}
             {/* ---------------------------------------------------- */}
-            <div className="p-5 sm:p-6 bg-white flex flex-col justify-between space-y-4">
+            <div className="p-5 sm:p-6 bg-[#0E0E13] flex flex-col justify-between space-y-4">
               <div>
                 {/* Admin Header Tag */}
-                <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+                <div className="flex items-center justify-between pb-3 border-b border-white/10">
                   <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-[#1C1917] text-[#38BDF8] rounded-sm">
+                    <div className="p-1.5 bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#D4AF37] rounded-sm">
                       <ShieldCheck className="w-4 h-4" />
                     </div>
                     <div>
-                      <h4 className="font-serif text-sm sm:text-base font-bold text-[#1C1917]">
+                      <h4 className="font-serif text-sm sm:text-base font-bold text-[#F7F4EE]">
                         As Store Admin / Staff
                       </h4>
                     </div>
                   </div>
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-[#1C1917] text-[#38BDF8]">
+                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#D4AF37]">
                     Staff Only
                   </span>
                 </div>
 
-                <p className="text-xs text-[#1C1917]/70 mt-2 leading-relaxed font-sans">
+                <p className="text-xs text-[#B8B0A2] mt-2 leading-relaxed font-sans">
                   Store management access to update fabric stock, modify prices, process customer orders, and sync WhatsApp catalog.
                 </p>
 
                 {/* Admin Alert Error */}
                 {adminError && (
-                  <div className="mt-3 bg-red-50 border border-red-200 p-2.5 text-xs text-red-800 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <div className="mt-3 bg-red-500/15 border border-red-500/30 p-2.5 text-xs text-red-300 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                     <p className="leading-tight">{adminError}</p>
                   </div>
                 )}
@@ -827,42 +813,42 @@ export const PatronAuthModal: React.FC = () => {
                 {/* Admin Login Form */}
                 <form onSubmit={handleAdminLogin} className="space-y-3.5 mt-4">
                   <div>
-                    <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                    <label className="block text-xs font-semibold text-[#F7F4EE] mb-1">
                       Admin Username / Staff Email *
                     </label>
                     <div className="relative">
-                      <UserIcon className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#1C1917]/40" />
+                      <UserIcon className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
                       <input
                         type="text"
                         required
                         value={adminUsername}
                         onChange={(e) => setAdminUsername(e.target.value)}
                         placeholder="admin"
-                        className="w-full text-xs py-2 pl-9 pr-3 bg-[#F8FAFC] border border-[#E2E8F0] text-[#1C1917] focus:outline-none focus:border-[#0284C7] font-mono"
+                        className="w-full text-xs py-2 pl-9 pr-3 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37] font-mono"
                       />
                     </div>
                   </div>
 
                   <div>
                     <div className="mb-1">
-                      <label className="text-xs font-semibold text-[#1C1917]">
+                      <label className="text-xs font-semibold text-[#F7F4EE]">
                         Admin Password *
                       </label>
                     </div>
                     <div className="relative">
-                      <KeyRound className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#1C1917]/40" />
+                      <KeyRound className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
                       <input
                         type={adminShowPassword ? 'text' : 'password'}
                         required
                         value={adminPassword}
                         onChange={(e) => setAdminPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full text-xs py-2 pl-9 pr-9 bg-[#F8FAFC] border border-[#E2E8F0] text-[#1C1917] focus:outline-none focus:border-[#0284C7] font-mono"
+                        className="w-full text-xs py-2 pl-9 pr-9 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37] font-mono"
                       />
                       <button
                         type="button"
                         onClick={() => setAdminShowPassword(!adminShowPassword)}
-                        className="absolute right-3 top-2.5 text-[#1C1917]/40 hover:text-[#1C1917]"
+                        className="absolute right-3 top-2.5 text-[#8C8478] hover:text-[#F7F4EE]"
                       >
                         {adminShowPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
@@ -873,13 +859,13 @@ export const PatronAuthModal: React.FC = () => {
                   <button
                     type="submit"
                     disabled={adminIsLoading}
-                    className="w-full py-2.5 px-4 bg-[#1C1917] hover:bg-[#0284C7] active:bg-[#0369A1] text-white text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-xs"
+                    className="w-full py-2.5 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-xs"
                   >
                     {adminIsLoading ? (
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     ) : (
                       <>
-                        <ShieldCheck className="w-4 h-4 text-[#38BDF8]" />
+                        <ShieldCheck className="w-4 h-4 text-[#060608]" />
                         <span>Sign In as Admin & Open Panel →</span>
                       </>
                     )}
@@ -887,16 +873,16 @@ export const PatronAuthModal: React.FC = () => {
                 </form>
 
                 {/* Security Notice */}
-                <div className="mt-4 p-2.5 bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] text-[#1C1917]/70">
-                  <p className="text-[10px] text-[#1C1917]/60">
-                    Protected with HMAC-SHA256 server authentication and rate limiting. Sign in with your configured server administrator credentials.
+                <div className="mt-4 p-2.5 bg-[#121216] border border-white/10 text-[11px] text-[#B8B0A2]">
+                  <p className="text-[10px]">
+                    Protected with HttpOnly signed session cookies, CSRF validation, and server-side rate limiting.
                   </p>
                 </div>
               </div>
 
               {/* Bottom Admin Feature Highlights */}
-              <div className="pt-2 text-[11px] text-[#1C1917]/60 flex items-center gap-1.5 border-t border-[#E2E8F0]">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
+              <div className="pt-2 text-[11px] text-[#B8B0A2] flex items-center gap-1.5 border-t border-white/10">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
                 <span>Full access to Inventory, Orders Board & WhatsApp catalog</span>
               </div>
             </div>

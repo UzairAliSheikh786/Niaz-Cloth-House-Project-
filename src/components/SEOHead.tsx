@@ -1,7 +1,13 @@
 import React, { useEffect } from 'react';
 import { useNavigation } from '../context/NavigationContext';
 import { useShop } from '../context/ShopContext';
-import { STATIC_ROUTE_SEO, getProductSEOMetadata, generateProductJSONLD, BASE_SITE_URL } from '../utils/seoData';
+import {
+  STATIC_ROUTE_SEO,
+  getProductSEOMetadata,
+  generateProductJSONLD,
+  generateBreadcrumbsJSONLD,
+  BASE_SITE_URL,
+} from '../utils/seoData';
 
 export const SEOHead: React.FC = () => {
   const { currentPage, productId } = useNavigation();
@@ -23,10 +29,8 @@ export const SEOHead: React.FC = () => {
       metadata = STATIC_ROUTE_SEO[currentPage] || STATIC_ROUTE_SEO.home;
     }
 
-    // 1. Update Document Title
     document.title = metadata.title;
 
-    // 2. Helper to set/update meta tag
     const setMetaTag = (attribute: string, key: string, content: string) => {
       let meta = document.querySelector(`meta[${attribute}="${key}"]`);
       if (!meta) {
@@ -37,7 +41,6 @@ export const SEOHead: React.FC = () => {
       meta.setAttribute('content', content);
     };
 
-    // 3. Helper to set/update link tag
     const setLinkTag = (rel: string, href: string) => {
       let link = document.querySelector(`link[rel="${rel}"]`);
       if (!link) {
@@ -48,22 +51,23 @@ export const SEOHead: React.FC = () => {
       link.setAttribute('href', href);
     };
 
-    // 4. Update Meta Description
     setMetaTag('name', 'description', metadata.description);
 
-    // 5. Update Robots (Block staging/dev environments, index on production)
-    const isProductionHost = 
-      typeof window !== 'undefined' && 
-      (window.location.hostname === 'nch.com' || window.location.hostname === 'www.nch.com' || window.location.hostname === 'niazclothhouse.com');
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    const isProductionHost =
+      hostname === 'nch.com' ||
+      hostname === 'www.nch.com' ||
+      hostname === 'niazclothhouse.com' ||
+      hostname.endsWith('.run.app');
 
     const effectiveRobots = isProductionHost ? metadata.robots : 'noindex, nofollow';
     setMetaTag('name', 'robots', effectiveRobots);
 
-    // 6. Update Canonical URL
-    const canonicalFullUrl = `${BASE_SITE_URL}${metadata.canonicalPath}`;
+    const originBase =
+      typeof window !== 'undefined' && isProductionHost ? window.location.origin : BASE_SITE_URL;
+    const canonicalFullUrl = `${originBase}${metadata.canonicalPath}`;
     setLinkTag('canonical', canonicalFullUrl);
 
-    // 7. Update Open Graph
     setMetaTag('property', 'og:title', metadata.title);
     setMetaTag('property', 'og:description', metadata.description);
     setMetaTag('property', 'og:type', metadata.ogType);
@@ -71,19 +75,17 @@ export const SEOHead: React.FC = () => {
     setMetaTag(
       'property',
       'og:image',
-      metadata.ogImage.startsWith('http') ? metadata.ogImage : `${BASE_SITE_URL}${metadata.ogImage}`
+      metadata.ogImage.startsWith('http') ? metadata.ogImage : `${originBase}${metadata.ogImage}`
     );
 
-    // 8. Update Twitter Cards
     setMetaTag('name', 'twitter:title', metadata.title);
     setMetaTag('name', 'twitter:description', metadata.description);
     setMetaTag(
       'name',
       'twitter:image',
-      metadata.ogImage.startsWith('http') ? metadata.ogImage : `${BASE_SITE_URL}${metadata.ogImage}`
+      metadata.ogImage.startsWith('http') ? metadata.ogImage : `${originBase}${metadata.ogImage}`
     );
 
-    // 9. Update or Remove Product JSON-LD
     const existingProductScript = document.getElementById('product-schema-jsonld');
     if (productJSONLD) {
       if (!existingProductScript) {
@@ -98,6 +100,16 @@ export const SEOHead: React.FC = () => {
     } else if (existingProductScript) {
       existingProductScript.remove();
     }
+
+    const breadcrumbPayload = generateBreadcrumbsJSONLD(metadata.breadcrumbs);
+    let breadcrumbScript = document.getElementById('breadcrumb-schema-jsonld');
+    if (!breadcrumbScript) {
+      breadcrumbScript = document.createElement('script');
+      breadcrumbScript.id = 'breadcrumb-schema-jsonld';
+      breadcrumbScript.setAttribute('type', 'application/ld+json');
+      document.head.appendChild(breadcrumbScript);
+    }
+    breadcrumbScript.textContent = JSON.stringify(breadcrumbPayload);
   }, [currentPage, productId, products]);
 
   return null;

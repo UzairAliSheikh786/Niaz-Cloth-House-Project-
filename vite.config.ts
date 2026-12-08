@@ -34,8 +34,8 @@ export default defineConfig(() => {
           scope: '/',
           display: 'standalone',
           orientation: 'portrait-primary',
-          theme_color: '#0A0F1D',
-          background_color: '#050811',
+          theme_color: '#060608',
+          background_color: '#060608',
           categories: ['shopping', 'lifestyle', 'business'],
           icons: [
             {

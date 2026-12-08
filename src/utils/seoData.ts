@@ -15,8 +15,8 @@ export interface SEOPageMetadata {
 
 export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   home: {
-    title: 'Niaz Cloth House | Authentic Pakistani Unstitched Fabrics Since 1977',
-    description: 'Shop genuine Pakistani unstitched suits and luxury fabrics since 1977. 100% pure Chinese Boski silk, combed cotton Latha, Kamalia Khaddar, and designer lawn at 170 Paris Bazaar, Rawalpindi.',
+    title: 'Niaz Cloth House | Authentic Pakistani Unstitched Fabrics Since 1970',
+    description: 'Shop genuine Pakistani unstitched suits and luxury fabrics since 1970. 100% pure Chinese Boski silk, combed cotton Latha, Kamalia Khaddar, and designer lawn at Shop # 166-C Paris Bazaar, Rawalpindi.',
     canonicalPath: '/',
     ogType: 'website',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -135,8 +135,8 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
     ],
   },
   location: {
-    title: 'Visit 170 Paris Bazaar Shop Rawalpindi | Store Hours & Directions - Niaz Cloth House',
-    description: 'Visit Niaz Cloth House at Shop #170 Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi. Monday to Sunday 10am-9pm. Authentic Boski silk, Wash and Wear, and unstitched suits.',
+    title: 'Visit Shop # 166-C Paris Bazaar Rawalpindi | Store Hours & Directions - Niaz Cloth House',
+    description: 'Visit Niaz Cloth House at Shop # 166-C Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi. Monday to Sunday 10am-9pm. Authentic Boski silk, Wash and Wear, and unstitched suits.',
     canonicalPath: '/location',
     ogType: 'website',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -216,6 +216,19 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Admin Portal', path: '/admin' },
+    ],
+  },
+  'track-order': {
+    title: 'Track Your Order | Niaz Cloth House',
+    description: 'Securely verify and track your Niaz Cloth House order status, payment reconciliation, and courier dispatch details.',
+    canonicalPath: '/track-order',
+    ogType: 'website',
+    ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
+    robots: 'noindex, nofollow',
+    keywords: ['track order Niaz Cloth House', 'Rawalpindi fabric dispatch status'],
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Track Order', path: '/track-order' },
     ],
   },
   'ux-reel': {

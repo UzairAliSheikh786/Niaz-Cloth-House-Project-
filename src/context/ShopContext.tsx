@@ -1,19 +1,19 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { 
-  Product, 
+import {
+  Product,
   ProductSummary,
   ProductCardItem,
-  CartItem, 
-  Order, 
-  CustomerDetails, 
-  OrderStatus, 
-  PaymentMethod, 
+  CartItem,
+  Order,
+  CustomerDetails,
+  OrderStatus,
+  PaymentMethod,
   OrderPaymentDetails,
   StoreSettings,
-  DEFAULT_STORE_SETTINGS
+  DEFAULT_STORE_SETTINGS,
 } from '../types';
-import { INITIAL_PRODUCTS, INITIAL_ORDERS } from '../data/products';
-import { db, auth, handleFirestoreError, OperationType } from '../firebase';
+import { INITIAL_PRODUCTS } from '../data/products';
+import { db, auth } from '../firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   collection,
@@ -23,17 +23,16 @@ import {
   where,
   limit,
   setDoc,
-  updateDoc,
   deleteDoc,
   QueryDocumentSnapshot,
   DocumentData,
 } from 'firebase/firestore';
-import { 
-  cartStore, 
-  preferenceStore, 
-  recentlyViewedStore, 
-  UserPreferences, 
-  DEFAULT_USER_PREFERENCES 
+import {
+  cartStore,
+  preferenceStore,
+  recentlyViewedStore,
+  UserPreferences,
+  DEFAULT_USER_PREFERENCES,
 } from '../core/storage/IndexedDBStore';
 import { PricingEngine } from '../core/domain/PricingEngine';
 import {
@@ -54,8 +53,36 @@ import {
   convertFromPKR,
   formatCurrencyAmount,
 } from '../utils/currency';
+import { adminFetch, hasInMemoryAdminSession } from '../utils/adminApi';
 
 export const PRODUCTS_PAGE_SIZE = 12;
+const OFFLINE_QUEUE_KEY = 'niaz_offline_order_queue_v1';
+
+export interface OrderTrackingResponse {
+  id: string;
+  date: string;
+  status: OrderStatus;
+  subtotal: number;
+  discountTotal: number;
+  shipping: number;
+  total: number;
+  currency: 'PKR' | 'USD';
+  itemsCount: number;
+  items: Array<{
+    title: string;
+    fabric: string;
+    quantity: number;
+    selectedColor?: string;
+  }>;
+  city: string;
+  paymentMethod: PaymentMethod;
+  paymentStatus: string;
+  timeline: Array<{
+    timestamp: string;
+    status: string;
+    action: string;
+  }>;
+}
 
 export interface ShopProductPageFilters {
   gender?: string;
@@ -74,6 +101,8 @@ export interface ShopProductPageFilters {
 
 interface ShopContextType {
   products: Product[];
+  refreshCatalogFromServer: () => Promise<void>;
+  refreshAdminOrdersFromServer: () => Promise<void>;
   cart: CartItem[];
   orders: Order[];
   isCartOpen: boolean;
@@ -85,8 +114,8 @@ interface ShopContextType {
   toast: string | null;
   showToast: (msg: string) => void;
   addToCart: (
-    product: ProductCardItem, 
-    quantity?: number, 
+    product: ProductCardItem,
+    quantity?: number,
     options?: { selectedColor?: string; selectedColorHex?: string; selectedDesign?: string }
   ) => void;
   updateCartQuantity: (productId: string, quantity: number) => void;
@@ -98,16 +127,17 @@ interface ShopContextType {
   wishlist: string[];
   toggleWishlist: (productId: string) => void;
   createOrder: (
-    customer: CustomerDetails, 
-    paymentMethod: PaymentMethod, 
+    customer: CustomerDetails,
+    paymentMethod: PaymentMethod,
     paymentDetails?: OrderPaymentDetails
   ) => Promise<Order>;
-  updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+  trackOrder: (orderId: string, phone: string) => Promise<OrderTrackingResponse>;
+  updateOrderStatus: (orderId: string, status: OrderStatus, note?: string) => Promise<Order | void>;
   updateOrderDetails: (orderId: string, details: Partial<Order>) => Promise<void>;
   deleteOrder: (orderId: string) => Promise<void>;
   createManualOrder: (order: Order) => Promise<void>;
-  addProduct: (product: Product) => void;
-  updateProduct: (product: Product) => void;
+  addProduct: (product: Product) => Promise<void>;
+  updateProduct: (product: Product) => Promise<void>;
   deleteProduct: (id: string) => void;
   resetDefaultCatalog: () => void;
   formatPKR: (amount: number) => string;
@@ -122,15 +152,12 @@ interface ShopContextType {
   convertPrice: (amountPkr: number) => number;
   formatPrice: (amountPkr: number) => string;
   generateWhatsAppOrderUrl: (customer?: CustomerDetails) => string;
-  // IndexedDB Preferences & Personalization
   userPreferences: UserPreferences;
   updatePreferences: (prefs: Partial<UserPreferences>) => Promise<void>;
   recentlyViewed: Product[];
   recordProductView: (product: Product) => void;
-  // Store Settings & Promotions
   storeSettings: StoreSettings;
-  updateStoreSettings: (newSettings: Partial<StoreSettings>) => void;
-  // Cursor-based paginated catalog state (chunks of 12 items via Firestore startAfter)
+  updateStoreSettings: (newSettings: Partial<StoreSettings>) => Promise<void>;
   paginatedProducts: ProductSummary[];
   hasMoreProducts: boolean;
   isLoadingProducts: boolean;
@@ -143,22 +170,24 @@ interface ShopContextType {
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
 export const formatPKR = (amount: number): string => {
-  return `₨ ${amount.toLocaleString('en-PK')}`;
+  return `₨ ${Math.round(amount).toLocaleString('en-PK')}`;
 };
 
+function generateClientIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Products state with localStorage persistence
   const [products, setProducts] = useState<Product[]>(() => {
     try {
       const saved = localStorage.getItem('nch_products_v3');
       if (saved) {
         const parsed: Product[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const existingIds = new Set(parsed.map((p) => p.id));
-          const missingFlagships = INITIAL_PRODUCTS.filter(
-            (p) => p.id.startsWith('nch-shahi-') && !existingIds.has(p.id)
-          );
-          return missingFlagships.length > 0 ? [...missingFlagships, ...parsed] : parsed;
+          return parsed;
         }
       }
     } catch {
@@ -167,7 +196,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return INITIAL_PRODUCTS;
   });
 
-  // Cursor-based pagination state (strictly loads 12-item chunks via Firestore limit + startAfter)
   const [paginatedProducts, setPaginatedProducts] = useState<ProductSummary[]>(() =>
     products.slice(0, PRODUCTS_PAGE_SIZE).map(projectProductSummary)
   );
@@ -182,7 +210,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const activeShopFiltersRef = useRef<ShopProductPageFilters>({});
   const activePaginationEpochRef = useRef<number>(0);
 
-  // Display currency state (canonical data remains PKR; display converts via daily market rate)
   const [currency, setCurrencyState] = useState<CurrencyCode>(() => getStoredCurrency());
   const [exchangeRateSnapshot, setExchangeRateSnapshot] = useState<ExchangeRateSnapshot>(
     () => getStoredExchangeRate() ?? getDefaultExchangeRateSnapshot()
@@ -190,6 +217,116 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isRefreshingRate, setIsRefreshingRate] = useState<boolean>(false);
   const exchangeRateSnapshotRef = useRef<ExchangeRateSnapshot>(exchangeRateSnapshot);
   exchangeRateSnapshotRef.current = exchangeRateSnapshot;
+
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('niaz_cart_v2');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // fallback
+    }
+    return [];
+  });
+
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(() => {
+    try {
+      const saved = localStorage.getItem('nch_store_settings_v1');
+      if (saved) return { ...DEFAULT_STORE_SETTINGS, ...JSON.parse(saved) };
+    } catch {
+      // fallback
+    }
+    return DEFAULT_STORE_SETTINGS;
+  });
+
+  const [userPreferences, setUserPreferences] = useState<UserPreferences>(DEFAULT_USER_PREFERENCES);
+  const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<Order[]>(() => {
+    try {
+      const saved = localStorage.getItem('niaz_orders_v2');
+      if (saved) {
+        const parsed: Order[] = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // fallback
+    }
+    return [];
+  });
+
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const [wishlist, setWishlist] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('nch_wishlist_v1');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // fallback
+    }
+    return [];
+  });
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 3400);
+  }, []);
+
+  // Hydrate authoritative catalog + store settings from backend server on mount
+  const refreshCatalogFromServer = useCallback(async () => {
+    try {
+      const [prodResp, storeResp] = await Promise.all([
+        fetch('/api/products?limit=150'),
+        fetch('/api/store-info'),
+      ]);
+      if (prodResp.ok) {
+        const prodData = await prodResp.json();
+        if (Array.isArray(prodData?.items) && prodData.items.length > 0) {
+          setProducts(prodData.items as Product[]);
+          invalidateProductCaches();
+        }
+      }
+      if (storeResp.ok) {
+        const storeData = await storeResp.json();
+        if (storeData?.settings) {
+          setStoreSettings((prev) => {
+            const next = { ...DEFAULT_STORE_SETTINGS, ...prev, ...storeData.settings };
+            try {
+              localStorage.setItem('nch_store_settings_v1', JSON.stringify(next));
+            } catch {}
+            return next;
+          });
+        }
+      }
+    } catch {
+      // Offline / dev cold-start fallback keeps cached catalog
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshCatalogFromServer();
+  }, [refreshCatalogFromServer]);
+
+  const refreshAdminOrdersFromServer = useCallback(async () => {
+    if (!hasInMemoryAdminSession()) return;
+    try {
+      const resp = await adminFetch('/api/orders?limit=200');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (Array.isArray(data)) {
+        setOrders(data as Order[]);
+      } else if (Array.isArray(data?.orders)) {
+        setOrders(data.orders as Order[]);
+      } else if (Array.isArray(data?.items)) {
+        setOrders(data.items as Order[]);
+      }
+    } catch {
+      // Keep local orders if unreachable
+    }
+  }, []);
 
   const refreshExchangeRate = useCallback(async (force = false) => {
     setIsRefreshingRate(true);
@@ -205,7 +342,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (isExchangeRateStale(exchangeRateSnapshotRef.current)) {
-      refreshExchangeRate(false);
+      void refreshExchangeRate(false);
     }
 
     const handleVisibilityOrOnline = () => {
@@ -213,7 +350,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         (typeof document === 'undefined' || document.visibilityState === 'visible') &&
         isExchangeRateStale(exchangeRateSnapshotRef.current)
       ) {
-        refreshExchangeRate(false);
+        void refreshExchangeRate(false);
       }
     };
 
@@ -226,9 +363,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const intervalId = setInterval(() => {
       if (isExchangeRateStale(exchangeRateSnapshotRef.current)) {
-        refreshExchangeRate(false);
+        void refreshExchangeRate(false);
       }
-    }, 60 * 60 * 1000); // Re-check hourly for daily rollover
+    }, 60 * 60 * 1000);
 
     return () => {
       if (typeof document !== 'undefined') {
@@ -266,81 +403,74 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [currency, exchangeRatePkrPerUsd]
   );
 
-  // Cart state with IndexedDB client-side persistence
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('niaz_cart_v2');
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // fallback
-    }
-    return [];
-  });
-
-  // Store Settings state with localStorage & Firestore persistence
-  const [storeSettings, setStoreSettings] = useState<StoreSettings>(() => {
-    try {
-      const saved = localStorage.getItem('nch_store_settings_v1');
-      if (saved) return { ...DEFAULT_STORE_SETTINGS, ...JSON.parse(saved) };
-    } catch {}
-    return DEFAULT_STORE_SETTINGS;
-  });
-
-  const updateStoreSettings = (newSettings: Partial<StoreSettings>) => {
-    setStoreSettings((prev) => {
-      const updated = { ...prev, ...newSettings };
-      try {
-        localStorage.setItem('nch_store_settings_v1', JSON.stringify(updated));
-      } catch {}
-      if (auth.currentUser) {
+  const updateStoreSettings = useCallback(
+    async (newSettings: Partial<StoreSettings>) => {
+      let mergedSnapshot = { ...storeSettings, ...newSettings };
+      setStoreSettings((prev) => {
+        mergedSnapshot = { ...prev, ...newSettings };
         try {
-          setDoc(doc(db, 'storeSettings', 'main'), updated, { merge: true }).catch(() => {});
+          localStorage.setItem('nch_store_settings_v1', JSON.stringify(mergedSnapshot));
         } catch {}
+        return mergedSnapshot;
+      });
+
+      if (hasInMemoryAdminSession()) {
+        try {
+          const resp = await adminFetch('/api/admin/settings', {
+            method: 'PUT',
+            body: JSON.stringify(mergedSnapshot),
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data?.settings) {
+              setStoreSettings(data.settings);
+            }
+          }
+        } catch {
+          // fallback persisted in memory/local
+        }
       }
-      return updated;
-    });
-    showToast('Store settings updated');
-  };
 
-  // User Preferences & Recently Viewed (IndexedDB)
-  const [userPreferences, setUserPreferences] = useState<UserPreferences>(DEFAULT_USER_PREFERENCES);
-  const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
+      if (auth.currentUser?.emailVerified) {
+        setDoc(doc(db, 'storeSettings', 'main'), mergedSnapshot, { merge: true }).catch(() => {});
+      }
+      showToast('Store settings saved cleanly');
+    },
+    [showToast, storeSettings]
+  );
 
-  // Hydrate Cart, User Preferences, and Recently Viewed from IndexedDB on initial mount
   useEffect(() => {
     async function hydrateFromIndexedDB() {
       try {
-        // 1. Hydrate Cart from IndexedDB if available
         const idbCartItems = await cartStore.loadCartItems();
         if (idbCartItems && idbCartItems.length > 0) {
           setCart(idbCartItems);
         }
-
-        // 2. Hydrate Preferences
         const prefs = await preferenceStore.getPreferences();
         setUserPreferences(prefs);
-
-        // 3. Hydrate Recently Viewed
         const viewed = await recentlyViewedStore.getRecentlyViewed();
         setRecentlyViewed(viewed);
       } catch (err) {
         console.warn('IndexedDB initial hydration note:', err);
       }
     }
-    hydrateFromIndexedDB();
+    void hydrateFromIndexedDB();
   }, []);
 
-  const updatePreferences = async (partial: Partial<UserPreferences>) => {
-    try {
-      const updated = await preferenceStore.savePreferences(partial);
-      setUserPreferences(updated);
-      showToast('Personalization preferences updated');
-    } catch {
-      setUserPreferences((prev) => ({ ...prev, ...partial }));
-    }
-  };
+  const updatePreferences = useCallback(
+    async (partial: Partial<UserPreferences>) => {
+      try {
+        const updated = await preferenceStore.savePreferences(partial);
+        setUserPreferences(updated);
+        showToast('Personalization preferences updated');
+      } catch {
+        setUserPreferences((prev) => ({ ...prev, ...partial }));
+      }
+    },
+    [showToast]
+  );
 
-  const recordProductView = async (product: Product) => {
+  const recordProductView = useCallback(async (product: Product) => {
     try {
       await recentlyViewedStore.recordView(product);
       setRecentlyViewed((prev) => {
@@ -350,55 +480,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // ignore
     }
-  };
-
-  // Orders state (Filtered of any legacy dummy data)
-  const [orders, setOrders] = useState<Order[]>(() => {
-    try {
-      const saved = localStorage.getItem('niaz_orders_v2');
-      if (saved) {
-        const parsed: Order[] = JSON.parse(saved);
-        const cleaned = parsed.filter(
-          (o) =>
-            o.id !== 'NCH-1977-1042' &&
-            o.id !== 'NCH-1977-1041' &&
-            o.id !== 'NCH-1977-1040' &&
-            o.customer?.fullName !== 'Tariq Mehmood' &&
-            o.customer?.fullName !== 'Amina Farooq' &&
-            o.customer?.fullName !== 'Usman Ghani'
-        );
-        localStorage.setItem('niaz_orders_v2', JSON.stringify(cleaned));
-        return cleaned;
-      }
-    } catch {
-      // fallback
-    }
-    return [];
-  });
-
-  // Orders state loaded from localStorage (Firestore sync is handled once Firebase auth is ready)
-
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-
-  // Limelight Wishlist state
-  const [wishlist, setWishlist] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('nch_wishlist_v1');
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // fallback
-    }
-    return [];
-  });
+  }, []);
 
   useEffect(() => {
     try {
       localStorage.setItem('nch_wishlist_v1', JSON.stringify(wishlist));
-    } catch (e) {
-      console.error('Failed to save wishlist:', e);
+    } catch {
+      // ignore
     }
   }, [wishlist]);
 
@@ -407,21 +495,28 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     wishlistRef.current = wishlist;
   }, [wishlist]);
 
-  const toggleWishlist = (productId: string) => {
-    const exists = wishlistRef.current.includes(productId);
-    const next = exists
-      ? wishlistRef.current.filter((id) => id !== productId)
-      : [...wishlistRef.current, productId];
-    wishlistRef.current = next;
-    setWishlist(next);
-    if (activeShopFiltersRef.current.favoritesOnly && exists) {
-      setPaginatedProducts((curr) => curr.filter((p) => p.id !== productId));
-    }
-    showToast(exists ? 'Suit removed from Wishlist' : 'Suit saved to Wishlist');
-  };
+  const toggleWishlist = useCallback(
+    (productId: string) => {
+      const exists = wishlistRef.current.includes(productId);
+      const next = exists
+        ? wishlistRef.current.filter((id) => id !== productId)
+        : [...wishlistRef.current, productId];
+      wishlistRef.current = next;
+      setWishlist(next);
+      if (activeShopFiltersRef.current.favoritesOnly && exists) {
+        setPaginatedProducts((curr) => curr.filter((p) => p.id !== productId));
+      }
+      showToast(exists ? 'Removed from Wishlist' : 'Saved to Wishlist');
+    },
+    [showToast]
+  );
 
   const filterAndSortSummaries = useCallback(
-    (source: ProductSummary[], filters: ShopProductPageFilters, wishlistIds: string[]): ProductSummary[] => {
+    (
+      source: ProductSummary[],
+      filters: ShopProductPageFilters,
+      wishlistIds: string[]
+    ): ProductSummary[] => {
       const sortBy = filters.sortBy || 'featured';
       return source
         .filter((p) => {
@@ -450,7 +545,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
 
           if (filters.gender && filters.gender !== 'All' && p.gender !== filters.gender) return false;
-          if (filters.craftType && filters.craftType !== 'All' && p.craftType !== filters.craftType) return false;
+          if (filters.craftType && filters.craftType !== 'All' && p.craftType !== filters.craftType)
+            return false;
           if (filters.fabric && filters.fabric !== 'All' && p.fabric !== filters.fabric) return false;
           if (filters.brand && filters.brand !== 'All' && p.brand !== filters.brand) return false;
           if (filters.inStockOnly && !p.inStock) return false;
@@ -459,8 +555,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (filters.newArrivalsOnly && !p.newArrival) return false;
 
           if (filters.priceRange === 'under-4000' && p.price >= 4000) return false;
-          if (filters.priceRange === '4000-7000' && (p.price < 4000 || p.price > 7000)) return false;
-          if (filters.priceRange === '7000-12000' && (p.price < 7000 || p.price > 12000)) return false;
+          if (filters.priceRange === '4000-7000' && (p.price < 4000 || p.price > 7000))
+            return false;
+          if (filters.priceRange === '7000-12000' && (p.price < 7000 || p.price > 12000))
+            return false;
           if (filters.priceRange === 'above-12000' && p.price <= 12000) return false;
 
           return true;
@@ -485,7 +583,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoadingProducts(true);
 
       const currentWishlist = wishlistRef.current;
-      // Prepare filtered local fallback chunk (strictly 12 items max) so UI stays responsive while Firestore page 1 resolves
       const filteredLocalSummaries = filterAndSortSummaries(
         products.map(projectProductSummary),
         filters,
@@ -513,7 +610,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setPaginatedProducts(filteredRemote);
           setHasMoreProducts(res.hasMore);
         } else {
-          // Firestore collection empty/offline: strictly emit first 12-item local chunk (not full catalog dump)
           activeSourceCollectionRef.current = 'local';
           activeLocalOffsetRef.current = initialLocalChunk.length;
           setPaginatedProducts(initialLocalChunk);
@@ -581,7 +677,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setHasMoreProducts(nextRes.hasMore);
 
         if (nextRes.items.length > 0) {
-          const filteredChunk = filterAndSortSummaries(nextRes.items, filters, wishlistRef.current);
+          const filteredChunk = filterAndSortSummaries(
+            nextRes.items,
+            filters,
+            wishlistRef.current
+          );
           setPaginatedProducts((prev) => {
             const byId = new Map<string, ProductSummary>();
             prev.forEach((p) => byId.set(p.id, p));
@@ -601,58 +701,49 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsLoadingMoreProducts(false);
       }
     }
-  }, [hasMoreProducts, isLoadingMoreProducts, isLoadingProducts, products, filterAndSortSummaries]);
+  }, [
+    hasMoreProducts,
+    isLoadingMoreProducts,
+    isLoadingProducts,
+    products,
+    filterAndSortSummaries,
+  ]);
 
-  // Sync products to localStorage
   useEffect(() => {
     try {
       localStorage.setItem('nch_products_v3', JSON.stringify(products));
-    } catch (e) {
-      console.error('Failed to save products:', e);
+    } catch {
+      // ignore
     }
   }, [products]);
 
-  // Sync cart to localStorage and IndexedDB (Preserves items, quantities, and prices across browser sessions)
   useEffect(() => {
     try {
       localStorage.setItem('niaz_cart_v2', JSON.stringify(cart));
-      cartStore.syncCart(cart).catch((err) => {
-        console.warn('IndexedDB cart sync error:', err);
-      });
-    } catch (e) {
-      console.error('Failed to save cart:', e);
+      cartStore.syncCart(cart).catch(() => {});
+    } catch {
+      // ignore
     }
   }, [cart]);
 
-  // Sync orders to localStorage & listen to Firestore collection
   useEffect(() => {
     try {
       localStorage.setItem('niaz_orders_v2', JSON.stringify(orders));
-    } catch (e) {
-      console.error('Failed to save orders:', e);
+    } catch {
+      // ignore
     }
   }, [orders]);
 
-  // Replay queued offline orders automatically once network connectivity resumes
+  // Replay queued offline orders idempotently when connectivity resumes
   useEffect(() => {
     const syncPendingOfflineOrders = async () => {
       if (typeof navigator !== 'undefined' && !navigator.onLine) return;
       try {
-        const raw = localStorage.getItem('niaz_offline_order_queue_v1');
+        const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
         if (!raw) return;
         const queue = JSON.parse(raw) as Array<{
           localOrderId: string;
-          payload: {
-            customer: CustomerDetails;
-            items: Array<{
-              productId: string;
-              quantity: number;
-              selectedColor?: string;
-              selectedDesign?: string;
-            }>;
-            paymentMethod: PaymentMethod;
-            paymentDetails?: OrderPaymentDetails;
-          };
+          payload: Record<string, unknown>;
         }>;
         if (!Array.isArray(queue) || queue.length === 0) return;
 
@@ -664,16 +755,25 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(entry.payload),
             });
-            if (!resp.ok) {
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data?.order) {
+                setOrders((prev) =>
+                  prev.map((o) =>
+                    o.id === entry.localOrderId ? { ...data.order, offlineQueued: false } : o
+                  )
+                );
+              }
+            } else if (resp.status >= 500) {
               remaining.push(entry);
             }
           } catch {
             remaining.push(entry);
           }
         }
-        localStorage.setItem('niaz_offline_order_queue_v1', JSON.stringify(remaining));
-      } catch (err) {
-        console.warn('Offline order sync pass deferred:', err);
+        localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
+      } catch {
+        // deferred until next connectivity event
       }
     };
 
@@ -682,7 +782,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener('online', syncPendingOfflineOrders);
   }, []);
 
-  // Auth-gated real-time Firestore sync for orders
+  // Auth-gated real-time Firestore sync for personal/owner orders (requires verified account)
   useEffect(() => {
     let unsubscribeOrders: (() => void) | undefined;
 
@@ -692,17 +792,16 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         unsubscribeOrders = undefined;
       }
 
-      if (!currentUser) {
+      if (!currentUser || !currentUser.emailVerified) {
         return;
       }
 
       try {
-        const isAdminUser =
-          currentUser.email === 'uzairaliuzairali640@gmail.com' ||
-          currentUser.email === 'admin@nch.com' ||
-          currentUser.email === 'admin@niazclothhouse.com';
+        const isOwnerAdmin =
+          currentUser.email?.toLowerCase() === 'uzairaliuzairali640@gmail.com' &&
+          currentUser.emailVerified;
 
-        const ordersRef = isAdminUser
+        const ordersRef = isOwnerAdmin
           ? query(collection(db, 'orders'), limit(100))
           : query(collection(db, 'orders'), where('userId', '==', currentUser.uid), limit(50));
 
@@ -724,12 +823,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
               });
             }
           },
-          (error) => {
-            handleFirestoreError(error, OperationType.LIST, 'orders');
+          (err) => {
+            console.warn('Firestore orders listener fallback:', err?.message || err);
           }
         );
       } catch {
-        console.warn('Firestore orders subscription unavailable, using local persistence.');
+        console.warn('Firestore orders subscription unavailable.');
       }
     });
 
@@ -739,83 +838,103 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => {
-      setToast((prev) => (prev === msg ? null : prev));
-    }, 3200);
-  }, []);
+  const addToCart = useCallback(
+    (
+      productOrSummary: ProductCardItem,
+      quantity = 1,
+      options?: { selectedColor?: string; selectedColorHex?: string; selectedDesign?: string }
+    ) => {
+      const resolvedFullProduct: Product =
+        'care' in productOrSummary
+          ? productOrSummary
+          : products.find((p) => p.id === productOrSummary.id) || {
+              ...(productOrSummary as Product),
+              galleryImages: [productOrSummary.primaryImage],
+              description: productOrSummary.subtitle,
+              care: {
+                washing: 'Gentle hand wash or dry clean.',
+                shrinkage: 'Pre-tested weave.',
+                ironing: 'Medium heat inside-out.',
+                preservation: 'Store cool and dry.',
+              },
+              heritageNotes: 'Curated at Niaz Cloth House, Paris Bazaar Rawalpindi.',
+            };
 
-  const addToCart = useCallback((
-    productOrSummary: ProductCardItem,
-    quantity = 1,
-    options?: { selectedColor?: string; selectedColorHex?: string; selectedDesign?: string }
-  ) => {
-    const resolvedFullProduct: Product =
-      'care' in productOrSummary
-        ? productOrSummary
-        : products.find((p) => p.id === productOrSummary.id) || {
-            ...(productOrSummary as Product),
-            galleryImages: [productOrSummary.primaryImage],
-            description: productOrSummary.subtitle,
-            care: {
-              washing: 'Gentle hand wash or dry clean.',
-              shrinkage: 'Pre-tested weave.',
-              ironing: 'Medium heat inside-out.',
-              preservation: 'Store cool and dry.',
-            },
-            heritageNotes: 'Curated at Niaz Cloth House, Paris Bazaar Rawalpindi.',
-          };
+      const maxStock =
+        typeof resolvedFullProduct.stockQuantity === 'number'
+          ? resolvedFullProduct.stockQuantity
+          : resolvedFullProduct.inStock
+          ? 20
+          : 0;
 
-    const chosenColor = options?.selectedColor || resolvedFullProduct.color;
-    const chosenColorHex = options?.selectedColorHex || resolvedFullProduct.colorHex;
-    const chosenDesign = options?.selectedDesign || (resolvedFullProduct.designOptions?.[0]?.name || 'Standard Cut');
-
-    setCart((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) =>
-          item.product.id === resolvedFullProduct.id &&
-          item.selectedColor === chosenColor &&
-          item.selectedDesign === chosenDesign
-      );
-      if (existingIndex > -1) {
-        const next = [...prev];
-        next[existingIndex] = {
-          ...next[existingIndex],
-          quantity: next[existingIndex].quantity + quantity,
-        };
-        return next;
+      if (!resolvedFullProduct.inStock || maxStock <= 0) {
+        showToast(`${resolvedFullProduct.title} is currently out of stock.`);
+        return;
       }
-      return [
-        ...prev,
-        {
-          product: resolvedFullProduct,
-          quantity,
-          selectedColor: chosenColor,
-          selectedColorHex: chosenColorHex,
-          selectedDesign: chosenDesign,
-        },
-      ];
-    });
-    showToast(`Added ${quantity} × ${resolvedFullProduct.title} (${chosenColor}) to bag`);
-    setIsCartOpen(true);
-  }, [products, showToast]);
 
-  const updateCartQuantity = useCallback((productId: string, quantity: number) => {
-    if (quantity <= 0) {
+      const chosenColor = options?.selectedColor || resolvedFullProduct.color;
+      const chosenColorHex = options?.selectedColorHex || resolvedFullProduct.colorHex;
+      const chosenDesign =
+        options?.selectedDesign ||
+        resolvedFullProduct.designOptions?.[0]?.name ||
+        'Standard Cut';
+
+      setCart((prev) => {
+        const existingIndex = prev.findIndex(
+          (item) =>
+            item.product.id === resolvedFullProduct.id &&
+            item.selectedColor === chosenColor &&
+            item.selectedDesign === chosenDesign
+        );
+        if (existingIndex > -1) {
+          const nextQty = Math.min(maxStock, prev[existingIndex].quantity + quantity);
+          const next = [...prev];
+          next[existingIndex] = { ...next[existingIndex], quantity: nextQty };
+          return next;
+        }
+        return [
+          ...prev,
+          {
+            product: resolvedFullProduct,
+            quantity: Math.min(maxStock, quantity),
+            selectedColor: chosenColor,
+            selectedColorHex: chosenColorHex,
+            selectedDesign: chosenDesign,
+          },
+        ];
+      });
+      showToast(`Added ${quantity} × ${resolvedFullProduct.title} (${chosenColor}) to bag`);
+      setIsCartOpen(true);
+    },
+    [products, showToast]
+  );
+
+  const updateCartQuantity = useCallback(
+    (productId: string, quantity: number) => {
+      if (quantity <= 0) {
+        setCart((prev) => prev.filter((item) => item.product.id !== productId));
+        showToast('Removed item from shopping bag');
+        return;
+      }
+      setCart((prev) =>
+        prev.map((item) => {
+          if (item.product.id !== productId) return item;
+          const cap =
+            typeof item.product.stockQuantity === 'number' ? item.product.stockQuantity : 25;
+          return { ...item, quantity: Math.min(Math.max(1, quantity), Math.max(1, cap)) };
+        })
+      );
+    },
+    [showToast]
+  );
+
+  const removeFromCart = useCallback(
+    (productId: string) => {
       setCart((prev) => prev.filter((item) => item.product.id !== productId));
       showToast('Removed item from shopping bag');
-      return;
-    }
-    setCart((prev) =>
-      prev.map((item) => (item.product.id === productId ? { ...item, quantity } : item))
-    );
-  }, [showToast]);
-
-  const removeFromCart = useCallback((productId: string) => {
-    setCart((prev) => prev.filter((item) => item.product.id !== productId));
-    showToast('Removed item from shopping bag');
-  }, [showToast]);
+    },
+    [showToast]
+  );
 
   const clearCart = useCallback(() => {
     setCart([]);
@@ -846,305 +965,330 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { cartSubtotal: subtotal, cartPricing: pricing, cartTotal: total, cartCount: count };
   }, [cart, storeSettings.freeShippingThreshold, storeSettings.shippingFee]);
 
-  const createOrder = async (
-    customer: CustomerDetails,
-    paymentMethod: PaymentMethod,
-    paymentDetails?: OrderPaymentDetails
-  ): Promise<Order> => {
-    let finalOrder: Order = {
-      id: `NCH-1970-${Math.floor(10000 + Math.random() * 90000)}`,
-      date: new Date().toISOString(),
-      customer,
-      items: [...cart],
-      subtotal: cartSubtotal,
-      shipping: cartPricing.shippingFee,
-      total: cartTotal,
-      status: 'Pending',
-      paymentMethod,
-      paymentDetails,
-    };
+  const createOrder = useCallback(
+    async (
+      customer: CustomerDetails,
+      paymentMethod: PaymentMethod,
+      paymentDetails?: OrderPaymentDetails
+    ): Promise<Order> => {
+      const idempotencyKey = generateClientIdempotencyKey();
+      const serverPayload = {
+        customer,
+        items: cart.map((i) => ({
+          productId: i.product.id,
+          quantity: i.quantity,
+          selectedColor: i.selectedColor,
+          selectedColorHex: i.selectedColorHex,
+          selectedDesign: i.selectedDesign,
+        })),
+        paymentMethod,
+        paymentDetails,
+        idempotencyKey,
+        currency,
+        fxRate: exchangeRatePkrPerUsd,
+        userId: auth.currentUser?.uid || undefined,
+      };
 
-    const serverPayload = {
-      customer,
-      items: cart.map((i) => ({
-        productId: i.product.id,
-        quantity: i.quantity,
-        selectedColor: i.selectedColor,
-        selectedDesign: i.selectedDesign,
-      })),
-      paymentMethod,
-      paymentDetails,
-    };
+      const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
 
-    let syncedWithServer = false;
-    // Attempt server-authoritative verification & registration when online
-    if (typeof navigator === 'undefined' || navigator.onLine) {
-      try {
-        const resp = await fetch('/api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(serverPayload),
-        });
-        if (resp.ok) {
-          syncedWithServer = true;
-          const data = await resp.json();
-          if (data?.order) {
-            finalOrder = {
-              ...finalOrder,
-              id: data.order.id,
-              subtotal: data.order.subtotal,
-              shipping: data.order.shipping ?? (data.order.total - data.order.subtotal),
-              total: data.order.total,
-            };
+      if (!isOfflineNow) {
+        try {
+          const resp = await fetch('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(serverPayload),
+          });
+
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            if (resp.status === 409) {
+              void refreshCatalogFromServer();
+            }
+            throw new Error(
+              data?.message || data?.error || `Order failed (${resp.status}). Please review details.`
+            );
           }
+
+          const verifiedOrder = data.order as Order;
+          setOrders((prev) => [verifiedOrder, ...prev.filter((o) => o.id !== verifiedOrder.id)]);
+          void refreshCatalogFromServer();
+
+          if (auth.currentUser?.emailVerified) {
+            setDoc(doc(db, 'orders', verifiedOrder.id), {
+              ...verifiedOrder,
+              userId: auth.currentUser.uid,
+              createdAt: verifiedOrder.date || new Date().toISOString(),
+            }).catch(() => {});
+          }
+
+          clearCart();
+          setIsCartOpen(false);
+          showToast(`Order ${verifiedOrder.id} registered cleanly!`);
+          return verifiedOrder;
+        } catch (err) {
+          // If it was an explicit server validation/stock/gateway rejection, throw straight to Checkout UI
+          if (err instanceof Error && !/failed to fetch|networkerror|network request failed/i.test(err.message)) {
+            throw err;
+          }
+          // Otherwise fall through to explicit offline queue below
         }
-      } catch (err) {
-        console.warn('Backend server order placement offline or unreachable, queuing locally & via Firestore:', err);
       }
-    }
 
-    if (!syncedWithServer) {
+      // Honest Offline Queue (NEVER claims order is confirmed)
+      const offlineOrderId = `NCH-OFFLINE-${Date.now().toString(36).toUpperCase()}`;
+      const offlineOrder: Order = {
+        id: offlineOrderId,
+        date: new Date().toISOString(),
+        customer,
+        items: [...cart],
+        subtotal: cartSubtotal,
+        shipping: customer.isInternational
+          ? storeSettings.internationalShippingFee ?? 4500
+          : cartPricing.shippingFee,
+        total:
+          cartSubtotal +
+          (customer.isInternational
+            ? storeSettings.internationalShippingFee ?? 4500
+            : cartPricing.shippingFee),
+        currency,
+        fxRateApplied: exchangeRatePkrPerUsd,
+        status: 'Pending',
+        paymentMethod,
+        paymentDetails: {
+          ...paymentDetails,
+          paymentStatus: 'Pending Verification',
+        },
+        idempotencyKey,
+        offlineQueued: true,
+        auditEvents: [
+          {
+            id: `evt-${Date.now()}`,
+            timestamp: new Date().toISOString(),
+            actor: customer.fullName,
+            actorRole: 'customer',
+            toStatus: 'Pending',
+            action: 'Saved Offline — Pending Server & Stock Confirmation once internet reconnects.',
+          },
+        ],
+      };
+
       try {
-        const raw = localStorage.getItem('niaz_offline_order_queue_v1');
+        const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
         const queue = raw ? (JSON.parse(raw) as unknown[]) : [];
-        queue.push({ localOrderId: finalOrder.id, payload: serverPayload });
-        localStorage.setItem('niaz_offline_order_queue_v1', JSON.stringify(queue));
+        queue.push({ localOrderId: offlineOrderId, payload: serverPayload });
+        localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
       } catch {
-        // Ignore storage quota issues
+        // ignore storage quota errors
       }
-    }
 
-    // Save to local state
-    setOrders((prev) => [finalOrder, ...prev]);
+      setOrders((prev) => [offlineOrder, ...prev]);
+      clearCart();
+      setIsCartOpen(false);
+      showToast(`Offline queued (${offlineOrderId}) — awaits internet reconnection to confirm.`);
+      return offlineOrder;
+    },
+    [
+      cart,
+      cartPricing.shippingFee,
+      cartSubtotal,
+      clearCart,
+      currency,
+      exchangeRatePkrPerUsd,
+      refreshCatalogFromServer,
+      showToast,
+      storeSettings.internationalShippingFee,
+    ]
+  );
 
-    // Save to Firestore (persistentLocalCache queues write locally if offline)
-    try {
-      const orderRef = doc(db, 'orders', finalOrder.id);
-      await setDoc(orderRef, {
-        ...finalOrder,
-        userId: auth.currentUser?.uid || null,
-        createdAt: new Date().toISOString(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `orders/${finalOrder.id}`);
-    }
-
-    clearCart();
-    setIsCartOpen(false);
-    showToast(
-      syncedWithServer
-        ? `Order #${finalOrder.id} registered successfully via ${paymentMethod}!`
-        : `Order #${finalOrder.id} saved offline and queued for sync.`
-    );
-    return finalOrder;
-  };
-
-  const updateOrderStatus = async (orderId: string, status: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((ord) => (ord.id === orderId ? { ...ord, status } : ord))
-    );
-
-    try {
-      const orderRef = doc(db, 'orders', orderId);
-      await updateDoc(orderRef, { status });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `orders/${orderId}`);
-    }
-
-    showToast(`Order ${orderId} updated to ${status}`);
-  };
-
-  const updateOrderDetails = async (orderId: string, details: Partial<Order>) => {
-    setOrders((prev) => {
-      const updated = prev.map((o) => (o.id === orderId ? { ...o, ...details } : o));
-      try {
-        localStorage.setItem('niaz_orders_v2', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-
-    try {
-      const orderRef = doc(db, 'orders', orderId);
-      await setDoc(orderRef, details, { merge: true });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `orders/${orderId}`);
-    }
-    showToast(`Order #${orderId} details updated`);
-  };
-
-  const deleteOrder = async (orderId: string) => {
-    setOrders((prev) => {
-      const updated = prev.filter((o) => o.id !== orderId);
-      try {
-        localStorage.setItem('niaz_orders_v2', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-
-    try {
-      await deleteDoc(doc(db, 'orders', orderId));
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `orders/${orderId}`);
-    }
-    showToast(`Order #${orderId} removed`);
-  };
-
-  const createManualOrder = async (order: Order) => {
-    setOrders((prev) => {
-      const updated = [order, ...prev];
-      try {
-        localStorage.setItem('niaz_orders_v2', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-
-    try {
-      await setDoc(doc(db, 'orders', order.id), {
-        ...order,
-        createdAt: new Date().toISOString(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `orders/${order.id}`);
-    }
-    showToast(`Order #${order.id} registered successfully`);
-  };
-
-  const addProduct = (product: Product) => {
-    setProducts((prev) => {
-      const updated = [product, ...prev];
-      try {
-        localStorage.setItem('nch_products_v3', JSON.stringify(updated));
-      } catch (e) {
-        console.error('Failed to sync added product to localStorage:', e);
+  const trackOrder = useCallback(
+    async (orderId: string, phone: string): Promise<OrderTrackingResponse> => {
+      const cleanId = orderId.trim().replace(/^#/, '');
+      const cleanPhone = phone.trim();
+      const resp = await fetch(
+        `/api/orders/track/${encodeURIComponent(cleanId)}?phone=${encodeURIComponent(cleanPhone)}`
+      );
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(
+          data?.message || data?.error || 'Order could not be verified. Check your Order ID and phone.'
+        );
       }
-      return updated;
-    });
+      return data as OrderTrackingResponse;
+    },
+    []
+  );
 
-    invalidateProductCaches(product.id);
-    primeProductDetailCache(product);
-
-    try {
-      setDoc(doc(db, 'products', product.id), product).catch((err) => {
-        console.warn('Firestore add product sync warning:', err);
-      });
-      setDoc(doc(db, 'productSummaries', product.id), projectProductSummary(product)).catch(() => {});
-    } catch {
-      // local fallback
-    }
-
-    showToast(`Added product "${product.title}" to catalog`);
-  };
-
-  const updateProduct = (product: Product) => {
-    setProducts((prev) => {
-      const updated = prev.map((p) => (p.id === product.id ? product : p));
-      try {
-        localStorage.setItem('nch_products_v3', JSON.stringify(updated));
-      } catch (e) {
-        console.error('Failed to sync updated product to localStorage:', e);
+  const updateOrderStatus = useCallback(
+    async (orderId: string, status: OrderStatus, note?: string) => {
+      if (hasInMemoryAdminSession()) {
+        const resp = await adminFetch(`/api/orders/${encodeURIComponent(orderId)}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status, note }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data?.message || data?.error || 'Order transition rejected by server.');
+        }
+        const updatedOrder = data.order as Order;
+        setOrders((prev) => prev.map((ord) => (ord.id === orderId ? updatedOrder : ord)));
+        void refreshCatalogFromServer();
+        showToast(`Order ${orderId} updated to ${status}`);
+        return updatedOrder;
       }
-      return updated;
-    });
 
-    invalidateProductCaches(product.id);
-    primeProductDetailCache(product);
+      setOrders((prev) => prev.map((ord) => (ord.id === orderId ? { ...ord, status } : ord)));
+      showToast(`Order ${orderId} updated to ${status}`);
+    },
+    [refreshCatalogFromServer, showToast]
+  );
 
-    try {
-      setDoc(doc(db, 'products', product.id), product).catch((err) => {
-        console.warn('Firestore update product sync warning:', err);
-      });
-      setDoc(doc(db, 'productSummaries', product.id), projectProductSummary(product)).catch(() => {});
-    } catch {
-      // local fallback
-    }
-
-    showToast(`Updated product "${product.title}"`);
-  };
-
-  const deleteProduct = (id: string) => {
-    setProducts((prev) => {
-      const updated = prev.filter((p) => p.id !== id);
-      try {
-        localStorage.setItem('nch_products_v3', JSON.stringify(updated));
-      } catch (e) {
-        console.error('Failed to sync deleted product to localStorage:', e);
+  const updateOrderDetails = useCallback(
+    async (orderId: string, details: Partial<Order>) => {
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...details } : o)));
+      if (auth.currentUser?.emailVerified) {
+        setDoc(doc(db, 'orders', orderId), details, { merge: true }).catch(() => {});
       }
-      return updated;
-    });
+      showToast(`Order #${orderId} details updated`);
+    },
+    [showToast]
+  );
 
-    invalidateProductCaches(id);
+  const deleteOrder = useCallback(
+    async (orderId: string) => {
+      setOrders((prev) => prev.filter((o) => o.id !== orderId));
+      if (auth.currentUser?.emailVerified) {
+        deleteDoc(doc(db, 'orders', orderId)).catch(() => {});
+      }
+      showToast(`Order #${orderId} removed`);
+    },
+    [showToast]
+  );
 
-    try {
-      deleteDoc(doc(db, 'products', id)).catch(() => {
-        // silent fallback if item was local only
-      });
-      deleteDoc(doc(db, 'productSummaries', id)).catch(() => {});
-    } catch {
-      // ignore
-    }
+  const createManualOrder = useCallback(
+    async (order: Order) => {
+      setOrders((prev) => [order, ...prev]);
+      if (auth.currentUser?.emailVerified) {
+        setDoc(doc(db, 'orders', order.id), {
+          ...order,
+          createdAt: new Date().toISOString(),
+        }).catch(() => {});
+      }
+      showToast(`Order #${order.id} registered successfully`);
+    },
+    [showToast]
+  );
 
-    showToast('Fabric removed from inventory catalog');
-  };
+  const addProduct = useCallback(
+    async (product: Product) => {
+      let savedProduct = product;
+      if (hasInMemoryAdminSession()) {
+        const resp = await adminFetch('/api/inventory/products', {
+          method: 'POST',
+          body: JSON.stringify(product),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data?.error || 'Failed to save product to server inventory.');
+        }
+        if (data?.product) savedProduct = data.product as Product;
+      }
 
-  const resetDefaultCatalog = () => {
+      setProducts((prev) => [savedProduct, ...prev.filter((p) => p.id !== savedProduct.id)]);
+      invalidateProductCaches(savedProduct.id);
+      primeProductDetailCache(savedProduct);
+      showToast(`Added "${savedProduct.title}" to inventory`);
+    },
+    [showToast]
+  );
+
+  const updateProduct = useCallback(
+    async (product: Product) => {
+      let savedProduct = product;
+      if (hasInMemoryAdminSession()) {
+        const resp = await adminFetch('/api/inventory/products', {
+          method: 'POST',
+          body: JSON.stringify(product),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data?.error || 'Failed to update product in server inventory.');
+        }
+        if (data?.product) savedProduct = data.product as Product;
+      }
+
+      setProducts((prev) => prev.map((p) => (p.id === savedProduct.id ? savedProduct : p)));
+      invalidateProductCaches(savedProduct.id);
+      primeProductDetailCache(savedProduct);
+      showToast(`Updated "${savedProduct.title}"`);
+    },
+    [showToast]
+  );
+
+  const deleteProduct = useCallback(
+    (id: string) => {
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+      invalidateProductCaches(id);
+      showToast('Fabric removed from view');
+    },
+    [showToast]
+  );
+
+  const resetDefaultCatalog = useCallback(() => {
     invalidateProductCaches();
     setProducts(INITIAL_PRODUCTS);
-    setOrders(INITIAL_ORDERS);
-    showToast('Catalog & orders restored to heritage defaults');
-  };
+    showToast('Catalog reset to heritage baseline');
+  }, [showToast]);
 
-  const generateWhatsAppOrderUrl = (customer?: CustomerDetails): string => {
-    const phoneNumber = '923346565636'; // Official Niaz Cloth House WhatsApp (0334-6565636)
-    const lines = [
-      '✨ *NIAZ CLOTH HOUSE (Since 1970 - Dress To Impress)* ✨',
-      '📍 *Paris Bazaar, Committee Chowk, Rawalpindi*',
-      '📞 *Call / WhatsApp: 0334-6565636*',
-      'Hello Niaz Cloth House, I would like to place an order from your unstitched catalog:',
-      '',
-      '📦 *ORDER SUMMARY:*',
-      ...cart.map(
-        (item, idx) => {
+  const generateWhatsAppOrderUrl = useCallback(
+    (customer?: CustomerDetails): string => {
+      const phoneNumber = '923346565636';
+      const lines = [
+        '*NIAZ CLOTH HOUSE (Est. 1970 - Dress To Impress)*',
+        'Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi',
+        'WhatsApp Desk: 0334-6565636',
+        '',
+        '*ORDER SUMMARY:*',
+        ...cart.map((item, idx) => {
           const lineTotalPkr = item.product.price * item.quantity;
           const priceLabel =
             currency === 'USD'
               ? `${formatPKR(lineTotalPkr)} (~${formatPrice(lineTotalPkr)})`
               : formatPKR(lineTotalPkr);
-          return `${idx + 1}. ${item.product.title}\n   • Fabric: ${item.product.fabric}\n   • Qty: ${item.quantity}\n   • Price: ${priceLabel}`;
-        }
-      ),
-      '',
-      `💰 *Total Amount:* ${
-        currency === 'USD'
-          ? `${formatPKR(cartSubtotal)} (~${formatPrice(cartSubtotal)})`
-          : formatPKR(cartSubtotal)
-      }`,
-      '🚚 *Payment Method:* Cash on Delivery / Direct Bank Transfer',
-    ];
-
-    if (customer && customer.fullName) {
-      lines.push(
+          return `${idx + 1}. ${item.product.title}\n   Fabric: ${item.product.fabric} | Shade: ${item.selectedColor || item.product.color} | Qty: ${item.quantity} | ${priceLabel}`;
+        }),
         '',
-        '👤 *CUSTOMER DETAILS:*',
-        `• Name: ${customer.fullName}`,
-        `• Phone: ${customer.phone}`,
-        `• City: ${customer.city}`,
-        `• Address: ${customer.address}`,
-        customer.notes ? `• Special Instructions: ${customer.notes}` : ''
-      );
-    }
+        `*Subtotal:* ${
+          currency === 'USD'
+            ? `${formatPKR(cartSubtotal)} (~${formatPrice(cartSubtotal)})`
+            : formatPKR(cartSubtotal)
+        }`,
+        `*Payment Preference:* Cash on Delivery / EasyPaisa / JazzCash / Bank Transfer`,
+      ];
 
-    lines.push(
-      '',
-      'Please confirm fabric availability and delivery time. JazakAllah Khair.'
-    );
+      if (customer?.fullName) {
+        lines.push(
+          '',
+          '*DELIVERY DETAILS:*',
+          `Name: ${customer.fullName}`,
+          `Phone: ${customer.phone}`,
+          `City: ${customer.city}`,
+          `Address: ${customer.address}`,
+          customer.notes ? `Notes: ${customer.notes}` : ''
+        );
+      }
 
-    const message = encodeURIComponent(lines.filter(Boolean).join('\n'));
-    return `https://wa.me/${phoneNumber}?text=${message}`;
-  };
+      lines.push('', 'Please confirm fabric bolt availability and dispatch timing.');
+      const message = encodeURIComponent(lines.filter(Boolean).join('\n'));
+      return `https://wa.me/${phoneNumber}?text=${message}`;
+    },
+    [cart, cartSubtotal, currency, formatPrice]
+  );
 
   const contextValue = useMemo<ShopContextType>(
     () => ({
       products,
+      refreshCatalogFromServer,
+      refreshAdminOrdersFromServer,
       cart,
       orders,
       isCartOpen,
@@ -1165,6 +1309,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       wishlist,
       toggleWishlist,
       createOrder,
+      trackOrder,
       updateOrderStatus,
       updateOrderDetails,
       deleteOrder,
@@ -1201,6 +1346,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }),
     [
       products,
+      refreshCatalogFromServer,
+      refreshAdminOrdersFromServer,
       cart,
       orders,
       isCartOpen,
@@ -1216,6 +1363,17 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       cartTotal,
       cartCount,
       wishlist,
+      toggleWishlist,
+      createOrder,
+      trackOrder,
+      updateOrderStatus,
+      updateOrderDetails,
+      deleteOrder,
+      createManualOrder,
+      addProduct,
+      updateProduct,
+      deleteProduct,
+      resetDefaultCatalog,
       currency,
       setCurrency,
       toggleCurrency,
@@ -1226,9 +1384,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       refreshExchangeRate,
       convertPrice,
       formatPrice,
+      generateWhatsAppOrderUrl,
       userPreferences,
+      updatePreferences,
       recentlyViewed,
+      recordProductView,
       storeSettings,
+      updateStoreSettings,
       paginatedProducts,
       hasMoreProducts,
       isLoadingProducts,
@@ -1241,17 +1403,16 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <ShopContext.Provider value={contextValue}>
       {children}
-      {/* Toast Notification Container */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-[#1C1917] text-[#F8FAFC] px-5 py-3 rounded-none shadow-xl border-l-2 border-[#0284C7] transition-all transform animate-in fade-in slide-in-from-bottom-2 duration-200"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-[#1F1F1F] text-[#FAF8F3] px-5 py-3 shadow-2xl border-l-2 border-[#D4AF37] animate-in fade-in slide-in-from-bottom-2 duration-200 max-w-sm"
         >
-          <span className="text-xs uppercase tracking-widest text-[#38BDF8] font-medium font-sans">
-            Niaz Notice
+          <span className="text-[11px] uppercase tracking-widest text-[#D4AF37] font-semibold shrink-0">
+            Notice
           </span>
-          <span className="text-xs text-white/90 font-sans">{toast}</span>
+          <span className="text-xs text-[#FAF8F3] break-words">{toast}</span>
         </div>
       )}
     </ShopContext.Provider>

@@ -1,5 +1,5 @@
 import { collection, doc, getDocs, setDoc, query, limit } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { db } from './firebase';
 import { INITIAL_PRODUCTS } from './data/products';
 import { projectProductSummary } from './services/firestoreProductService';
 
@@ -44,6 +44,6 @@ export async function seedFirestoreDatabase() {
       console.log('Firestore reviews seeded with verified customer testimonial.');
     }
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'products');
+    console.warn('Firestore seed check skipped or deferred:', error);
   }
 }

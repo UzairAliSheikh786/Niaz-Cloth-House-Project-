@@ -1,12 +1,10 @@
 /**
- * Object-Oriented Architecture: Order Lifecycle State Machine
- * Demonstrates:
- * 1. State Pattern (OOP Polymorphism): Order states handle dispatch actions differently.
- * 2. Encapsulation: State transitions are guarded and validated internally.
- * 3. Abstraction: Clean public interface for transitioning order stages.
+ * Authoritative Order Lifecycle State Machine
+ * Supports: Pending -> Confirmed -> Processing -> Shipped -> Delivered
+ * Plus terminal/exception stages: Cancelled, Failed, Returned
  */
 
-import type { Order, OrderStatus } from '../../types';
+import type { Order, OrderAuditEvent, OrderStatus } from '../../types.ts';
 
 export abstract class AbstractOrderState {
   protected readonly statusName: OrderStatus;
@@ -22,6 +20,8 @@ export abstract class AbstractOrderState {
   public abstract canCancel(): boolean;
   public abstract canDispatch(): boolean;
   public abstract canDeliver(): boolean;
+  public abstract canReturn(): boolean;
+  public abstract shouldRestoreStock(): boolean;
   public abstract getNextAvailableStatuses(): OrderStatus[];
 }
 
@@ -29,21 +29,47 @@ export class PendingOrderState extends AbstractOrderState {
   constructor() {
     super('Pending');
   }
-
   public canCancel(): boolean {
     return true;
   }
-
   public canDispatch(): boolean {
-    return true;
+    return false;
   }
-
   public canDeliver(): boolean {
     return false;
   }
-
+  public canReturn(): boolean {
+    return false;
+  }
+  public shouldRestoreStock(): boolean {
+    return false;
+  }
   public getNextAvailableStatuses(): OrderStatus[] {
-    return ['Processing', 'Shipped', 'Delivered'];
+    return ['Confirmed', 'Processing', 'Cancelled', 'Failed'];
+  }
+}
+
+export class ConfirmedOrderState extends AbstractOrderState {
+  constructor() {
+    super('Confirmed');
+  }
+  public canCancel(): boolean {
+    return true;
+  }
+  public canDispatch(): boolean {
+    return true;
+  }
+  public canDeliver(): boolean {
+    return false;
+  }
+  public canReturn(): boolean {
+    return false;
+  }
+  public shouldRestoreStock(): boolean {
+    return false;
+  }
+  public getNextAvailableStatuses(): OrderStatus[] {
+    return ['Processing', 'Shipped', 'Cancelled'];
   }
 }
 
@@ -51,21 +77,23 @@ export class ProcessingOrderState extends AbstractOrderState {
   constructor() {
     super('Processing');
   }
-
   public canCancel(): boolean {
     return true;
   }
-
   public canDispatch(): boolean {
     return true;
   }
-
   public canDeliver(): boolean {
     return false;
   }
-
+  public canReturn(): boolean {
+    return false;
+  }
+  public shouldRestoreStock(): boolean {
+    return false;
+  }
   public getNextAvailableStatuses(): OrderStatus[] {
-    return ['Pending', 'Shipped', 'Delivered'];
+    return ['Shipped', 'Delivered', 'Cancelled', 'Failed'];
   }
 }
 
@@ -73,21 +101,23 @@ export class ShippedOrderState extends AbstractOrderState {
   constructor() {
     super('Shipped');
   }
-
   public canCancel(): boolean {
     return false;
   }
-
   public canDispatch(): boolean {
     return false;
   }
-
   public canDeliver(): boolean {
     return true;
   }
-
+  public canReturn(): boolean {
+    return true;
+  }
+  public shouldRestoreStock(): boolean {
+    return false;
+  }
   public getNextAvailableStatuses(): OrderStatus[] {
-    return ['Processing', 'Delivered'];
+    return ['Delivered', 'Returned'];
   }
 }
 
@@ -95,44 +125,137 @@ export class DeliveredOrderState extends AbstractOrderState {
   constructor() {
     super('Delivered');
   }
-
   public canCancel(): boolean {
     return false;
   }
-
   public canDispatch(): boolean {
     return false;
   }
-
   public canDeliver(): boolean {
     return false;
   }
-
+  public canReturn(): boolean {
+    return true;
+  }
+  public shouldRestoreStock(): boolean {
+    return false;
+  }
   public getNextAvailableStatuses(): OrderStatus[] {
-    return ['Shipped']; // Can reopen if returned
+    return ['Returned'];
   }
 }
 
-/**
- * Encapsulated Domain Order Entity
- */
+export class CancelledOrderState extends AbstractOrderState {
+  constructor() {
+    super('Cancelled');
+  }
+  public canCancel(): boolean {
+    return false;
+  }
+  public canDispatch(): boolean {
+    return false;
+  }
+  public canDeliver(): boolean {
+    return false;
+  }
+  public canReturn(): boolean {
+    return false;
+  }
+  public shouldRestoreStock(): boolean {
+    return true;
+  }
+  public getNextAvailableStatuses(): OrderStatus[] {
+    return [];
+  }
+}
+
+export class FailedOrderState extends AbstractOrderState {
+  constructor() {
+    super('Failed');
+  }
+  public canCancel(): boolean {
+    return true;
+  }
+  public canDispatch(): boolean {
+    return false;
+  }
+  public canDeliver(): boolean {
+    return false;
+  }
+  public canReturn(): boolean {
+    return false;
+  }
+  public shouldRestoreStock(): boolean {
+    return true;
+  }
+  public getNextAvailableStatuses(): OrderStatus[] {
+    return ['Pending', 'Cancelled'];
+  }
+}
+
+export class ReturnedOrderState extends AbstractOrderState {
+  constructor() {
+    super('Returned');
+  }
+  public canCancel(): boolean {
+    return false;
+  }
+  public canDispatch(): boolean {
+    return false;
+  }
+  public canDeliver(): boolean {
+    return false;
+  }
+  public canReturn(): boolean {
+    return false;
+  }
+  public shouldRestoreStock(): boolean {
+    return true;
+  }
+  public getNextAvailableStatuses(): OrderStatus[] {
+    return [];
+  }
+}
+
+export const ALL_ORDER_STATUSES: OrderStatus[] = [
+  'Pending',
+  'Confirmed',
+  'Processing',
+  'Shipped',
+  'Delivered',
+  'Cancelled',
+  'Failed',
+  'Returned',
+];
+
 export class DomainOrder {
   private readonly _order: Order;
   private _state: AbstractOrderState;
 
   constructor(order: Order) {
-    this._order = { ...order };
+    this._order = {
+      ...order,
+      auditEvents: Array.isArray(order.auditEvents) ? [...order.auditEvents] : [],
+    };
     this._state = DomainOrder.resolveState(order.status);
   }
 
   public static resolveState(status: OrderStatus): AbstractOrderState {
     switch (status) {
+      case 'Confirmed':
+        return new ConfirmedOrderState();
       case 'Processing':
         return new ProcessingOrderState();
       case 'Shipped':
         return new ShippedOrderState();
       case 'Delivered':
         return new DeliveredOrderState();
+      case 'Cancelled':
+        return new CancelledOrderState();
+      case 'Failed':
+        return new FailedOrderState();
+      case 'Returned':
+        return new ReturnedOrderState();
       case 'Pending':
       default:
         return new PendingOrderState();
@@ -144,7 +267,7 @@ export class DomainOrder {
   }
 
   public getCustomerName(): string {
-    return this._order.customer?.fullName || 'Valued Guest';
+    return this._order.customer?.fullName || 'Valued Patron';
   }
 
   public getTotal(): number {
@@ -155,20 +278,45 @@ export class DomainOrder {
     return this._state.getStatusName();
   }
 
+  public getAllowedNextStatuses(): OrderStatus[] {
+    return this._state.getNextAvailableStatuses();
+  }
+
   public canTransitionTo(nextStatus: OrderStatus): boolean {
-    // Current status is always a valid idempotent selection
     if (nextStatus === this._state.getStatusName()) {
       return true;
     }
     return this._state.getNextAvailableStatuses().includes(nextStatus);
   }
 
-  public transitionTo(nextStatus: OrderStatus): boolean {
+  public transitionTo(
+    nextStatus: OrderStatus,
+    actor = 'System',
+    actorRole: OrderAuditEvent['actorRole'] = 'admin',
+    note?: string
+  ): boolean {
     if (!this.canTransitionTo(nextStatus)) {
       return false;
     }
+    const previousStatus = this._state.getStatusName();
+    if (previousStatus === nextStatus) {
+      return true;
+    }
     this._state = DomainOrder.resolveState(nextStatus);
     this._order.status = nextStatus;
+    this._order.auditEvents = [
+      ...(this._order.auditEvents || []),
+      {
+        id: `evt-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+        timestamp: new Date().toISOString(),
+        actor,
+        actorRole,
+        fromStatus: previousStatus,
+        toStatus: nextStatus,
+        action: `Status transitioned from ${previousStatus} to ${nextStatus}`,
+        note,
+      },
+    ];
     return true;
   }
 

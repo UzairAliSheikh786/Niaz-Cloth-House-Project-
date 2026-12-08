@@ -12,7 +12,7 @@ import {
   QueryDocumentSnapshot,
   DocumentData,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { db } from '../firebase';
 import { Product, ProductSummary, ProductReview } from '../types';
 
 const DETAIL_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -247,7 +247,7 @@ export async function fetchProductSummariesPage(
 
       return { ...payload, fromCache: false };
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'productSummaries');
+      console.warn('Firestore productSummaries list unavailable, falling back to local/API catalog:', error);
       return {
         items: [],
         lastDoc: null,
@@ -337,7 +337,7 @@ export async function fetchProductByIdMemoized(
 
       return null;
     } catch (error) {
-      handleFirestoreError(error, OperationType.GET, `products/${idOrSlug}`);
+      console.warn(`Firestore products/${idOrSlug} read unavailable, falling back to catalog cache:`, error);
       if (fallbackProduct) {
         primeProductDetailCache(fallbackProduct);
         return fallbackProduct;
@@ -421,7 +421,7 @@ export async function fetchRelatedProductsMemoized(
       relatedProductsCache.set(cacheKey, { data: combined, fetchedAt: Date.now() });
       return combined;
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'productSummaries');
+      console.warn('Firestore related products fallback engaged:', error);
       const localOnly = fallbackCatalog
         .filter(
           (p) =>
@@ -499,7 +499,7 @@ export async function fetchProductReviewsPage(
 
       return { ...payload, fromCache: false };
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'reviews');
+      console.warn('Firestore reviews list unavailable, using local fallback:', error);
       return { items: [], lastDoc: null, hasMore: false, fromCache: false };
     } finally {
       inFlightReviewQueries.delete(cacheKey);

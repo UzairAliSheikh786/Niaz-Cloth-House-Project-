@@ -124,23 +124,23 @@ export const OnboardingTutorial: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-modal-title"
     >
-      <div className="bg-[#F8FAFC] max-w-lg w-full border border-[#E2E8F0] shadow-2xl overflow-hidden relative my-6 animate-in zoom-in-95 duration-200">
+      <div className="bg-[#0E0E13] max-w-lg w-full border border-[#D4AF37]/30 shadow-2xl overflow-hidden relative my-6 animate-in zoom-in-95 duration-200">
         {/* Header Ribbon */}
-        <div className="bg-[#1C1917] text-[#F8FAFC] p-5 border-b border-[#38332E] flex items-center justify-between">
+        <div className="bg-[#060608] text-[#F7F4EE] p-5 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#0284C7]/30 border border-[#38BDF8]/60 flex items-center justify-center text-[#38BDF8]">
+            <div className="w-8 h-8 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/50 flex items-center justify-center text-[#D4AF37]">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-[10px] uppercase font-mono tracking-widest text-[#38BDF8] block">
+              <span className="text-[10px] uppercase font-mono tracking-widest text-[#D4AF37] block">
                 {step.badge}
               </span>
-              <h2 id="onboarding-modal-title" className="font-serif text-base font-bold text-white">
+              <h2 id="onboarding-modal-title" className="font-serif text-base font-bold text-[#F7F4EE]">
                 {step.title}
               </h2>
             </div>
@@ -148,7 +148,7 @@ export const OnboardingTutorial: React.FC = () => {
 
           <button
             onClick={handleComplete}
-            className="p-1.5 text-white/60 hover:text-white hover:bg-white/10 transition-colors rounded-sm"
+            className="p-1.5 text-[#B8B0A2] hover:text-[#F7F4EE] hover:bg-white/10 transition-colors rounded-sm"
             aria-label="Skip onboarding guide"
           >
             <X className="w-5 h-5" />
@@ -156,12 +156,12 @@ export const OnboardingTutorial: React.FC = () => {
         </div>
 
         {/* Step Progress Bar */}
-        <div className="w-full bg-[#E2E8F0] h-1 flex">
+        <div className="w-full bg-[#1C1C24] h-1 flex">
           {ONBOARDING_STEPS.map((_, idx) => (
             <div
               key={idx}
               className={`h-full flex-1 transition-all duration-300 ${
-                idx <= currentStep ? 'bg-[#0284C7]' : 'bg-transparent'
+                idx <= currentStep ? 'bg-[#D4AF37]' : 'bg-transparent'
               }`}
             />
           ))}
@@ -170,10 +170,10 @@ export const OnboardingTutorial: React.FC = () => {
         {/* Content Body */}
         <div className="p-6 space-y-5">
           <div>
-            <h3 className="font-serif text-lg font-bold text-[#1C1917] leading-snug">
+            <h3 className="font-serif text-lg font-bold text-[#F7F4EE] leading-snug">
               {step.subtitle}
             </h3>
-            <p className="text-xs text-[#1C1917]/75 mt-2 leading-relaxed">
+            <p className="text-xs text-[#B8B0A2] mt-2 leading-relaxed">
               {step.description}
             </p>
           </div>
@@ -183,22 +183,22 @@ export const OnboardingTutorial: React.FC = () => {
             {step.highlights.map((h, i) => (
               <div
                 key={i}
-                className="p-3 bg-white border border-[#E2E8F0] flex items-start gap-3 shadow-2xs"
+                className="p-3 bg-[#121216] border border-white/10 flex items-start gap-3 shadow-2xs"
               >
-                <div className="w-5 h-5 rounded-full bg-[#F5EFEB] text-[#0284C7] flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-5 h-5 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#D4AF37] flex items-center justify-center shrink-0 mt-0.5">
                   <Check className="w-3 h-3 stroke-2" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-semibold text-[#1C1917]">{h.title}</h4>
-                  <p className="text-[11px] text-[#1C1917]/70 mt-0.5 leading-normal">{h.detail}</p>
+                  <h4 className="text-xs font-semibold text-[#F7F4EE]">{h.title}</h4>
+                  <p className="text-[11px] text-[#B8B0A2] mt-0.5 leading-normal">{h.detail}</p>
                 </div>
               </div>
             ))}
           </div>
 
           {/* Controls */}
-          <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-between">
-            <div className="text-xs font-mono text-[#1C1917]/50">
+          <div className="pt-4 border-t border-white/10 flex items-center justify-between">
+            <div className="text-xs font-mono text-[#8C8478]">
               {step.tag}
             </div>
 
@@ -207,7 +207,7 @@ export const OnboardingTutorial: React.FC = () => {
                 <button
                   type="button"
                   onClick={handlePrev}
-                  className="py-2 px-3 text-xs font-medium text-[#1C1917]/80 hover:text-[#1C1917] hover:bg-[#F2ECE5] transition-colors flex items-center gap-1"
+                  className="py-2 px-3 text-xs font-medium text-[#B8B0A2] hover:text-[#F7F4EE] hover:bg-[#1C1C24] border border-white/10 transition-colors flex items-center gap-1"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
@@ -217,7 +217,7 @@ export const OnboardingTutorial: React.FC = () => {
               <button
                 type="button"
                 onClick={handleNext}
-                className="py-2 px-4 bg-[#0284C7] hover:bg-[#0369A1] active:bg-[#075985] text-white text-xs font-semibold tracking-wide transition-colors flex items-center gap-1.5 shadow-2xs"
+                className="py-2 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-wide transition-colors flex items-center gap-1.5 shadow-2xs"
               >
                 <span>{currentStep === ONBOARDING_STEPS.length - 1 ? 'Explore Catalog' : 'Next'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />

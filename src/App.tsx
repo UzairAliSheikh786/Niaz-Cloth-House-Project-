@@ -27,6 +27,9 @@ const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default:
 const UXDesignReelPage = lazy(() =>
   import('./pages/UXDesignReelPage').then((m) => ({ default: m.UXDesignReelPage }))
 );
+const OrderTrackingPage = lazy(() =>
+  import('./pages/OrderTrackingPage').then((m) => ({ default: m.OrderTrackingPage }))
+);
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
@@ -123,7 +126,7 @@ const AppContent: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#060608] text-[#F7F4EE] w-full max-w-full overflow-x-hidden relative selection:bg-[#D4AF37]/30 selection:text-[#D4AF37]">
+    <div className="min-h-screen flex flex-col bg-[#060608] text-[#F7F4EE] w-full max-w-full overflow-x-hidden relative selection:bg-[#D4AF37]/30 selection:text-[#F7F4EE]">
       {/* Deferred 3D Global Depth Layer (Desktop & Idle Only) */}
       {enableAmbient3D && (
         <Suspense fallback={null}>
@@ -159,6 +162,7 @@ const AppContent: React.FC = () => {
                 currentPage === 'shop') && <ShopPage />}
               {currentPage === 'location' && <LocationPage />}
               {currentPage === 'product-detail' && <ProductDetailPage />}
+              {currentPage === 'track-order' && <OrderTrackingPage />}
               {currentPage === 'admin' && <AdminPage />}
               {(currentPage === 'privacy' ||
                 currentPage === 'terms' ||

@@ -1,6 +1,6 @@
 export type Gender = 'Men' | 'Women' | 'Unisex';
 
-export type FabricType = 
+export type FabricType =
   | 'Wash & Wear'
   | 'Cotton'
   | 'Khaddar'
@@ -45,19 +45,19 @@ export interface ProductDesignOption {
 
 export type FabricWeightCategory = 'Ultra-Lightweight' | 'Lightweight' | 'Medium Weight' | 'Heavy Weight';
 
-export type ThreadCountCategory = 
-  | 'Coarse / Traditional (30s-40s)' 
-  | 'High Count (60s-80s)' 
-  | 'Superfine (100s-120s)' 
+export type ThreadCountCategory =
+  | 'Coarse / Traditional (30s-40s)'
+  | 'High Count (60s-80s)'
+  | 'Superfine (100s-120s)'
   | 'Royal Grade (140s+)';
 
-export type WeaveTypeCategory = 
-  | 'Plain Weave' 
-  | 'Sateen / Boski Weave' 
-  | 'Cambric / Lawn Weave' 
-  | 'Chiffon / Crepe Weave' 
-  | 'Jacquard Weave' 
-  | 'Handloom Textured Weave' 
+export type WeaveTypeCategory =
+  | 'Plain Weave'
+  | 'Sateen / Boski Weave'
+  | 'Cambric / Lawn Weave'
+  | 'Chiffon / Crepe Weave'
+  | 'Jacquard Weave'
+  | 'Handloom Textured Weave'
   | 'Twill Weave';
 
 export type WomenCraftType = 'Embroidery' | 'Printed';
@@ -95,51 +95,7 @@ export type WomenPrintedBrand = (typeof WOMEN_PRINTED_BRANDS)[number];
 
 export interface Product {
   id: string;
-  title: string;
-  slug: string;
-  subtitle: string;
-  gender: Gender;
-  brand?: string; // Brand / Mill name (e.g. Johara, Bin Saeed, Tawakkal, Niaz Signature)
-  craftType?: 'Embroidery' | 'Printed' | 'Plain / Solid' | 'Self-Dobby';
-  fabric: FabricType;
-  collection: string;
-  season?: 'Summer' | 'Winter' | 'All Season';
-  price: number;
-  originalPrice?: number;
-  inStock: boolean;
-  featured: boolean;
-  newArrival: boolean;
-  rating: number;
-  reviewsCount: number;
-  primaryImage: string;
-  galleryImages: string[];
-  description: string;
-  cutDetails: {
-    length: string; // e.g. "4.5 Meters" or "3-Piece Unstitched"
-    width: string;  // e.g. "54 inches (Double Width)"
-    suitPieces?: string[]; // e.g. ["Embroidered Lawn Shirt (3m)", "Pure Chiffon Dupatta (2.5m)", "Dyed Trouser (2.5m)"]
-  };
-  weightGrade?: string; // e.g. "6-Pound Authentic", "Super 120s"
-  fabricWeight?: string; // e.g. "Heavy Weight (220 GSM)"
-  fabricWeightCategory?: FabricWeightCategory;
-  threadCount?: string; // e.g. "Super 120s High Count"
-  threadCountCategory?: ThreadCountCategory;
-  weaveType?: string; // e.g. "Sateen / Boski Weave"
-  weaveTypeCategory?: WeaveTypeCategory;
-  color: string;
-  colorHex: string;
-  colorOptions?: ProductColorOption[];
-  designOptions?: ProductDesignOption[];
-  care: FabricCare;
-  heritageNotes: string;
-}
-
-/**
- * Slim summary projection for catalog grids, related cards, and paginated Firestore queries.
- * Excludes bulky detail-only fields (description, galleryImages, care, heritageNotes, colorOptions, designOptions).
- */
-export interface ProductSummary {
-  id: string;
+  sku?: string;
   title: string;
   slug: string;
   subtitle: string;
@@ -151,6 +107,56 @@ export interface ProductSummary {
   season?: 'Summer' | 'Winter' | 'All Season';
   price: number;
   originalPrice?: number;
+  costPrice?: number;
+  stockQuantity?: number;
+  reservedQuantity?: number;
+  lowStockThreshold?: number;
+  supplierId?: string;
+  archived?: boolean;
+  inStock: boolean;
+  featured: boolean;
+  newArrival: boolean;
+  rating: number;
+  reviewsCount: number;
+  primaryImage: string;
+  galleryImages: string[];
+  description: string;
+  cutDetails: {
+    length: string;
+    width: string;
+    suitPieces?: string[];
+  };
+  weightGrade?: string;
+  fabricWeight?: string;
+  fabricWeightCategory?: FabricWeightCategory;
+  threadCount?: string;
+  threadCountCategory?: ThreadCountCategory;
+  weaveType?: string;
+  weaveTypeCategory?: WeaveTypeCategory;
+  color: string;
+  colorHex: string;
+  colorOptions?: ProductColorOption[];
+  designOptions?: ProductDesignOption[];
+  care: FabricCare;
+  heritageNotes: string;
+}
+
+export interface ProductSummary {
+  id: string;
+  sku?: string;
+  title: string;
+  slug: string;
+  subtitle: string;
+  gender: Gender;
+  brand?: string;
+  craftType?: 'Embroidery' | 'Printed' | 'Plain / Solid' | 'Self-Dobby';
+  fabric: FabricType;
+  collection: string;
+  season?: 'Summer' | 'Winter' | 'All Season';
+  price: number;
+  originalPrice?: number;
+  stockQuantity?: number;
+  lowStockThreshold?: number;
   inStock: boolean;
   featured: boolean;
   newArrival: boolean;
@@ -176,7 +182,26 @@ export interface CartItem {
   selectedDesign?: string;
 }
 
-export type OrderStatus = 'Pending' | 'Processing' | 'Shipped' | 'Delivered';
+export type OrderStatus =
+  | 'Pending'
+  | 'Confirmed'
+  | 'Processing'
+  | 'Shipped'
+  | 'Delivered'
+  | 'Cancelled'
+  | 'Failed'
+  | 'Returned';
+
+export interface OrderAuditEvent {
+  id: string;
+  timestamp: string;
+  actor: string;
+  actorRole: 'customer' | 'admin' | 'system' | 'webhook';
+  fromStatus?: OrderStatus;
+  toStatus: OrderStatus;
+  action: string;
+  note?: string;
+}
 
 export interface CustomerDetails {
   fullName: string;
@@ -192,21 +217,31 @@ export interface CustomerDetails {
   notes?: string;
 }
 
-export type PaymentMethod = 
-  | 'Cash on Delivery' 
+export type PaymentMethod =
+  | 'Cash on Delivery'
   | 'Online Payment Gateway (Debit/Credit Card)'
-  | 'EasyPaisa' 
-  | 'JazzCash' 
-  | 'Direct Bank Transfer' 
+  | 'EasyPaisa'
+  | 'JazzCash'
+  | 'Direct Bank Transfer'
   | 'WhatsApp Direct';
+
+export type OrderPaymentStatus =
+  | 'COD (Pending Collection)'
+  | 'Pending Verification'
+  | 'Authorized'
+  | 'Paid'
+  | 'COD'
+  | 'Failed'
+  | 'Refunded'
+  | 'Partially Refunded';
 
 export interface OrderPaymentDetails {
   transactionId?: string;
   senderNumber?: string;
   accountTitle?: string;
   paidAt?: string;
-  paymentStatus?: 'Pending Verification' | 'Paid' | 'COD';
-  gatewayProvider?: 'PayFast 1Link' | 'PayMob' | 'Bank Alfalah' | 'CyberSource';
+  paymentStatus?: OrderPaymentStatus;
+  gatewayProvider?: 'PayFast 1Link' | 'PayMob' | 'Bank Alfalah' | 'CyberSource' | 'Manual Wallet';
   cardBrand?: 'Visa' | 'Mastercard' | 'PayPak' | 'UnionPay';
   cardLast4?: string;
   cardholderName?: string;
@@ -217,15 +252,87 @@ export interface OrderPaymentDetails {
 
 export interface Order {
   id: string;
+  userId?: string;
   date: string;
   customer: CustomerDetails;
   items: CartItem[];
   subtotal: number;
+  discountTotal?: number;
+  promotionTitle?: string;
   shipping: number;
   total: number;
+  currency?: 'PKR' | 'USD';
+  fxRateApplied?: number;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentDetails?: OrderPaymentDetails;
+  idempotencyKey?: string;
+  auditEvents?: OrderAuditEvent[];
+  offlineQueued?: boolean;
+}
+
+export interface StockMovementRecord {
+  id: string;
+  timestamp: string;
+  productId: string;
+  sku: string;
+  productTitle: string;
+  type: 'sale_deduction' | 'cancel_restock' | 'return_restock' | 'manual_adjustment' | 'purchase_restock' | 'initial_seed';
+  delta: number;
+  previousStock: number;
+  newStock: number;
+  referenceId: string;
+  actor: string;
+  note?: string;
+}
+
+export interface SupplierRecord {
+  id: string;
+  name: string;
+  city: string;
+  phone: string;
+  email?: string;
+  specialtyFabrics: string[];
+  leadTimeDays: number;
+  status: 'Active' | 'Inactive';
+}
+
+export interface PurchaseOrderRecord {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  items: { productId: string; title: string; sku: string; quantity: number; unitCost: number }[];
+  totalCost: number;
+  status: 'Ordered' | 'Received' | 'Cancelled';
+  createdAt: string;
+  receivedAt?: string;
+  notes?: string;
+}
+
+export interface PaymentTransactionRecord {
+  id: string;
+  orderId: string;
+  provider: string;
+  method: PaymentMethod;
+  amountPkr: number;
+  status: 'Pending Verification' | 'Settled' | 'COD Pending' | 'Failed' | 'Refunded';
+  externalReference?: string;
+  senderNumber?: string;
+  createdAt: string;
+  verifiedAt?: string;
+  verifiedBy?: string;
+  reconciled: boolean;
+}
+
+export interface RefundRecord {
+  id: string;
+  orderId: string;
+  transactionId?: string;
+  amountPkr: number;
+  reason: string;
+  status: 'Processed' | 'Pending';
+  processedBy: string;
+  createdAt: string;
 }
 
 export interface FilterState {
@@ -243,17 +350,17 @@ export interface ProductReview {
   productId: string;
   authorName: string;
   authorCity?: string;
-  rating: number; // 1 to 5
+  rating: number;
   title?: string;
   comment: string;
-  createdAt: string; // ISO string
+  createdAt: string;
   verifiedBuyer?: boolean;
 }
 
 export interface NewsletterSubscriber {
   email: string;
   name?: string;
-  subscribedAt: string; // ISO string
+  subscribedAt: string;
   source?: string;
 }
 
@@ -279,6 +386,7 @@ export interface StoreSettings {
   jazzcashTitle: string;
   shippingFee: number;
   freeShippingThreshold: number;
+  internationalShippingFee?: number;
   heroAnnouncement: string;
   promotions: StorePromotion[];
 }
@@ -288,7 +396,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   tagline: 'Dress To Impress · Established 1970',
   phone: '0334-6565636',
   whatsapp: '0334-6565636',
-  address: 'Shop # 166-C, Paris Bazaar, Committee Chowk, Rawalpindi, Pakistan',
+  address: 'Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi, Pakistan',
   announcementText: 'Authentic Pakistani Mills & Pure Chinese Boski Silk · Established 1970 · Paris Bazaar, Rawalpindi · Free Shipping over PKR 5,000',
   easypaisaNumber: '0334-6565636',
   easypaisaTitle: 'Muhammad Niaz / Niaz Cloth House',
@@ -296,7 +404,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   jazzcashTitle: 'Muhammad Niaz / Niaz Cloth House',
   shippingFee: 250,
   freeShippingThreshold: 5000,
+  internationalShippingFee: 4500,
   heroAnnouncement: 'Authentic Unstitched Lawn, Embroidered & Pure Boski Collections',
   promotions: [],
 };
-
