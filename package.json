@@ -12,7 +12,8 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:rules": "eslint firestore.rules",
-    "test:load": "tsx scripts/load-test.ts"
+    "test:load": "tsx scripts/load-test.ts",
+    "verify:release": "tsx scripts/verify-deployment.ts --local"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

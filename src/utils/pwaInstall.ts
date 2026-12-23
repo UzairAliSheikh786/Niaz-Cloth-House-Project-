@@ -13,7 +13,6 @@ declare global {
 export type InstallOutcome = 'installed' | 'dismissed' | 'cached-offline';
 
 const OFFLINE_SHELL_ASSETS = [
-  '/',
   '/manifest.json',
   '/pwa-192x192.png',
   '/pwa-512x512.png',

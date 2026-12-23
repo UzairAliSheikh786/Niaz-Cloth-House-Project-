@@ -33,13 +33,21 @@ RUN npm install --omit=dev && npm install -g tsx
 # Copy built frontend assets and server files from builder
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/server.ts ./server.ts
+COPY --from=builder /app/server ./server
+COPY --from=builder /app/data ./data
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/firebase-applet-config.json ./firebase-applet-config.json
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
+COPY --from=builder /app/metadata.json ./metadata.json
 
 # Expose standard Cloud Run port
 EXPOSE 8080
 
+# Health check against /api/health
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:${PORT}/api/health >/dev/null || exit 1
+
 # Run Express server in production mode
 CMD ["npx", "tsx", "server.ts"]
+

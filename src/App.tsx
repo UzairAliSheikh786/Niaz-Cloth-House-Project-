@@ -12,6 +12,7 @@ import { FloatingWhatsAppButton } from './components/FloatingWhatsAppButton';
 import { FloatingCurrencyDock } from './components/FloatingCurrencyDock';
 import { SEOHead } from './components/SEOHead';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAUpdatePrompt } from './components/PWAUpdatePrompt';
 import { RouteLoadingFallback } from './components/RouteSkeletons';
 
 // Route-level code splitting (loaded on demand)
@@ -210,6 +211,7 @@ const AppContent: React.FC = () => {
       <FloatingCurrencyDock />
       <FloatingWhatsAppButton />
       <OfflineIndicator />
+      <PWAUpdatePrompt />
 
       {/* Deferred Secondary Overlays (Loaded post-idle so LCP/TBT remain pristine) */}
       {idleReady && (

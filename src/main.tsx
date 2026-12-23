@@ -1,14 +1,10 @@
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
+import { initAppUpdater } from './utils/appUpdater';
 import App from './App.tsx';
 import './index.css';
 
-// Register Service Worker for full offline shell & asset caching
-registerSW({
-  immediate: true,
-  onOfflineReady() {
-    console.info('Niaz Cloth House is cached and ready for offline use.');
-  },
-});
+// Register Service Worker & enable automatic PWA/version synchronization
+initAppUpdater();
 
 createRoot(document.getElementById('root')!).render(<App />);
+

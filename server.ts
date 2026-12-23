@@ -13,6 +13,21 @@ async function startServer() {
 
   if (cfg.isProduction) {
     const distDir = path.resolve(ROOT_DIR, 'dist');
+    const isVolatileShellAsset = (filePath: string) => {
+      const normalized = filePath.replace(/\\/g, '/');
+      const base = path.posix.basename(normalized);
+      return (
+        base === 'index.html' ||
+        base === 'sw.js' ||
+        base === 'registerSW.js' ||
+        base === 'manifest.json' ||
+        base === 'manifest.webmanifest' ||
+        base === 'version.json' ||
+        base === 'firebase-messaging-sw.js' ||
+        /^workbox-[a-zA-Z0-9._-]+\.js$/.test(base)
+      );
+    };
+
     app.use(
       '/assets',
       express.static(path.join(distDir, 'assets'), {
@@ -31,14 +46,18 @@ async function startServer() {
           } else if (filePath.endsWith('.webp')) {
             res.setHeader('Content-Type', 'image/webp');
           }
-          if (filePath.endsWith('index.html') || filePath.endsWith('firebase-messaging-sw.js')) {
-            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+          if (isVolatileShellAsset(filePath)) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
           }
         },
       })
     );
     app.get('*', (_req: Request, res: Response) => {
-      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {

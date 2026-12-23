@@ -1,0 +1,179 @@
+name: Production CI/CD & Automatic Sync
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      rollback_revision:
+        description: 'Optional: Cloud Run revision name to roll back traffic to'
+        required: false
+        type: string
+
+concurrency:
+  group: nch-production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  # 1. Pre-Deploy Validation Gate: Abort immediately if any check fails
+  validate:
+    name: Validate Build, Tests & Security Rules
+    runs-on: ubuntu-latest
+    if: ${{ !inputs.rollback_revision }}
+    outputs:
+      rules_changed: ${{ steps.changes.outputs.rules }}
+    steps:
+      - name: Checkout authoritative repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npm run lint
+
+      - name: Security, Concurrency & Domain Tests
+        run: npm test
+
+      - name: Validate Firestore Security Rules
+        run: npm run test:rules
+
+      - name: Build production frontend & PWA Service Worker
+        env:
+          VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
+        run: npm run build
+
+      - name: Verify production bundle, PWA headers & Express server
+        run: npm run verify:release
+
+      - name: Check whether Firestore rules changed
+        id: changes
+        run: |
+          if git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qE '^(firestore\.rules|firestore\.indexes\.json)$'; then
+            echo "rules=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rules=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 2. Build Container & Deploy Zero-Downtime Revision with Auto-Rollback
+  deploy-cloud-run:
+    name: Deploy to Cloud Run (with Auto-Rollback)
+    needs: validate
+    runs-on: ubuntu-latest
+    if: ${{ !inputs.rollback_revision && vars.GCP_PROJECT_ID != '' && vars.CLOUD_RUN_SERVICE != '' }}
+    steps:
+      - name: Checkout authoritative repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Configure Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Record previous healthy Cloud Run revision
+        id: prev
+        run: |
+          REGION="${{ vars.GCP_REGION || 'asia-southeast1' }}"
+          SERVICE="${{ vars.CLOUD_RUN_SERVICE }}"
+          PREV_REV=$(gcloud run services describe "$SERVICE" --region="$REGION" --format="value(status.latestReadyRevisionName)" 2>/dev/null || true)
+          echo "revision=${PREV_REV}" >> "$GITHUB_OUTPUT"
+
+      - name: Build & Push Docker image via Cloud Build
+        env:
+          REGION: ${{ vars.GCP_REGION || 'asia-southeast1' }}
+          IMAGE: ${{ vars.GCP_REGION || 'asia-southeast1' }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.ARTIFACT_REPO || 'niaz-cloth-house' }}/web:${{ github.sha }}
+        run: |
+          gcloud builds submit --tag "$IMAGE" .
+          echo "DEPLOY_IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Deploy new Cloud Run revision
+        id: deploy
+        uses: google-github-actions/deploy-cloud-run@v2
+        with:
+          service: ${{ vars.CLOUD_RUN_SERVICE }}
+          region: ${{ vars.GCP_REGION || 'asia-southeast1' }}
+          image: ${{ env.DEPLOY_IMAGE }}
+          env_vars: |
+            NODE_ENV=production
+            APP_URL=${{ vars.APP_URL }}
+          secrets: |
+            ADMIN_SESSION_SECRET=ADMIN_SESSION_SECRET:latest
+            GEMINI_API_KEY=GEMINI_API_KEY:latest
+
+      - name: Setup Node.js for Live Verification
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies for post-deploy verifier
+        run: npm ci --ignore-scripts
+
+      - name: Verify live production domain & PWA update headers (auto-rollback on failure)
+        id: live_verify
+        run: |
+          TARGET="${{ vars.APP_URL || steps.deploy.outputs.url }}"
+          if ! npx tsx scripts/verify-deployment.ts --url="$TARGET"; then
+            echo "Live verification failed! Initiating automatic rollback..."
+            REGION="${{ vars.GCP_REGION || 'asia-southeast1' }}"
+            SERVICE="${{ vars.CLOUD_RUN_SERVICE }}"
+            PREV_REV="${{ steps.prev.outputs.revision }}"
+            if [ -n "$PREV_REV" ]; then
+              gcloud run services update-traffic "$SERVICE" --region="$REGION" --to-revisions="${PREV_REV}=100"
+              echo "Rolled back 100% traffic to previous healthy revision: $PREV_REV"
+            fi
+            exit 1
+          fi
+
+  # 3. Decoupled Firestore Security Rules Sync (only runs when rules/indexes change)
+  deploy-firestore-rules:
+    name: Sync Firestore Rules & Indexes
+    needs: validate
+    runs-on: ubuntu-latest
+    if: ${{ !inputs.rollback_revision && needs.validate.outputs.rules_changed == 'true' && secrets.FIREBASE_TOKEN != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Deploy Firestore Rules & Indexes
+        uses: w9jds/firebase-action@master
+        with:
+          args: deploy --only firestore --project master-starlight-tv4kj
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+
+  # 4. Manual Emergency Rollback Job (via workflow_dispatch)
+  manual-rollback:
+    name: Emergency Traffic Rollback
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.rollback_revision != '' }}
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - name: Route 100% traffic to target revision
+        run: |
+          REGION="${{ vars.GCP_REGION || 'asia-southeast1' }}"
+          gcloud run services update-traffic "${{ vars.CLOUD_RUN_SERVICE }}" \
+            --region="$REGION" \
+            --to-revisions="${{ inputs.rollback_revision }}=100"

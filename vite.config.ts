@@ -2,19 +2,57 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export default defineConfig(() => {
+function resolveBuildMetadata() {
+  const buildTime = new Date().toISOString();
+  const gitSha = (process.env.GITHUB_SHA || process.env.SHORT_SHA || '').trim().slice(0, 8);
+  const revision = (process.env.K_REVISION || '').trim();
+  const stamp = buildTime.replace(/[-:TZ.]/g, '').slice(0, 14);
+  const buildVersion = gitSha ? `nch-${stamp}-${gitSha}` : revision ? `nch-${stamp}-${revision.slice(-6)}` : `nch-${stamp}`;
+  return { buildVersion, buildTime };
+}
+
+function nchReleaseManifestPlugin(buildVersion: string, buildTime: string): Plugin {
   return {
+    name: 'nch-release-manifest',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify(
+          {
+            version: buildVersion,
+            buildTime,
+            app: 'Niaz Cloth House',
+            cacheSchema: 2,
+          },
+          null,
+          2
+        ),
+      });
+    },
+  };
+}
+
+export default defineConfig(() => {
+  const { buildVersion, buildTime } = resolveBuildMetadata();
+
+  return {
+    define: {
+      __NCH_BUILD_VERSION__: JSON.stringify(buildVersion),
+      __NCH_BUILD_TIME__: JSON.stringify(buildTime),
+    },
     plugins: [
       react(),
       tailwindcss(),
+      nchReleaseManifestPlugin(buildVersion, buildTime),
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         manifestFilename: 'manifest.json',
         includeAssets: [
           'favicon.ico',
@@ -57,18 +95,43 @@ export default defineConfig(() => {
               purpose: 'maskable',
             },
           ],
+          shortcuts: [
+            {
+              name: "Men's Boski & Suiting",
+              short_name: "Men's",
+              description: 'Browse pure Chinese Boski and gents fabrics',
+              url: '/shop?gender=Men',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: "Women's Luxury Lawn",
+              short_name: "Women's",
+              description: 'Explore embroidered lawn and chiffon cuts',
+              url: '/shop?gender=Women',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Store Management',
+              short_name: 'Shop Admin',
+              description: 'Manager order & inventory dashboard',
+              url: '/admin',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,avif,woff,woff2}'],
+          globIgnores: ['**/firebase-messaging-sw.js', '**/version.json'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/firebase-messaging-sw\.js/],
+          navigateFallbackDenylist: [/^\/api\//, /^\/firebase-messaging-sw\.js/, /^\/version\.json$/],
           runtimeCaching: [
             {
-              urlPattern: /\/images\/.*\.(?:webp|avif|png|jpg|jpeg|svg)$/i,
+              urlPattern: /\/images\/opt\/.*\.(?:webp|avif|png|jpg|jpeg|svg)$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'nch-product-images',
+                cacheName: 'nch-optimized-images-v2',
                 expiration: {
                   maxEntries: 250,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
@@ -79,10 +142,40 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/api\/store-info$/i,
+              urlPattern: /\/images\/.*\.(?:webp|avif|png|jpg|jpeg|svg)$/i,
               handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: 'nch-store-metadata',
+                cacheName: 'nch-product-images-v2',
+                expiration: {
+                  maxEntries: 200,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/api\/products/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'nch-catalog-api-v2',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 40,
+                  maxAgeSeconds: 60 * 60 * 24 * 3,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/api\/store-info$/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'nch-store-metadata-v2',
+                networkTimeoutSeconds: 3,
                 expiration: {
                   maxEntries: 5,
                   maxAgeSeconds: 60 * 60 * 24 * 7,
@@ -94,9 +187,10 @@ export default defineConfig(() => {
             },
             {
               urlPattern: /\/api\/exchange-rate/i,
-              handler: 'StaleWhileRevalidate',
+              handler: 'NetworkFirst',
               options: {
-                cacheName: 'nch-exchange-rate',
+                cacheName: 'nch-exchange-rate-v2',
+                networkTimeoutSeconds: 3,
                 expiration: {
                   maxEntries: 3,
                   maxAgeSeconds: 60 * 60 * 24 * 7,
@@ -196,3 +290,4 @@ export default defineConfig(() => {
     },
   };
 });
+

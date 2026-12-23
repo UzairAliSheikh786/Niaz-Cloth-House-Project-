@@ -254,15 +254,51 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
   );
 
   // ===================================== //
-  // PUBLIC HEALTH, METADATA & FX ENDPOINTS //
+  // PUBLIC HEALTH, VERSION, METADATA & FX  //
   // ===================================== //
+  const devBootVersion = `dev-${new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14)}`;
+  const readReleaseMetadata = () => {
+    const cfg = getEnvConfig();
+    const distVersionPath = path.resolve(ROOT_DIR, 'dist', 'version.json');
+    if (fs.existsSync(distVersionPath)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(distVersionPath, 'utf8'));
+        return {
+          version: String(parsed.version || devBootVersion),
+          buildTime: String(parsed.buildTime || new Date().toISOString()),
+          cacheSchema: Number(parsed.cacheSchema || 2),
+          environment: cfg.isProduction ? 'production' : 'development',
+        };
+      } catch {
+        // Fallback below
+      }
+    }
+    return {
+      version: devBootVersion,
+      buildTime: new Date().toISOString(),
+      cacheSchema: 2,
+      environment: cfg.isProduction ? 'production' : 'development',
+    };
+  };
+
+  app.get('/api/version', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.json(readReleaseMetadata());
+  });
+
   app.get('/api/health', (_req: Request, res: Response) => {
     const report = runEnvironmentValidation();
     const snap = store.getSnapshot();
+    const release = readReleaseMetadata();
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       status: 'online',
       readiness: report.overallStatus,
       environmentMode: report.environmentMode,
+      version: release.version,
+      buildTime: release.buildTime,
       store: STORE_CANONICAL_METADATA.name,
       founded: STORE_CANONICAL_METADATA.founded,
       catalogCount: snap.products.filter((p) => !p.archived).length,

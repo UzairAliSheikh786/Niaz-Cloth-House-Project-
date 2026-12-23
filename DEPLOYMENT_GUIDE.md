@@ -79,3 +79,35 @@ curl -s http://localhost:8080/api/health
 1. **Reverse Proxy**: Terminate TLS at Cloud Run, Nginx, or Cloudflare (`trust proxy` is set to `1` in `server/app.ts` so `req.protocol` and client IPs for rate limiting resolve accurately via `X-Forwarded-*` headers).
 2. **Persistent Data Volume**: Server state (`server/data/nch-database.json`), automated backups (`server/data/backups/`), and uploaded admin swatches (`public/images/`) reside on local filesystem paths. Mount a persistent disk volume or migrate `PersistentStore` to a shared database before scaling beyond 1 server replica (see `RISKS_AND_LIMITATIONS.md`).
 3. **Google Maps Platform Key**: Check `src/components/InteractiveStoreMapModal.tsx` / `LocationPage.tsx` and confirm referrer restrictions on Google Cloud Console allow only your production domains plus localhost/preview URLs.
+
+---
+
+## 6. Automated CI/CD & Installed PWA Synchronization
+
+Every push to `main` runs `.github/workflows/ci-cd-production.yml`:
+
+1. **Pre-Deploy Safety Gate (`validate`)**: Runs `npm ci`, `npm run lint`, `npm test`, `npm run test:rules`, `npm run build`, and `npm run verify:release` (`scripts/verify-deployment.ts --local`). Broken builds are blocked before touching production.
+2. **Cloud Run Deployment & Auto-Rollback (`deploy-cloud-run`)**: Builds and pushes the production container (`Dockerfile`), deploys a new Cloud Run revision, verifies the live domain (`--url`), and automatically routes traffic back to the previous healthy revision if live verification fails.
+3. **Decoupled Firestore Rules (`deploy-firestore-rules`)**: Only runs when `firestore.rules` or `firestore.indexes.json` changes, ensuring frontend updates never touch customer database records.
+4. **Installed PWA Synchronization (`src/utils/appUpdater.ts` + `src/components/PWAUpdatePrompt.tsx`)**:
+   - `vite.config.ts` stamps each release (`dist/version.json`) and configures Workbox (`cleanupOutdatedCaches: true`, `NetworkFirst` for `/api/*`, `StaleWhileRevalidate` for product images).
+   - `server.ts` serves `sw.js`, `manifest.json`, `version.json`, and `index.html` with `Cache-Control: no-cache, no-store, must-revalidate` so existing installed PWAs always detect new releases on launch, tab focus, or reconnect.
+   - Updates apply automatically on cold launch when safe, or display a non-intrusive **New Collection Update Ready** banner if the customer is in Checkout, Cart, Login, or Admin—preserving authentication, cart, wishlist, and IndexedDB data without uninstalling.
+
+### Required One-Time GitHub Repository Setup
+
+Because this repository requires external GitHub and Google Cloud credentials to execute cloud deployments:
+
+1. Initialize and push to your authoritative GitHub repository (`main` branch).
+2. Configure **GitHub Repository Variables**:
+   - `GCP_PROJECT_ID` (your Google Cloud project ID)
+   - `CLOUD_RUN_SERVICE` (your Cloud Run service name)
+   - `GCP_REGION` (e.g., `asia-southeast1`)
+   - `ARTIFACT_REPO` (Artifact Registry repository name, default `niaz-cloth-house`)
+   - `APP_URL` (your canonical live domain, e.g., `https://niazclothhouse.com`)
+3. Configure **GitHub Repository Secrets**:
+   - `GCP_WORKLOAD_IDENTITY_PROVIDER` & `GCP_SERVICE_ACCOUNT` (OIDC authentication to GCP)
+   - `VITE_FIREBASE_VAPID_KEY` (Web Push certificate key from Firebase Console)
+   - `FIREBASE_TOKEN` (optional, for automatic `firestore.rules` sync on rule changes)
+4. Ensure `ADMIN_SESSION_SECRET` and `GEMINI_API_KEY` exist in Google Cloud Secret Manager (referenced by `deploy-cloud-run`).
+
