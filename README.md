@@ -64,3 +64,7 @@
 - `PRODUCTION_READINESS_CHECKLIST.md` — Pre-launch verification gates
 - `PERFORMANCE_REPORT.md` — Measured Vite chunk sizes & HTTP/SW caching report
 - `RISKS_AND_LIMITATIONS.md` — Known boundaries & scaling notes
+
+## Search Keywords
+
+ecommerce, e-commerce-website, react, typescript, tailwind-css, nodejs, express, firebase, online-store, inventory-management, payment-integration, progressive-web-app
