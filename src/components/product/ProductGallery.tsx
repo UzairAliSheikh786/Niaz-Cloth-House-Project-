@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Rotate3d, ShieldCheck, ZoomIn, ZoomOut } from 'lucide-react';
+import { ShieldCheck, ZoomIn, ZoomOut } from 'lucide-react';
 import { OptimizedImage } from '../OptimizedImage';
 import type { Product } from '../../types';
 
@@ -8,7 +8,6 @@ interface ProductGalleryProps {
   selectedImage: string;
   selectedColor: string;
   onSelectImage: (img: string) => void;
-  onOpen3DInspector?: () => void;
 }
 
 export const ProductGallery: React.FC<ProductGalleryProps> = ({
@@ -16,7 +15,6 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   selectedImage,
   selectedColor,
   onSelectImage,
-  onOpen3DInspector,
 }) => {
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
@@ -24,12 +22,12 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   return (
     <div className="lg:col-span-7 space-y-4">
       {/* Gallery Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#F7F4EE]">
+          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#F7F4EE]">
             Fabric Presentation
           </span>
-          <span className="text-[11px] text-[#D4AF37] font-semibold">
+          <span className="text-[11px] text-[#D4AF37] font-medium">
             {product.gender === 'Women' ? '3-Piece Unstitched Ensemble' : "Men's Unstitched Suiting"}
           </span>
         </div>
@@ -52,7 +50,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
         onMouseLeave={() => {
           if (isZoomed) setIsZoomed(false);
         }}
-        className={`aspect-[3/4] w-full overflow-hidden bg-[#0E0E13] border border-white/10 relative group shadow-2xl ${
+        className={`aspect-[3/4] w-full overflow-hidden bg-[#14141A] border border-white/10 relative group ${
           isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
         }`}
       >
@@ -71,31 +69,17 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               : undefined
           }
           className={`w-full h-full object-cover object-center transition-transform ${
-            isZoomed ? 'duration-150 ease-out' : 'duration-500 group-hover:scale-105'
+            isZoomed ? 'duration-150 ease-out' : 'duration-500 group-hover:scale-[1.02]'
           }`}
         />
 
         {product.weightGrade && (
-          <div className="absolute top-4 left-4 bg-[#060608]/90 border border-[#D4AF37]/60 text-[#D4AF37] text-[10px] font-sans tracking-widest uppercase px-3 py-1 font-semibold pointer-events-none shadow-sm">
+          <div className="absolute top-4 left-4 bg-[#D4AF37] text-[#060608] text-[10px] font-sans tracking-[0.18em] uppercase px-3 py-1 font-bold pointer-events-none">
             {product.weightGrade}
           </div>
         )}
 
         <div className="absolute bottom-3 right-3 flex items-center gap-2">
-          {onOpen3DInspector && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpen3DInspector();
-              }}
-              aria-label="Inspect fabric drape in 3D"
-              className="bg-[#0B0B0F]/90 hover:bg-[#060608] border border-[#D4AF37]/60 text-[#F7F4EE] px-2.5 py-1.5 text-[10px] uppercase tracking-wider font-sans flex items-center gap-1.5 backdrop-blur-xs shadow-sm"
-            >
-              <Rotate3d className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>3D Drape</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={(e) => {
@@ -103,9 +87,13 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               setIsZoomed((prev) => !prev);
             }}
             aria-label={isZoomed ? 'Exit fabric zoom' : 'Inspect fabric weave zoom'}
-            className="bg-[#0B0B0F]/90 hover:bg-[#060608] border border-white/20 hover:border-[#D4AF37] text-[#F7F4EE] px-2.5 py-1.5 text-[10px] uppercase tracking-wider font-semibold font-sans flex items-center gap-1.5 backdrop-blur-xs shadow-sm"
+            className="bg-[#0B0B0F] hover:bg-[#D4AF37] hover:text-[#060608] border border-[#D4AF37]/50 text-[#F7F4EE] px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] font-bold font-sans flex items-center gap-1.5 transition-colors group/btn"
           >
-            {isZoomed ? <ZoomOut className="w-3.5 h-3.5 text-[#D4AF37]" /> : <ZoomIn className="w-3.5 h-3.5 text-[#D4AF37]" />}
+            {isZoomed ? (
+              <ZoomOut className="w-3.5 h-3.5 text-[#D4AF37] group-hover/btn:text-[#060608]" />
+            ) : (
+              <ZoomIn className="w-3.5 h-3.5 text-[#D4AF37] group-hover/btn:text-[#060608]" />
+            )}
             <span>{isZoomed ? 'Reset Zoom' : 'Inspect Weave'}</span>
           </button>
         </div>
@@ -113,7 +101,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
 
       {/* Thumbnail Selectors */}
       {product.galleryImages.length > 1 && (
-        <div className="flex items-center gap-2.5 sm:gap-3 overflow-x-auto pb-1 scrollbar-none">
+        <div className="flex items-center gap-2.5 sm:gap-3 overflow-x-auto pb-1 no-scrollbar">
           {product.galleryImages.map((img, idx) => (
             <button
               key={idx}
@@ -123,10 +111,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                 setIsZoomed(false);
               }}
               aria-label={`Select fabric gallery view ${idx + 1} for ${product.title}`}
-              className={`aspect-[4/3] w-20 sm:w-24 shrink-0 overflow-hidden border-2 bg-[#0E0E13] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
+              className={`aspect-[4/3] w-20 sm:w-24 shrink-0 overflow-hidden border bg-[#14141A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
                 selectedImage === img
                   ? 'border-[#D4AF37] ring-1 ring-[#D4AF37]'
-                  : 'border-white/10 opacity-70 hover:opacity-100'
+                  : 'border-white/15 opacity-70 hover:opacity-100'
               }`}
             >
               <OptimizedImage
@@ -146,11 +134,11 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       )}
 
       {/* Fabric Purity Verification Callout */}
-      <div className="p-4 bg-[#0E0E13] border border-white/10 flex items-start gap-3">
-        <ShieldCheck className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />
-        <div className="text-xs text-[#B8B0A2] leading-relaxed">
-          <strong className="text-[#F7F4EE]">Niaz 1970 Purity Seal:</strong> Every unstitched bolt is
-          inspected for thread density and fiber integrity. 100% authentic weave with zero synthetic
+      <div className="p-4 bg-[#0E0E13] border border-[#D4AF37]/30 flex items-start gap-3">
+        <ShieldCheck className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5 stroke-[1.75]" />
+        <div className="text-xs text-[#C8C0B2] leading-relaxed">
+          <strong className="text-[#D4AF37] font-semibold">Niaz 1970 Purity Guarantee:</strong> Every unstitched bolt is
+          inspected for thread density and fiber integrity. Authentic weave with zero synthetic
           adulteration on natural silk and cotton grades.
         </div>
       </div>

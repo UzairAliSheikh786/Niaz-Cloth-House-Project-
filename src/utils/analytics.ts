@@ -56,13 +56,6 @@ class AnalyticsService {
         sessionStorage.setItem('nch_analytics_events', JSON.stringify(this.events.slice(0, 50)));
       }
     } catch {}
-
-    // Also send beacon to server if available
-    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-      try {
-        navigator.sendBeacon('/api/analytics/event', JSON.stringify(event));
-      } catch {}
-    }
   }
 
   trackPageView(pageName: string, additionalProps?: Record<string, any>) {

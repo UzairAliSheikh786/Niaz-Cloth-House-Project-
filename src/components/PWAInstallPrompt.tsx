@@ -41,9 +41,9 @@ export const PWAInstallPrompt: React.FC = () => {
       const outcome = await triggerDirectAppDownload();
       if (outcome === 'installed') {
         setIsStandalone(true);
-        showToast('Niaz Cloth House app installed!');
+        showToast('Niaz Cloth House app installed.');
       } else if (outcome === 'cached-offline') {
-        showToast('Niaz Cloth House app downloaded & ready offline!');
+        showToast('Niaz Cloth House app saved for offline viewing.');
       }
     } finally {
       setIsDownloading(false);
@@ -56,24 +56,24 @@ export const PWAInstallPrompt: React.FC = () => {
         type="button"
         onClick={handleInstallClick}
         disabled={isDownloading}
-        className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium tracking-wider uppercase rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#0A0F1D] disabled:opacity-70 transition-all duration-200 shrink-0 max-w-full whitespace-nowrap"
+        className="flex items-center gap-1.5 px-2.5 h-8 text-[10.5px] font-bold tracking-[0.12em] uppercase border border-[#D4AF37]/50 bg-[#121216] text-[#E8D5A7] hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#060608] disabled:opacity-60 transition-colors shrink-0 max-w-full whitespace-nowrap group"
         title={deferredPrompt ? 'Install Niaz Cloth House App' : 'Download Niaz Cloth House App'}
       >
         {isDownloading ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-[#D4AF37] group-hover:text-[#060608]" />
         ) : deferredPrompt ? (
-          <Download className="w-3.5 h-3.5 shrink-0" />
+          <Download className="w-3.5 h-3.5 shrink-0 text-[#D4AF37] group-hover:text-[#060608]" />
         ) : (
-          <Smartphone className="w-3.5 h-3.5 shrink-0" />
+          <Smartphone className="w-3.5 h-3.5 shrink-0 text-[#D4AF37] group-hover:text-[#060608]" />
         )}
-        <span>{isDownloading ? 'Downloading...' : 'Install App'}</span>
+        <span>{isDownloading ? 'Saving...' : 'Install App'}</span>
       </button>
 
       {statusMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-4 left-4 sm:left-auto z-[100] flex items-center gap-2 px-4 py-3 bg-[#0A0F1D] border border-[#D4AF37]/60 text-[#F7F4EE] rounded-xl shadow-2xl max-w-sm ml-auto pointer-events-none"
+          className="fixed bottom-5 right-4 left-4 sm:left-auto z-[100] flex items-center gap-2 px-4 py-3 bg-[#0E0E13] border border-[#D4AF37]/60 text-[#F7F4EE] max-w-sm ml-auto pointer-events-none shadow-2xl"
         >
           <CheckCircle className="w-4 h-4 text-[#D4AF37] shrink-0" />
           <span className="text-xs font-medium leading-snug">{statusMessage}</span>

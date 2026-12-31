@@ -67,8 +67,18 @@ export async function adminFetch(input: RequestInfo | URL, init: RequestInit = {
   });
 }
 
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 6000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await adminFetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function fetchAdminStatus(): Promise<AdminStatusResponse> {
-  const res = await adminFetch('/api/admin/status');
+  const res = await fetchWithTimeout('/api/admin/status', {}, 6000);
   if (!res.ok) {
     throw new Error('Failed to check admin security status');
   }
@@ -77,7 +87,7 @@ export async function fetchAdminStatus(): Promise<AdminStatusResponse> {
 
 export async function verifyAdminSession(): Promise<AdminVerifyResponse> {
   try {
-    const res = await adminFetch('/api/admin/verify');
+    const res = await fetchWithTimeout('/api/admin/verify', {}, 6000);
     if (!res.ok) {
       if (res.status === 401) {
         clearInMemoryAdminTokens();

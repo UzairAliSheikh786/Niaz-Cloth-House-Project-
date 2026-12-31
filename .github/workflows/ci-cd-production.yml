@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       rollback_revision:
@@ -22,47 +25,54 @@ permissions:
 jobs:
   # 1. Pre-Deploy Validation Gate: Abort immediately if any check fails
   validate:
-    name: Validate Build, Tests & Security Rules
+    name: Validate Build, Tests, Audit & Security Rules
     runs-on: ubuntu-latest
     if: ${{ !inputs.rollback_revision }}
     outputs:
       rules_changed: ${{ steps.changes.outputs.rules }}
     steps:
       - name: Checkout authoritative repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 2
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-          cache: 'npm'
 
-      - name: Install dependencies cleanly
-        run: npm ci
+      - name: Setup Bun 1.4
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Install dependencies cleanly from bun.lock
+        run: bun install --frozen-lockfile
+
+      - name: Dependency security audit gate (high/critical)
+        run: bun audit --audit-level=high
 
       - name: TypeScript type check
-        run: npm run lint
+        run: bun run lint
 
       - name: Security, Concurrency & Domain Tests
-        run: npm test
+        run: bun run test
 
       - name: Validate Firestore Security Rules
-        run: npm run test:rules
+        run: bun run test:rules
 
       - name: Build production frontend & PWA Service Worker
         env:
           VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
-        run: npm run build
+        run: bun run build
 
       - name: Verify production bundle, PWA headers & Express server
-        run: npm run verify:release
+        run: bun run verify:release
 
       - name: Check whether Firestore rules changed
         id: changes
         run: |
-          if git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qE '^(firestore\.rules|firestore\.indexes\.json)$'; then
+          if git rev-parse --verify HEAD~1 >/dev/null 2>&1 && git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qE '^(firestore\.rules|firestore\.indexes\.json)$'; then
             echo "rules=true" >> "$GITHUB_OUTPUT"
           else
             echo "rules=false" >> "$GITHUB_OUTPUT"
@@ -73,19 +83,19 @@ jobs:
     name: Deploy to Cloud Run (with Auto-Rollback)
     needs: validate
     runs-on: ubuntu-latest
-    if: ${{ !inputs.rollback_revision && vars.GCP_PROJECT_ID != '' && vars.CLOUD_RUN_SERVICE != '' }}
+    if: ${{ github.event_name != 'pull_request' && !inputs.rollback_revision && vars.GCP_PROJECT_ID != '' && vars.CLOUD_RUN_SERVICE != '' }}
     steps:
       - name: Checkout authoritative repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
 
       - name: Configure Google Cloud SDK
-        uses: google-github-actions/setup-gcloud@v2
+        uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
         with:
           project_id: ${{ vars.GCP_PROJECT_ID }}
 
@@ -107,7 +117,7 @@ jobs:
 
       - name: Deploy new Cloud Run revision
         id: deploy
-        uses: google-github-actions/deploy-cloud-run@v2
+        uses: google-github-actions/deploy-cloudrun@251330ba9a8a34bfbc1622895f42e1d53fd14522 # v2
         with:
           service: ${{ vars.CLOUD_RUN_SERVICE }}
           region: ${{ vars.GCP_REGION || 'asia-southeast1' }}
@@ -115,24 +125,34 @@ jobs:
           env_vars: |
             NODE_ENV=production
             APP_URL=${{ vars.APP_URL }}
+            TRUST_PROXY=1
+          # All sensitive credentials must be provisioned in Google Secret Manager.
+          # Do not enable live Easypaisa/JazzCash/SMS secrets until production readiness is approved.
           secrets: |
             ADMIN_SESSION_SECRET=ADMIN_SESSION_SECRET:latest
+            ADMIN_MFA_ENCRYPTION_KEY=ADMIN_MFA_ENCRYPTION_KEY:latest
+            ADMIN_USERNAME=ADMIN_USERNAME:latest
+            ADMIN_PASSWORD=ADMIN_PASSWORD:latest
             GEMINI_API_KEY=GEMINI_API_KEY:latest
 
       - name: Setup Node.js for Live Verification
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-          cache: 'npm'
+
+      - name: Setup Bun 1.4 for Live Verification
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.5'
 
       - name: Install dependencies for post-deploy verifier
-        run: npm ci --ignore-scripts
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Verify live production domain & PWA update headers (auto-rollback on failure)
         id: live_verify
         run: |
           TARGET="${{ vars.APP_URL || steps.deploy.outputs.url }}"
-          if ! npx tsx scripts/verify-deployment.ts --url="$TARGET"; then
+          if ! ./node_modules/.bin/tsx scripts/verify-deployment.ts --url="$TARGET"; then
             echo "Live verification failed! Initiating automatic rollback..."
             REGION="${{ vars.GCP_REGION || 'asia-southeast1' }}"
             SERVICE="${{ vars.CLOUD_RUN_SERVICE }}"
@@ -149,14 +169,14 @@ jobs:
     name: Sync Firestore Rules & Indexes
     needs: validate
     runs-on: ubuntu-latest
-    if: ${{ !inputs.rollback_revision && needs.validate.outputs.rules_changed == 'true' && secrets.FIREBASE_TOKEN != '' }}
+    if: ${{ github.event_name != 'pull_request' && !inputs.rollback_revision && needs.validate.outputs.rules_changed == 'true' && secrets.FIREBASE_TOKEN != '' && (vars.FIREBASE_PROJECT_ID != '' || vars.GCP_PROJECT_ID != '') }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Deploy Firestore Rules & Indexes
-        uses: w9jds/firebase-action@master
+        uses: w9jds/firebase-action@1e119a521bc08f3473e7c7b882df84924449f283 # pinned master commit
         with:
-          args: deploy --only firestore --project master-starlight-tv4kj
+          args: deploy --only firestore --project ${{ vars.FIREBASE_PROJECT_ID || vars.GCP_PROJECT_ID }}
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
 
@@ -167,7 +187,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.rollback_revision != '' }}
     steps:
       - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
@@ -177,3 +197,4 @@ jobs:
           gcloud run services update-traffic "${{ vars.CLOUD_RUN_SERVICE }}" \
             --region="$REGION" \
             --to-revisions="${{ inputs.rollback_revision }}=100"
+

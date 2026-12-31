@@ -54,7 +54,7 @@ export interface PushCampaignRecord {
   targetUrl: string;
   matchedRecipientsCount: number;
   fcmTokensTargetedCount: number;
-  status: 'scheduled' | 'dispatched' | 'archived';
+  status: 'scheduled' | 'queued_in_app' | 'dispatched' | 'archived';
   createdByUid: string;
   createdAt?: unknown;
   updatedAt?: unknown;

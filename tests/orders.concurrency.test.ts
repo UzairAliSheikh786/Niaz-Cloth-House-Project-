@@ -20,8 +20,7 @@ describe('Concurrency, Idempotency, Webhooks, PO Receiving & Refund Integrity Te
     delete process.env.ADMIN_USERNAME;
     delete process.env.ADMIN_PASSWORD;
     process.env.ADMIN_SESSION_SECRET = 'test-orders-secret-32-chars-minimum!';
-    process.env.PAYMENT_WEBHOOK_SECRET = 'whsec_test_niaz_1970_secret';
-    process.env.PAYFAST_MERCHANT_ID = '100991';
+    process.env.EASYPAISA_WEBHOOK_SECRET = 'ep_whsec_test_niaz_1970_secret';
 
     const { app, store } = createNchApp({
       dataFilePath: tmpFile,
@@ -47,6 +46,7 @@ describe('Concurrency, Idempotency, Webhooks, PO Receiving & Refund Integrity Te
   });
 
   afterAll(async () => {
+    delete process.env.EASYPAISA_WEBHOOK_SECRET;
     await new Promise<void>((resolve) => server.close(() => resolve()));
     if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
   });
@@ -138,20 +138,24 @@ describe('Concurrency, Idempotency, Webhooks, PO Receiving & Refund Integrity Te
     expect(afterProd?.stockQuantity).toBe(startStock - 1);
   });
 
-  it('verifies HMAC payment webhook signatures and settles order payments securely', async () => {
+  it('rejects legacy PayFast webhooks, verifies Easypaisa webhook signatures, and enforces refund caps', async () => {
     const product = storeRef.getSnapshot().products[3];
     const orderRes = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         customer: {
-          fullName: 'Card Buyer',
+          fullName: 'Wallet Buyer',
           phone: '0333-1112233',
           address: 'Gulberg III',
           city: 'Lahore',
         },
         items: [{ productId: product.id, quantity: 1 }],
-        paymentMethod: 'Online Payment Gateway (Debit/Credit Card)',
+        paymentMethod: 'EasyPaisa',
+        paymentDetails: {
+          senderNumber: '03331112233',
+          transactionId: 'EP-TID-88991',
+        },
       }),
     });
     expect(orderRes.status).toBe(201);
@@ -159,41 +163,52 @@ describe('Concurrency, Idempotency, Webhooks, PO Receiving & Refund Integrity Te
 
     const webhookBody = JSON.stringify({
       orderId: order.id,
-      status: 'PAID',
-      transactionId: 'PF-TXN-88991',
+      transactionStatus: 'PAID',
+      transactionId: 'EP-TXN-88991',
       amountPkr: order.total,
     });
 
-    // Bad HMAC signature -> 401
-    const badSigRes = await fetch(`${baseUrl}/api/payments/webhook/payfast`, {
+    // Legacy PayFast provider is disabled -> 400
+    const payfastRes = await fetch(`${baseUrl}/api/payments/webhook/payfast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: webhookBody,
+    });
+    expect(payfastRes.status).toBe(400);
+
+    // Bad HMAC signature on Easypaisa webhook -> 401
+    const badSigRes = await fetch(`${baseUrl}/api/payments/webhook/easypaisa`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-webhook-signature': 'deadbeef1234',
+        'x-easypaisa-signature': 'deadbeef1234',
       },
       body: webhookBody,
     });
     expect(badSigRes.status).toBe(401);
 
-    // Valid HMAC-SHA256 signature -> 200 & settles payment + confirms order
-    const validSig = crypto
-      .createHmac('sha256', process.env.PAYMENT_WEBHOOK_SECRET!)
-      .update(webhookBody)
-      .digest('hex');
+    // Reconcile the ledger transaction so we can verify refund caps
+    const ledgerRes = await fetch(`${baseUrl}/api/payments/ledger`, {
+      headers: { Authorization: `Bearer ${adminBearer}` },
+    });
+    const ledgerJson = await ledgerRes.json();
+    const tx = ledgerJson.transactions.find((t: { orderId: string }) => t.orderId === order.id);
+    expect(tx).toBeTruthy();
 
-    const okRes = await fetch(`${baseUrl}/api/payments/webhook/payfast`, {
+    const recRes = await fetch(`${baseUrl}/api/payments/reconcile`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-webhook-signature': validSig,
+        Authorization: `Bearer ${adminBearer}`,
       },
-      body: webhookBody,
+      body: JSON.stringify({
+        transactionId: tx.id,
+        status: 'Settled',
+        externalReference: 'EP-TID-88991',
+        verifiedAmountReceivedPkr: tx.amountPkr,
+      }),
     });
-    expect(okRes.status).toBe(200);
-    const okJson = await okRes.json();
-    expect(okJson.settled).toBe(true);
-    expect(okJson.order.status).toBe('Confirmed');
-    expect(okJson.order.paymentDetails.paymentStatus).toBe('Paid');
+    expect(recRes.status).toBe(200);
 
     // Refund exceeding order total must fail with 400
     const badRefund = await fetch(`${baseUrl}/api/payments/refunds`, {

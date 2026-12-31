@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, X, ArrowRight, Sparkles } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { useNavigation } from '../context/NavigationContext';
 import { OptimizedImage } from './OptimizedImage';
@@ -10,7 +10,6 @@ export const SearchModal: React.FC = () => {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Keyboard shortcut '/' or 'Escape'
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === '/' && !isSearchOpen) {
@@ -62,13 +61,14 @@ export const SearchModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-start justify-center pt-16 sm:pt-24 px-4 select-none"
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/80 flex items-start justify-center pt-16 sm:pt-24 px-4 select-none"
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-[#0B0B0F] text-[#F7F4EE] max-w-2xl w-full border border-[#D4AF37]/30 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="fixed inset-0" onClick={() => setIsSearchOpen(false)} />
+      <div className="relative z-10 bg-[#0E0E13] text-[#F7F4EE] max-w-2xl w-full border border-[#D4AF37]/40 shadow-2xl overflow-hidden">
         {/* Search Input Bar */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center gap-3 bg-[#0E0E13]">
+        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center gap-3 bg-[#0B0B0F]">
           <Search className="w-5 h-5 text-[#D4AF37] shrink-0" />
           <input
             ref={inputRef}
@@ -91,7 +91,7 @@ export const SearchModal: React.FC = () => {
           <button
             onClick={() => setIsSearchOpen(false)}
             aria-label="Close search"
-            className="text-[11px] px-2.5 py-1 bg-[#14141A] border border-white/15 text-[#B8B0A2] hover:text-[#F7F4EE] hover:border-[#D4AF37] transition-colors font-bold uppercase tracking-wider"
+            className="text-[11px] px-2.5 py-1 bg-[#121216] border border-white/15 text-[#B8B0A2] hover:text-[#060608] hover:bg-[#D4AF37] hover:border-[#D4AF37] transition-colors font-semibold uppercase tracking-[0.12em]"
           >
             ESC
           </button>
@@ -101,7 +101,7 @@ export const SearchModal: React.FC = () => {
         <div className="max-h-96 overflow-y-auto p-4 sm:p-5">
           {query.trim() === '' ? (
             <div className="space-y-4">
-              <div className="text-[11px] font-bold uppercase tracking-widest text-[#D4AF37]">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
                 Popular Searches
               </div>
               <div className="flex flex-wrap gap-2">
@@ -118,7 +118,7 @@ export const SearchModal: React.FC = () => {
                   <button
                     key={item}
                     onClick={() => setQuery(item)}
-                    className="text-xs px-3 py-1.5 bg-[#121216] border border-white/15 hover:bg-[#D4AF37] hover:text-[#060608] hover:border-[#D4AF37] text-[#F7F4EE] transition-all font-medium"
+                    className="text-xs px-3 py-1.5 bg-[#121216] border border-white/15 hover:bg-[#D4AF37] hover:text-[#060608] hover:border-[#D4AF37] text-[#F7F4EE] transition-colors font-medium"
                   >
                     {item}
                   </button>
@@ -131,7 +131,7 @@ export const SearchModal: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] pb-1">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D4AF37] pb-1">
                 Found {filtered.length} Suit{filtered.length > 1 ? 's' : ''}:
               </div>
               {filtered.map((item) => {
@@ -140,7 +140,7 @@ export const SearchModal: React.FC = () => {
                   <div
                     key={item.id}
                     onClick={() => handleSelectProduct(item.id, item.slug)}
-                    className="flex items-center gap-3 p-2.5 bg-[#0E0E13] hover:border-[#D4AF37] border border-white/10 cursor-pointer transition-colors group"
+                    className="flex items-center gap-3 p-2.5 bg-[#121216] hover:border-[#D4AF37] border border-white/10 cursor-pointer transition-colors group"
                   >
                     <OptimizedImage
                       src={item.primaryImage}
@@ -154,10 +154,10 @@ export const SearchModal: React.FC = () => {
                       className="w-full h-full object-cover"
                     />
                     <div className="flex-1 min-w-0">
-                      <span className="text-[10px] font-bold tracking-wider uppercase text-[#D4AF37] block truncate">
+                      <span className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#D4AF37] block truncate">
                         {item.brand || item.gender}
                       </span>
-                      <h4 className="font-semibold text-xs text-[#F7F4EE] group-hover:underline line-clamp-2 leading-snug">
+                      <h4 className="font-semibold text-xs text-[#F7F4EE] group-hover:text-[#D4AF37] line-clamp-2 leading-snug">
                         {item.title}
                       </h4>
                       <p className="text-[11px] text-[#B8B0A2] leading-snug">
@@ -165,12 +165,12 @@ export const SearchModal: React.FC = () => {
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-xs font-bold text-[#F7F4EE] tabular-nums">
+                      <div className="text-xs font-semibold text-[#D4AF37] tabular-nums">
                         {formatPrice(item.price)}
                       </div>
                       <span
                         className={`text-[10px] font-semibold uppercase ${
-                          stocked ? 'text-emerald-400' : 'text-red-400'
+                          stocked ? 'text-emerald-300' : 'text-red-300'
                         }`}
                       >
                         {stocked ? 'In Stock' : 'Out of Stock'}

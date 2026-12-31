@@ -27,26 +27,28 @@
 
 ## Quick Start
 
-1. **Install dependencies**:
+1. **Install dependencies** (from authoritative `bun.lock`):
    ```bash
-   npm install
+   bun install --frozen-lockfile
    ```
 2. **Configure environment variables**:
-   Copy `.env.example` to `.env` and populate secrets (`ADMIN_SESSION_SECRET`, `GEMINI_API_KEY`, optional `APP_URL`, `PAYFAST_MERCHANT_ID`, `PAYMENT_WEBHOOK_SECRET`, `VITE_FIREBASE_VAPID_KEY`).
+   Copy `.env.example` to `.env` and populate required secrets (`ADMIN_SESSION_SECRET`, `ADMIN_MFA_ENCRYPTION_KEY`, `GEMINI_API_KEY`, optional `APP_URL`, `VITE_FIREBASE_VAPID_KEY`, and sandbox-only `EASYPAISA_*` / `JAZZCASH_*` / `SMS_*` settings). Automated wallet payments stay disabled until live merchant credentials and official gateway specs are confirmed.
 3. **Run development server** (port `3000`):
    ```bash
-   npm run dev
+   bun run dev
    ```
-4. **Verify tests, rules, types, and production build**:
+4. **Verify tests, rules, dependency audit, types, production build, and release smoke checks**:
    ```bash
-   npm test
-   npm run test:rules
-   npm run lint
-   npm run build
+   bun run test
+   bun run test:rules
+   bun run audit:deps
+   bun run lint
+   bun run build
+   bun run verify:release
    ```
 5. **Run production server**:
    ```bash
-   NODE_ENV=production PORT=8080 npm start
+   NODE_ENV=production PORT=8080 bun run start
    ```
 
 ---

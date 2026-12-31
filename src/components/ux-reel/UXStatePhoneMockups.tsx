@@ -166,8 +166,8 @@ export const UXStatePhoneMockups: React.FC<UXStatePhoneMockupsProps> = ({
             </div>
 
             <div className="flex-1 flex flex-col justify-center items-center text-center bg-[#121216] border border-white/10 p-3.5 shadow-xs">
-              <div className="w-11 h-11 rounded-full bg-red-50 border border-red-200 flex items-center justify-center mb-2.5">
-                <AlertCircle className="w-5 h-5 text-red-700" />
+              <div className="w-11 h-11 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center mb-2.5">
+                <AlertCircle className="w-5 h-5 text-red-300" />
               </div>
 
               <h4
@@ -232,7 +232,7 @@ export const UXStatePhoneMockups: React.FC<UXStatePhoneMockupsProps> = ({
 
             <div className="px-3 pt-2 pb-1 flex items-center justify-between text-[9px] text-[#B8B0A2] border-b border-white/10">
               <span className="uppercase tracking-[0.14em] font-semibold">Saved Catalog</span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#1F1F1F] text-[#D4AF37] font-semibold rounded-xs">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#121216] border border-[#D4AF37]/30 text-[#D4AF37] font-semibold rounded-xs">
                 <RefreshCw className="w-2.5 h-2.5 animate-spin" />
                 <span>Reconnecting...</span>
               </span>
@@ -397,7 +397,7 @@ export const UXStatePhoneMockups: React.FC<UXStatePhoneMockupsProps> = ({
               onClick={() => setLiteMode((prev) => !prev)}
               className="mt-2.5 w-full py-2 px-3 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-[9.5px] font-semibold tracking-wider uppercase flex items-center justify-center gap-1.5 transition-colors"
             >
-              <Zap className="w-3 h-3 text-[#D4AF37]" />
+              <Zap className="w-3 h-3 text-[#060608]" />
               <span>{liteMode ? 'Restore Full Images' : 'Switch to Lite Mode'}</span>
             </button>
           </div>
@@ -580,7 +580,7 @@ export const UXStatePhoneMockups: React.FC<UXStatePhoneMockupsProps> = ({
             </div>
 
             {/* Frosted Scrim + Centered Premium Session Popup */}
-            <div className="absolute inset-0 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-3.5">
+            <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-3.5">
               <div className="w-full bg-[#121216] border border-[#D4AF37] p-4 text-center shadow-2xl">
                 <div className="w-10 h-10 rounded-full bg-[#0B0B0F] border border-[#D4AF37]/50 flex items-center justify-center mx-auto mb-2.5">
                   <Lock className="w-4 h-4 text-[#D4AF37]" />
@@ -785,7 +785,7 @@ export const UXStatePhoneMockups: React.FC<UXStatePhoneMockupsProps> = ({
       {/* Inner Smartphone Screen */}
       <div className="bg-[#0B0B0F] rounded-[25px] overflow-hidden flex flex-col h-[438px] sm:h-[456px] border border-black/40">
         {/* Top Phone Speaker Notch + Brand Top Bar */}
-        <div className="bg-[#1F1F1F] text-[#F7F4EE] px-3.5 pt-2 pb-2.5 shrink-0">
+        <div className="bg-[#0B0B0F] text-[#F7F4EE] px-3.5 pt-2 pb-2.5 shrink-0 border-b border-white/10">
           <div className="w-16 h-1.5 bg-black/70 rounded-full mx-auto mb-2" />
           <div className="flex items-center justify-between gap-2">
             <Menu className="w-3.5 h-3.5 text-[#D4AF37]" />
@@ -808,7 +808,7 @@ export const UXStatePhoneMockups: React.FC<UXStatePhoneMockupsProps> = ({
         {renderScreenContent()}
 
         {/* Subtle Mobile Storefront Footer Bar */}
-        <div className="bg-[#1F1F1F] text-[#E8D5A7]/75 px-3 py-1.5 flex items-center justify-between text-[8px] uppercase tracking-[0.14em] shrink-0">
+        <div className="bg-[#0B0B0F] text-[#E8D5A7]/75 px-3 py-1.5 flex items-center justify-between text-[8px] uppercase tracking-[0.14em] shrink-0 border-t border-white/10">
           <span className="flex items-center gap-1">
             <Sparkles className="w-2.5 h-2.5 text-[#D4AF37]" />
             <span>Dress To Impress</span>

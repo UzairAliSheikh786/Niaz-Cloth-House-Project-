@@ -70,6 +70,7 @@ export const AdminPage: React.FC = () => {
     storeSettings,
     addProduct,
     updateProduct,
+    archiveProduct,
     deleteProduct,
     updateOrderStatus,
     createManualOrder,
@@ -99,6 +100,7 @@ export const AdminPage: React.FC = () => {
   const [stockMovements, setStockMovements] = useState<StockMovementRecord[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrderRecord[]>([]);
+  const [adminProducts, setAdminProducts] = useState<Product[]>([]);
   const [registeredUsers, setRegisteredUsers] = useState<PatronProfile[]>([]);
 
   // Password Change Modal
@@ -129,13 +131,37 @@ export const AdminPage: React.FC = () => {
     }
   }, []);
 
+  const loadAdminInventoryProducts = useCallback(async () => {
+    try {
+      const res = await adminFetch('/api/inventory/products?includeArchived=true');
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = Array.isArray(data?.items)
+        ? data.items
+        : Array.isArray(data?.products)
+        ? data.products
+        : null;
+      if (list) {
+        setAdminProducts(list as Product[]);
+      }
+    } catch {
+      // ignore offline
+    }
+  }, []);
+
   const refreshAdminWorkspace = useCallback(async () => {
     await Promise.all([
       refreshCatalogFromServer(),
       refreshAdminOrdersFromServer(),
       loadInventoryOverview(),
+      loadAdminInventoryProducts(),
     ]);
-  }, [refreshCatalogFromServer, refreshAdminOrdersFromServer, loadInventoryOverview]);
+  }, [
+    refreshCatalogFromServer,
+    refreshAdminOrdersFromServer,
+    loadInventoryOverview,
+    loadAdminInventoryProducts,
+  ]);
 
   // Verify HttpOnly cookie session cleanly on mount (zero localStorage/sessionStorage tokens)
   useEffect(() => {
@@ -375,10 +401,23 @@ export const AdminPage: React.FC = () => {
 
         {activeTab === 'inventory' && (
           <AdminInventoryTab
-            products={products}
-            onAddProduct={addProduct}
-            onUpdateProduct={updateProduct}
-            onDeleteProduct={deleteProduct}
+            products={adminProducts.length > 0 ? adminProducts : products}
+            onAddProduct={async (prod) => {
+              await addProduct(prod);
+              await loadAdminInventoryProducts();
+            }}
+            onUpdateProduct={async (prod) => {
+              await updateProduct(prod);
+              await loadAdminInventoryProducts();
+            }}
+            onDeleteProduct={async (id) => {
+              await deleteProduct(id);
+              await loadAdminInventoryProducts();
+            }}
+            onArchiveProduct={async (id, archived) => {
+              await archiveProduct(id, archived);
+              await loadAdminInventoryProducts();
+            }}
             onOpenWhatsAppSyncForProduct={(id) => {
               setSelectedSyncProductId(id);
               setIsWhatsAppSyncOpen(true);
@@ -418,7 +457,9 @@ export const AdminPage: React.FC = () => {
             onTransitionStatus={async (orderId, newStatus, note) => {
               await updateOrderStatus(orderId, newStatus, note);
             }}
-            onCreateManualOrder={createManualOrder}
+            onCreateManualOrder={async (order) => {
+              await createManualOrder(order);
+            }}
             showToast={showToast}
           />
         )}
@@ -446,6 +487,31 @@ export const AdminPage: React.FC = () => {
             registeredUsers={registeredUsers}
             reviews={allReviews}
             subscribers={newsletterSubscribers}
+            onToggleVerifyReview={async (reviewId, verified) => {
+              try {
+                const res = await adminFetch(`/api/reviews/${encodeURIComponent(reviewId)}`, {
+                  method: 'PATCH',
+                  body: JSON.stringify({ verified }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data?.error || 'Failed to update review.');
+                showToast(verified ? 'Review marked verified.' : 'Review unverified.');
+              } catch (err: unknown) {
+                showToast(err instanceof Error ? err.message : 'Review update failed.');
+              }
+            }}
+            onDeleteReview={async (reviewId) => {
+              try {
+                const res = await adminFetch(`/api/reviews/${encodeURIComponent(reviewId)}`, {
+                  method: 'DELETE',
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data?.error || 'Failed to delete review.');
+                showToast('Review removed from catalog.');
+              } catch (err: unknown) {
+                showToast(err instanceof Error ? err.message : 'Review deletion failed.');
+              }
+            }}
           />
         )}
 

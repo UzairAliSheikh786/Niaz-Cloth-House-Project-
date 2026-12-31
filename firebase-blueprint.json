@@ -196,7 +196,7 @@
         "targetUrl": { "type": "string", "description": "Deep-link path on storefront", "maxLength": 256 },
         "matchedRecipientsCount": { "type": "number", "description": "Matched opted-in patrons count" },
         "fcmTokensTargetedCount": { "type": "number", "description": "Active FCM device tokens targeted" },
-        "status": { "type": "string", "enum": ["scheduled", "dispatched", "archived"], "description": "Lifecycle status" },
+        "status": { "type": "string", "enum": ["scheduled", "queued_in_app", "dispatched", "archived"], "description": "Lifecycle status" },
         "createdByUid": { "type": "string", "description": "Admin UID who created campaign", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }

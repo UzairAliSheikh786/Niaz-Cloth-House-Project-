@@ -1,27 +1,37 @@
 import compression from 'compression';
-import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import {
+  ALLOWED_PUBLIC_HOSTS,
   getEnvConfig,
+  isAllowedAppHost,
   maskSecret,
   ROOT_DIR,
   runEnvironmentValidation,
   STORE_CANONICAL_METADATA,
+  timingSafeCompare,
 } from './config/env.ts';
 import { createAdminAuthManager, type AuthenticatedAdminRequest } from './middleware/adminAuth.ts';
 import {
   adminAuthLimiter,
   aiEndpointLimiter,
+  easypaisaCallbackLimiter,
   generalApiLimiter,
+  jazzCashCallbackLimiter,
+  mfaVerifyLimiter,
   orderPlacementLimiter,
   orderTrackingLimiter,
+  passwordChangeLimiter,
+  paymentWebhookLimiter,
   reviewLimiter,
 } from './middleware/rateLimit.ts';
 import {
   apiErrorHandler,
   escapeHtml,
+  getRequestCorrelationId,
   privateNoStoreMiddleware,
+  requestCorrelationMiddleware,
   sanitizeString,
   securityHeadersMiddleware,
 } from './middleware/security.ts';
@@ -68,20 +78,42 @@ function detectSafeImageFormat(buf: Buffer): 'png' | 'jpg' | 'webp' | null {
   return null;
 }
 
+export function asyncHandler(
+  fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown> | unknown
+): RequestHandler {
+  return (req: Request, res: Response, next: NextFunction) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+}
+
+function extractCleanHostname(rawHostHeader: string | undefined): string {
+  const first = String(rawHostHeader || '').split(',')[0].trim().toLowerCase();
+  if (!first) return '';
+  try {
+    return new URL(`http://${first}`).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
 function resolveBaseUrl(req: Request): string {
   const cfg = getEnvConfig();
   if (cfg.appUrl) return cfg.appUrl;
-  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
-    .split(',')[0]
-    .trim();
-  const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000')
-    .split(',')[0]
-    .trim();
-  return `${proto}://${host}`;
+  // Never trust client-supplied X-Forwarded-Host / X-Forwarded-Proto headers
+  const cleanHost = extractCleanHostname(req.get('host'));
+  if (cleanHost && isAllowedAppHost(cleanHost)) {
+    return `https://${cleanHost}`;
+  }
+  return cfg.isProduction ? 'https://niazcloth.ai.studio' : `http://localhost:${cfg.port}`;
 }
 
-export function createNchApp(options: CreateNchAppOptions = {}): { app: Express; store: PersistentStore } {
+export function createNchApp(options: CreateNchAppOptions = {}): {
+  app: Express;
+  store: PersistentStore;
+  orderService: ReturnType<typeof createOrderService>;
+} {
   const app = express();
+  const cfg = getEnvConfig();
   const store = new PersistentStore(options.dataFilePath);
   const auth = createAdminAuthManager(store);
   const orderService = createOrderService(store);
@@ -89,15 +121,73 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
   const inventoryService = createInventoryService(store);
   const geminiService = createGeminiService(store, options.geminiClient);
 
+  // Cloud Run sits behind a single trusted Google Front End proxy hop.
+  // In local dev/test, disable proxy header trust so req.ip reflects the socket peer address.
+  const trustProxyEnv = (process.env.TRUST_PROXY || '').trim().toLowerCase();
+  if (trustProxyEnv === 'false' || trustProxyEnv === '0') {
+    app.set('trust proxy', false);
+  } else if (/^\d+$/.test(trustProxyEnv)) {
+    app.set('trust proxy', Number(trustProxyEnv));
+  } else {
+    app.set('trust proxy', cfg.isProduction ? 1 : false);
+  }
+
   app.disable('x-powered-by');
+  app.use(requestCorrelationMiddleware);
   app.use(compression({ threshold: 1024 }));
   app.use(securityHeadersMiddleware);
+
+  // Route-scoped rate limiters for callback/webhook endpoints mounted before global JSON parser
+  const epCallbackRateMiddleware = options.disableRateLimits
+    ? (_r: Request, _s: Response, n: NextFunction) => n()
+    : easypaisaCallbackLimiter;
+  const webhookRateMiddleware = options.disableRateLimits
+    ? (_r: Request, _s: Response, n: NextFunction) => n()
+    : paymentWebhookLimiter;
+
+  // Easypaisa callback/IPN route parses raw body for HMAC verification BEFORE global JSON parser
+  app.post(
+    '/api/payments/easypaisa/callback',
+    privateNoStoreMiddleware,
+    epCallbackRateMiddleware,
+    express.raw({ type: 'application/json', limit: '256kb' }),
+    asyncHandler(async (req: Request, res: Response) => {
+      try {
+        const rawPayload = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(req.body || {});
+        let parsedBody: Record<string, unknown> = {};
+        try {
+          parsedBody = Buffer.isBuffer(req.body) ? JSON.parse(rawPayload) : (req.body || {});
+        } catch {
+          return res.status(400).json({ error: 'Invalid Easypaisa callback JSON payload.' });
+        }
+        const signatureHeader = String(
+          req.headers['x-easypaisa-signature'] ||
+            req.headers['x-webhook-signature'] ||
+            ''
+        );
+        const result = await paymentService.processEasypaisaCallback({
+          rawPayload,
+          signatureHeader,
+          body: parsedBody,
+          correlationId: getRequestCorrelationId(req),
+        });
+        return res.json({ success: true, ...result });
+      } catch (err) {
+        if (err instanceof PaymentServiceError) {
+          return res.status(err.statusCode).json({ error: err.code, message: err.message });
+        }
+        return res.status(500).json({ error: 'Easypaisa callback processing failed.' });
+      }
+    })
+  );
 
   // Payment webhook route parses raw buffer for HMAC verification BEFORE global JSON parser
   app.post(
     '/api/payments/webhook/:provider',
+    privateNoStoreMiddleware,
+    webhookRateMiddleware,
     express.raw({ type: 'application/json', limit: '256kb' }),
-    async (req: Request, res: Response) => {
+    asyncHandler(async (req: Request, res: Response) => {
       try {
         const rawPayload = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(req.body || {});
         let parsedBody: any = {};
@@ -107,7 +197,9 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
           return res.status(400).json({ error: 'Invalid webhook JSON payload.' });
         }
         const signatureHeader = String(
-          req.headers['x-webhook-signature'] || req.headers['x-payfast-signature'] || ''
+          req.headers['x-webhook-signature'] ||
+            req.headers['x-easypaisa-signature'] ||
+            ''
         );
         const result = await paymentService.processSignedWebhook({
           provider: sanitizeString(req.params.provider, 40),
@@ -122,7 +214,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
         }
         return res.status(500).json({ error: 'Webhook processing failed.' });
       }
-    }
+    })
   );
 
   // Route-scoped larger JSON limit strictly for image uploads
@@ -204,8 +296,19 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
   // Environment-aware robots.txt
   app.get('/robots.txt', (req: Request, res: Response) => {
     const baseUrl = resolveBaseUrl(req);
-    const cfg = getEnvConfig();
-    if (!cfg.isProduction && !baseUrl.includes('niazclothhouse.com')) {
+    const reqHost = extractCleanHostname(req.get('host'));
+    let baseHost = '';
+    try {
+      baseHost = new URL(baseUrl).hostname.toLowerCase();
+    } catch {
+      baseHost = '';
+    }
+    const currentCfg = getEnvConfig();
+    const isLivePublicHost =
+      currentCfg.isProduction ||
+      ALLOWED_PUBLIC_HOSTS.has(baseHost) ||
+      ALLOWED_PUBLIC_HOSTS.has(reqHost);
+    if (!isLivePublicHost) {
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
       return res.send(`# Staging / Preview Environment\nUser-agent: *\nDisallow: /\n`);
@@ -213,7 +316,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     return res.send(
-      `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${baseUrl}/sitemap.xml\n`
+      `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\nDisallow: /track-order\nDisallow: /api/\n\nSitemap: ${baseUrl}/sitemap.xml\n`
     );
   });
 
@@ -314,17 +417,36 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
     });
   });
 
-  app.get('/api/exchange-rate', async (req: Request, res: Response) => {
+  app.get('/api/exchange-rate', asyncHandler(async (req: Request, res: Response) => {
     const force = req.query.refresh === 'true';
     const { payload, cacheStatus } = await getDailyExchangeRate(force);
     res.setHeader('X-Cache-Status', cacheStatus);
     res.setHeader('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400');
     res.json(payload);
-  });
+  }));
 
   app.get('/api/payments/gateways', (_req: Request, res: Response) => {
     res.json(paymentService.getGatewayCapabilities());
   });
+
+  // JazzCash IPN / return callback (rate-limited; accepts JSON or application/x-www-form-urlencoded)
+  const jcCallbackRateMiddleware = options.disableRateLimits
+    ? (_r: Request, _s: Response, n: NextFunction) => n()
+    : jazzCashCallbackLimiter;
+  app.post('/api/payments/jazzcash/callback', jcCallbackRateMiddleware, asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const result = await paymentService.processJazzCashCallback(
+        (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>,
+        getRequestCorrelationId(req)
+      );
+      return res.json({ success: true, ...result });
+    } catch (err) {
+      if (err instanceof PaymentServiceError) {
+        return res.status(err.statusCode).json({ error: err.code, message: err.message });
+      }
+      return res.status(500).json({ error: 'JazzCash callback processing failed.' });
+    }
+  }));
 
   // ===================================== //
   // PUBLIC CATALOG & WHATSAPP FEED         //
@@ -337,6 +459,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       fabric: typeof req.query.fabric === 'string' ? req.query.fabric : undefined,
       season: typeof req.query.season === 'string' ? req.query.season : undefined,
       search: typeof req.query.search === 'string' ? req.query.search : undefined,
+      sortBy: typeof req.query.sortBy === 'string' ? req.query.sortBy : undefined,
       inStockOnly: req.query.inStockOnly === 'true',
       includeArchived: false,
     });
@@ -377,7 +500,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
     res.json(list);
   });
 
-  app.post('/api/reviews', reviewLimiter, async (req: Request, res: Response) => {
+  app.post('/api/reviews', reviewLimiter, asyncHandler(async (req: Request, res: Response) => {
     const authorName = sanitizeString(req.body?.authorName, 80);
     const comment = sanitizeString(req.body?.comment, 800);
     const city = sanitizeString(req.body?.city || 'Rawalpindi', 60);
@@ -390,6 +513,13 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       });
     }
 
+    if (productId) {
+      const exists = store.getSnapshot().products.some((p) => !p.archived && p.id === productId);
+      if (!exists) {
+        return res.status(404).json({ error: 'Referenced product does not exist.' });
+      }
+    }
+
     const review = {
       id: `rev-${Date.now()}`,
       productId,
@@ -399,6 +529,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       city,
       createdAt: new Date().toISOString(),
       verified: false, // Only store-verified purchases set verified: true
+      verifiedBuyer: false,
     };
 
     await store.withMutation((state) => {
@@ -406,7 +537,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       if (state.reviews.length > 500) state.reviews.pop();
     });
     return res.status(201).json(review);
-  });
+  }));
 
   // ===================================== //
   // ORDERS & IDOR-SAFE TRACKING            //
@@ -414,9 +545,9 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
   const orderRateMiddleware = options.disableRateLimits ? (_r: Request, _s: Response, n: NextFunction) => n() : orderPlacementLimiter;
   const trackRateMiddleware = options.disableRateLimits ? (_r: Request, _s: Response, n: NextFunction) => n() : orderTrackingLimiter;
 
-  app.post('/api/orders', orderRateMiddleware, async (req: Request, res: Response) => {
+  app.post('/api/orders', orderRateMiddleware, asyncHandler(async (req: Request, res: Response) => {
     try {
-      const { customer, items, paymentMethod, paymentDetails, idempotencyKey, currency, fxRate, userId } =
+      const { customer, items, paymentMethod, paymentDetails, idempotencyKey, currency, fxRate } =
         req.body || {};
       const result = await orderService.placeAuthoritativeOrder({
         customer,
@@ -426,7 +557,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
         idempotencyKey,
         currency,
         fxRate,
-        userId,
+        correlationId: getRequestCorrelationId(req),
       });
       return res.status(result.idempotentReplay ? 200 : 201).json({
         success: true,
@@ -435,6 +566,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
           ? 'Duplicate submission prevented via idempotency key; returning original order.'
           : 'Order verified and recorded authoritatively on server.',
         order: result.order,
+        trackingToken: result.trackingToken,
       });
     } catch (err) {
       if (err instanceof OrderServiceError) {
@@ -442,12 +574,20 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       }
       throw err;
     }
-  });
+  }));
 
   app.get('/api/orders/track/:id', trackRateMiddleware, (req: Request, res: Response) => {
     try {
       const phone = typeof req.query.phone === 'string' ? req.query.phone : undefined;
-      const summary = orderService.trackOrderSecure(req.params.id, phone);
+      const trackingToken =
+        typeof req.query.trackingToken === 'string'
+          ? req.query.trackingToken
+          : typeof req.query.token === 'string'
+          ? req.query.token
+          : typeof req.headers['x-tracking-token'] === 'string'
+          ? req.headers['x-tracking-token']
+          : undefined;
+      const summary = orderService.trackOrderSecure(req.params.id, phone, trackingToken);
       return res.json(summary);
     } catch (err) {
       if (err instanceof OrderServiceError) {
@@ -457,21 +597,189 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
     }
   });
 
+  // Public rate-limited Easypaisa / JazzCash initiation & retry (never trusts client totals or accepts MPIN/OTP)
+  app.post('/api/payments/initiate', orderRateMiddleware, asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const rawGateway = sanitizeString(body.gateway, 32).toLowerCase();
+      if (rawGateway !== 'easypaisa' && rawGateway !== 'jazzcash') {
+        return res.status(400).json({
+          error: 'INVALID_GATEWAY',
+          message: 'Gateway must be "easypaisa" or "jazzcash".',
+        });
+      }
+
+      // Check forbidden wallet secret fields before creating any order
+      const forbiddenFields = ['mpin', 'pin', 'walletPin', 'wallet_pin', 'otp', 'oneTimePassword', 'secretPin'];
+      const foundForbidden = forbiddenFields.find((f) => f in body);
+      if (foundForbidden) {
+        return res.status(400).json({
+          error: 'FORBIDDEN_WALLET_SECRET',
+          message: `Security error: '${foundForbidden}' must never be submitted on this website. Approve payment exclusively in your official Easypaisa or JazzCash mobile prompt.`,
+        });
+      }
+
+      const mobileNumber = sanitizeString(body.mobileNumber, 32);
+      const cnicLast6 = body.cnicLast6 ? sanitizeString(body.cnicLast6, 12) : undefined;
+      let orderId = body.orderId ? sanitizeString(body.orderId, 64) : '';
+      let phoneForCheck = body.phone ? sanitizeString(body.phone, 32) : '';
+
+      // If no orderId supplied, atomically create authoritative order first (server calculates PKR total & reserves stock once)
+      const correlationId = getRequestCorrelationId(req);
+      let trackingToken: string | undefined;
+      if (!orderId) {
+        const { customer, items, idempotencyKey, currency, fxRate } = body as any;
+        const created = await orderService.placeAuthoritativeOrder({
+          customer,
+          items,
+          paymentMethod: rawGateway === 'easypaisa' ? 'EasyPaisa' : 'JazzCash',
+          paymentDetails: { senderNumber: mobileNumber },
+          idempotencyKey,
+          currency,
+          fxRate,
+          correlationId,
+          isApiGatewayInitiation: true,
+        });
+        orderId = created.order.id;
+        phoneForCheck = created.order.customer.phone;
+        trackingToken = created.trackingToken;
+      }
+
+      const initResult = await paymentService.initiateWalletPayment({
+        orderId,
+        phone: phoneForCheck,
+        gateway: rawGateway,
+        mobileNumber,
+        cnicLast6,
+        rawBody: body,
+        correlationId,
+      });
+
+      const httpStatus = initResult.outcome === 'paid' ? 200 : initResult.outcome === 'pending' || initResult.outcome === 'timeout' ? 202 : 402;
+      return res.status(httpStatus).json({
+        success: initResult.outcome === 'paid' || initResult.outcome === 'pending' || initResult.outcome === 'timeout',
+        trackingToken,
+        ...initResult,
+      });
+    } catch (err) {
+      if (err instanceof OrderServiceError) {
+        return res.status(err.statusCode).json({ error: err.code, message: err.message });
+      }
+      if (err instanceof PaymentServiceError) {
+        return res.status(err.statusCode).json({ error: err.code, message: err.message });
+      }
+      throw err;
+    }
+  }));
+
+  // IDOR-safe phone-verified payment status polling / live provider inquiry
+  app.get('/api/payments/status/:orderId', trackRateMiddleware, asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const phone = typeof req.query.phone === 'string' ? req.query.phone : undefined;
+      const trackingToken =
+        typeof req.query.trackingToken === 'string'
+          ? req.query.trackingToken
+          : typeof req.query.token === 'string'
+          ? req.query.token
+          : typeof req.headers['x-tracking-token'] === 'string'
+          ? req.headers['x-tracking-token']
+          : undefined;
+      const shouldVerify = req.query.verify === 'true';
+      const orderIdParam = sanitizeString(req.params.orderId, 64);
+      const tokenMatches = trackingToken ? orderService.verifyTrackingToken(orderIdParam, trackingToken) : false;
+
+      if (!shouldVerify) {
+        const order = store.getSnapshot().orders.find((o) => o.id === orderIdParam);
+        // Uniform 403 prevents order-ID enumeration.
+        if (!order) {
+          return res.status(403).json({ error: 'VERIFICATION_FAILED', message: 'Order not found or verification failed.' });
+        }
+        const cleanPhone = String(phone || '').replace(/\D/g, '');
+        const suffix = cleanPhone.length >= 7 ? cleanPhone.slice(-7) : '';
+        const orderDigits = String(order.customer?.phone || '').replace(/\D/g, '');
+        const phoneMatches =
+          Boolean(suffix) &&
+          orderDigits.length >= 7 &&
+          timingSafeCompare(orderDigits.slice(-7), suffix);
+        if (!tokenMatches && !phoneMatches) {
+          return res.status(403).json({ error: 'VERIFICATION_FAILED', message: 'Order not found or verification failed.' });
+        }
+        return res.json({
+          orderId: order.id,
+          orderStatus: order.status,
+          paymentMethod: order.paymentMethod,
+          paymentStatus: order.paymentDetails?.paymentStatus || 'Pending Verification',
+          merchantTxnRef: order.paymentDetails?.merchantTxnRef,
+          gatewayReference: order.paymentDetails?.gatewayReference,
+          gatewayProvider: order.paymentDetails?.gatewayProvider,
+          gatewayEnvironment: order.paymentDetails?.gatewayEnvironment,
+          amountPkr: order.total,
+          expectedAmountPkr: order.expectedAmountPkr ?? order.total,
+          verifiedAmountReceivedPkr: order.verifiedAmountReceivedPkr ?? order.paymentDetails?.verifiedAmountReceivedPkr ?? 0,
+          balanceDuePkr: order.balanceDuePkr ?? order.paymentDetails?.balanceDuePkr,
+          overpaymentPkr: order.overpaymentPkr ?? order.paymentDetails?.overpaymentPkr ?? 0,
+          overpaymentFlag: order.paymentDetails?.overpaymentFlag ?? false,
+          paidAt: order.paymentDetails?.paidAt,
+          date: order.date,
+          responseCode: order.paymentDetails?.gatewayResponseCode,
+          responseMessage: order.paymentDetails?.gatewayResponseMessage,
+          smsNotification: order.paymentDetails?.smsNotification,
+          mismatchFlag: order.paymentDetails?.mismatchFlag,
+          mismatchReason: order.paymentDetails?.mismatchReason,
+          inquiryPerformed: false,
+        });
+      }
+      const status = await paymentService.inquireAndSyncOrderPayment({
+        orderId: orderIdParam,
+        phone,
+        skipPhoneCheck: tokenMatches,
+        actor: 'customer:status-check',
+        correlationId: getRequestCorrelationId(req),
+      });
+      return res.json(status);
+    } catch (err) {
+      if (err instanceof PaymentServiceError) {
+        return res.status(err.statusCode).json({ error: err.code, message: err.message });
+      }
+      throw err;
+    }
+  }));
+
   // ===================================== //
   // ADMIN AUTHENTICATION & PROTECTED APIs  //
   // ===================================== //
   const authRateMiddleware = options.disableRateLimits ? (_r: Request, _s: Response, n: NextFunction) => n() : adminAuthLimiter;
+  const passwordRateMiddleware = options.disableRateLimits ? (_r: Request, _s: Response, n: NextFunction) => n() : passwordChangeLimiter;
+  const mfaRateMiddleware = options.disableRateLimits ? (_r: Request, _s: Response, n: NextFunction) => n() : mfaVerifyLimiter;
 
   app.get('/api/admin/status', (_req: Request, res: Response) => {
     res.json(auth.getAuthStatus());
   });
-  app.post('/api/admin/setup', authRateMiddleware, (req, res) => void auth.handleSetup(req, res));
-  app.post('/api/admin/login', authRateMiddleware, (req, res) => void auth.handleLogin(req, res));
+  app.post('/api/admin/setup', authRateMiddleware, asyncHandler((req, res) => auth.handleSetup(req, res)));
+  app.post('/api/admin/login', authRateMiddleware, asyncHandler((req, res) => auth.handleLogin(req, res)));
   app.get('/api/admin/verify', (req, res) => auth.handleVerify(req, res));
-  app.post('/api/admin/change-password', auth.requireAdminAuth, (req, res) =>
-    void auth.handleChangePassword(req as AuthenticatedAdminRequest, res)
+  app.get('/api/admin/mfa/status', auth.requireAdminAuth, (req, res) =>
+    auth.handleMfaStatus(req as AuthenticatedAdminRequest, res)
   );
-  app.post('/api/admin/logout', (req, res) => void auth.handleLogout(req, res));
+  app.post('/api/admin/mfa/enroll', auth.requireAdminAuth, asyncHandler((req, res) =>
+    auth.handleMfaEnroll(req as AuthenticatedAdminRequest, res)
+  ));
+  app.post('/api/admin/mfa/confirm', auth.requireAdminAuth, mfaRateMiddleware, asyncHandler((req, res) =>
+    auth.handleMfaConfirm(req as AuthenticatedAdminRequest, res)
+  ));
+  app.post('/api/admin/mfa/disable', auth.requireAdminAuth, mfaRateMiddleware, asyncHandler((req, res) =>
+    auth.handleMfaDisable(req as AuthenticatedAdminRequest, res)
+  ));
+  app.post('/api/admin/mfa/reset', auth.requireAdminAuth, passwordRateMiddleware, asyncHandler((req, res) =>
+    auth.handleMfaReset(req as AuthenticatedAdminRequest, res)
+  ));
+  app.post('/api/admin/change-password', auth.requireAdminAuth, passwordRateMiddleware, asyncHandler((req, res) =>
+    auth.handleChangePassword(req as AuthenticatedAdminRequest, res)
+  ));
+  app.post('/api/admin/reset-password', auth.requireAdminAuth, passwordRateMiddleware, asyncHandler((req, res) =>
+    auth.handleResetPassword(req as AuthenticatedAdminRequest, res)
+  ));
+  app.post('/api/admin/logout', asyncHandler((req, res) => auth.handleLogout(req, res)));
 
   // Protected: Admin Orders List + Status Transitions
   app.get('/api/orders', auth.requireAdminAuth, (req: Request, res: Response) => {
@@ -494,7 +802,42 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
     return res.json(filtered);
   });
 
-  app.patch('/api/orders/:id/status', auth.requireAdminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  // Protected: Authoritative counter/phone order creation
+  app.post('/api/admin/orders/manual', auth.requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { customer, items, paymentMethod, paymentDetails, idempotencyKey } = req.body || {};
+      const result = await orderService.placeAuthoritativeOrder({
+        customer,
+        items,
+        paymentMethod,
+        paymentDetails,
+        idempotencyKey,
+        correlationId: getRequestCorrelationId(req),
+      });
+      return res.status(result.idempotentReplay ? 200 : 201).json({
+        success: true,
+        order: result.order,
+        trackingToken: result.trackingToken,
+      });
+    } catch (err) {
+      if (err instanceof OrderServiceError) {
+        return res.status(err.statusCode).json({ error: err.code, message: err.message });
+      }
+      throw err;
+    }
+  }));
+
+  // Protected: Expire abandoned unpaid online order reservations and restore stock atomically
+  app.post('/api/admin/orders/expire-pending', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
+    const maxAgeMinutes = req.body?.maxAgeMinutes !== undefined ? Number(req.body.maxAgeMinutes) : 60;
+    const summary = await orderService.expireAbandonedPendingOrders({
+      maxAgeMinutes: Number.isFinite(maxAgeMinutes) ? maxAgeMinutes : 60,
+      actor: `admin:${req.adminUser?.username || 'admin'}`,
+    });
+    return res.json({ success: true, ...summary });
+  }));
+
+  app.patch('/api/orders/:id/status', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
     try {
       const nextStatus = sanitizeString(req.body?.status, 32) as OrderStatus;
       const note = typeof req.body?.note === 'string' ? req.body.note : undefined;
@@ -511,7 +854,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       }
       throw err;
     }
-  });
+  }));
 
   // Protected: Strict Safe Image Upload (PNG/JPEG/WebP only + magic bytes + 5MB cap + path confinement)
   app.post('/api/admin/upload-image', auth.requireAdminAuth, (req: Request, res: Response) => {
@@ -590,7 +933,18 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
     });
   });
 
-  app.post('/api/inventory/products', auth.requireAdminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  app.get('/api/inventory/products', auth.requireAdminAuth, (req: Request, res: Response) => {
+    const result = inventoryService.queryProducts({
+      page: Number(req.query.page) || 1,
+      limit: Number(req.query.limit) || 200,
+      includeArchived: req.query.includeArchived !== 'false',
+      search: typeof req.query.search === 'string' ? req.query.search : undefined,
+      gender: typeof req.query.gender === 'string' ? req.query.gender : undefined,
+    });
+    res.json(result);
+  });
+
+  app.post('/api/inventory/products', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
     try {
       const product = await inventoryService.upsertProduct(req.body || {}, req.adminUser?.username || 'admin');
       res.status(201).json({ success: true, product });
@@ -598,9 +952,50 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       if (err instanceof InventoryServiceError) return res.status(err.statusCode).json({ error: err.message });
       throw err;
     }
-  });
+  }));
 
-  app.post('/api/inventory/adjust', auth.requireAdminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  app.patch('/api/inventory/products/:id/archive', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
+    try {
+      const archived = req.body?.archived !== false;
+      const product = await inventoryService.setProductArchived(
+        sanitizeString(req.params.id, 128),
+        archived,
+        req.adminUser?.username || 'admin'
+      );
+      res.json({ success: true, product });
+    } catch (err) {
+      if (err instanceof InventoryServiceError) return res.status(err.statusCode).json({ error: err.message });
+      throw err;
+    }
+  }));
+
+  // Protected: Admin review moderation (verify/delete)
+  app.patch('/api/reviews/:id', auth.requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
+    const id = sanitizeString(req.params.id, 128);
+    let updated: any = null;
+    await store.withMutation((state) => {
+      const rev = state.reviews.find((r) => r.id === id);
+      if (!rev) return;
+      if (typeof req.body?.verified === 'boolean') rev.verified = req.body.verified;
+      updated = rev;
+    });
+    if (!updated) return res.status(404).json({ error: 'Review not found.' });
+    return res.json({ success: true, review: updated });
+  }));
+
+  app.delete('/api/reviews/:id', auth.requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
+    const id = sanitizeString(req.params.id, 128);
+    let removed = false;
+    await store.withMutation((state) => {
+      const before = state.reviews.length;
+      state.reviews = state.reviews.filter((r) => r.id !== id);
+      removed = state.reviews.length < before;
+    });
+    if (!removed) return res.status(404).json({ error: 'Review not found.' });
+    return res.json({ success: true });
+  }));
+
+  app.post('/api/inventory/adjust', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
     try {
       const result = await inventoryService.adjustStock({
         productId: sanitizeString(req.body?.productId, 128),
@@ -613,9 +1008,9 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       if (err instanceof InventoryServiceError) return res.status(err.statusCode).json({ error: err.message });
       throw err;
     }
-  });
+  }));
 
-  app.post('/api/inventory/suppliers', auth.requireAdminAuth, async (req: Request, res: Response) => {
+  app.post('/api/inventory/suppliers', auth.requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
     try {
       const supplier = await inventoryService.addSupplier(req.body || {});
       res.status(201).json({ success: true, supplier });
@@ -623,9 +1018,9 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       if (err instanceof InventoryServiceError) return res.status(err.statusCode).json({ error: err.message });
       throw err;
     }
-  });
+  }));
 
-  app.post('/api/inventory/purchase-orders', auth.requireAdminAuth, async (req: Request, res: Response) => {
+  app.post('/api/inventory/purchase-orders', auth.requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
     try {
       const po = await inventoryService.createPurchaseOrder(req.body || {});
       res.status(201).json({ success: true, purchaseOrder: po });
@@ -633,9 +1028,9 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       if (err instanceof InventoryServiceError) return res.status(err.statusCode).json({ error: err.message });
       throw err;
     }
-  });
+  }));
 
-  app.post('/api/inventory/purchase-orders/:id/receive', auth.requireAdminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  app.post('/api/inventory/purchase-orders/:id/receive', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
     try {
       const po = await inventoryService.receivePurchaseOrder(req.params.id, req.adminUser?.username || 'admin');
       res.json({ success: true, purchaseOrder: po });
@@ -643,7 +1038,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       if (err instanceof InventoryServiceError) return res.status(err.statusCode).json({ error: err.message });
       throw err;
     }
-  });
+  }));
 
   app.get('/api/inventory/export.csv', auth.requireAdminAuth, (_req: Request, res: Response) => {
     const csv = inventoryService.exportInventoryCsv();
@@ -652,7 +1047,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
     res.send(csv);
   });
 
-  app.post('/api/inventory/import-csv', auth.requireAdminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  app.post('/api/inventory/import-csv', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
     try {
       const result = await inventoryService.importStockCsvUpdates(
         String(req.body?.csvText || ''),
@@ -663,71 +1058,233 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       if (err instanceof InventoryServiceError) return res.status(err.statusCode).json({ error: err.message });
       throw err;
     }
-  });
+  }));
 
   // Protected: Payments Ledger, Reconciliation & Refunds
   app.get('/api/payments/ledger', auth.requireAdminAuth, (_req: Request, res: Response) => {
     const snap = store.getSnapshot();
+    const auditByOrderId: Record<string, typeof snap.orders[number]['auditEvents']> = {};
+    for (const order of snap.orders) {
+      if (order.auditEvents && order.auditEvents.length > 0) {
+        auditByOrderId[order.id] = order.auditEvents;
+      }
+    }
     res.json({
       transactions: snap.paymentTransactions,
       refunds: snap.refunds,
+      smsLogs: snap.smsLogs.slice(0, 100),
+      auditByOrderId,
+      reconciliationSummary: paymentService.getReconciliationSummary(),
+      capabilities: paymentService.getGatewayCapabilities(),
     });
   });
 
-  app.post('/api/payments/reconcile', auth.requireAdminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  app.get('/api/payments/reconciliation', auth.requireAdminAuth, (_req: Request, res: Response) => {
+    const snap = store.getSnapshot();
+    res.json({
+      summary: paymentService.getReconciliationSummary(),
+      mismatches: snap.paymentTransactions.filter((t) => Boolean(t.mismatchFlag)),
+      pending: snap.paymentTransactions.filter((t) => t.status === 'Pending Verification'),
+      failed: snap.paymentTransactions.filter(
+        (t) => t.status === 'Failed' || t.status === 'Cancelled' || t.status === 'Expired'
+      ),
+    });
+  });
+
+  app.post('/api/payments/inquire', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
+    try {
+      const orderId = sanitizeString(req.body?.orderId, 64);
+      if (!orderId) {
+        return res.status(400).json({ error: 'orderId is required.' });
+      }
+      const result = await paymentService.inquireAndSyncOrderPayment({
+        orderId,
+        skipPhoneCheck: true,
+        actor: `admin:${req.adminUser?.username || 'admin'}`,
+        correlationId: getRequestCorrelationId(req),
+      });
+      return res.json({ success: true, ...result });
+    } catch (err) {
+      if (err instanceof PaymentServiceError) {
+        return res.status(err.statusCode).json({ error: err.code, message: err.message });
+      }
+      throw err;
+    }
+  }));
+
+  app.patch('/api/payments/settings', auth.requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
+    const body = req.body || {};
+    const updates: { advancePaymentDiscountEnabled?: boolean; advancePaymentDiscountPercent?: 3 | 5 } = {};
+    if (typeof body.advancePaymentDiscountEnabled === 'boolean') {
+      updates.advancePaymentDiscountEnabled = body.advancePaymentDiscountEnabled;
+    }
+    if (body.advancePaymentDiscountPercent !== undefined) {
+      const pct = Number(body.advancePaymentDiscountPercent);
+      if (pct !== 3 && pct !== 5) {
+        return res.status(400).json({
+          error: 'INVALID_DISCOUNT_PERCENT',
+          message: 'Advance payment discount rate must be strictly 3% or 5%.',
+        });
+      }
+      updates.advancePaymentDiscountPercent = pct;
+    }
+    await store.withMutation((state) => {
+      state.storeSettings = {
+        ...state.storeSettings,
+        ...updates,
+      };
+    });
+    const settings = store.getSnapshot().storeSettings;
+    return res.json({
+      success: true,
+      advancePaymentDiscount: {
+        enabled: settings.advancePaymentDiscountEnabled !== false,
+        percent: Number(settings.advancePaymentDiscountPercent) === 5 ? 5 : 3,
+      },
+      settings,
+    });
+  }));
+
+  app.post('/api/payments/reconcile', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
     try {
       const targetStatus = req.body?.status;
       if (!['Settled', 'Failed', 'Pending Verification'].includes(targetStatus)) {
         return res.status(400).json({ error: 'Invalid target reconciliation status.' });
       }
+      const rawReceived = req.body?.verifiedAmountReceivedPkr;
+      const verifiedAmountReceivedPkr =
+        rawReceived !== undefined && rawReceived !== null && rawReceived !== ''
+          ? Number(rawReceived)
+          : undefined;
       const result = await paymentService.reconcileTransaction({
         transactionId: sanitizeString(req.body?.transactionId, 128),
         targetStatus,
         externalReference: req.body?.externalReference,
+        verifiedAmountReceivedPkr,
         adminUsername: req.adminUser?.username || 'admin',
+        correlationId: getRequestCorrelationId(req),
       });
       return res.json({ success: true, ...result });
     } catch (err) {
-      if (err instanceof PaymentServiceError) return res.status(err.statusCode).json({ error: err.message });
+      if (err instanceof PaymentServiceError) {
+        return res.status(err.statusCode).json({ error: err.message, code: err.code });
+      }
       throw err;
     }
-  });
+  }));
 
-  app.post('/api/payments/refunds', auth.requireAdminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  app.post('/api/payments/refunds', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
     try {
+      const headerIdem = req.headers['idempotency-key'];
+      const idempotencyKey =
+        typeof req.body?.idempotencyKey === 'string'
+          ? req.body.idempotencyKey
+          : typeof headerIdem === 'string'
+            ? headerIdem
+            : undefined;
       const refund = await paymentService.recordRefund({
         orderId: sanitizeString(req.body?.orderId, 64),
         amountPkr: Number(req.body?.amountPkr),
         reason: sanitizeString(req.body?.reason, 240),
         adminUsername: req.adminUser?.username || 'admin',
+        idempotencyKey,
+        correlationId: getRequestCorrelationId(req),
       });
       return res.status(201).json({ success: true, refund });
     } catch (err) {
-      if (err instanceof PaymentServiceError) return res.status(err.statusCode).json({ error: err.message });
+      if (err instanceof PaymentServiceError) {
+        return res.status(err.statusCode).json({ error: err.message, code: err.code });
+      }
       throw err;
     }
-  });
+  }));
 
-  // Protected: Store Settings Update
-  app.put('/api/admin/settings', auth.requireAdminAuth, async (req: Request, res: Response) => {
-    const body = req.body || {};
+  app.post('/api/payments/refunds/:id/confirm', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
+    try {
+      const refund = await paymentService.confirmManualRefund({
+        refundId: sanitizeString(req.params.id, 128),
+        adminUsername: req.adminUser?.username || 'admin',
+        confirmationRef: sanitizeString(req.body?.confirmationRef, 120),
+        correlationId: getRequestCorrelationId(req),
+      });
+      return res.json({ success: true, refund });
+    } catch (err) {
+      if (err instanceof PaymentServiceError) {
+        return res.status(err.statusCode).json({ error: err.message, code: err.code });
+      }
+      throw err;
+    }
+  }));
+
+  // Protected: Store Settings Update (explicit field allowlist to prevent mass assignment)
+  app.put('/api/admin/settings', auth.requireAdminAuth, asyncHandler(async (req: Request, res: Response) => {
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    if (body.advancePaymentDiscountPercent !== undefined) {
+      const pct = Number(body.advancePaymentDiscountPercent);
+      if (pct !== 3 && pct !== 5) {
+        return res.status(400).json({
+          error: 'INVALID_DISCOUNT_PERCENT',
+          message: 'Advance payment discount rate must be strictly 3% or 5%.',
+        });
+      }
+    }
     await store.withMutation((state) => {
+      const cur = state.storeSettings;
+      const safePromotions = Array.isArray(body.promotions)
+        ? body.promotions
+            .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === 'object'))
+            .slice(0, 20)
+            .map((p) => ({
+              id: sanitizeString(p.id, 64) || `promo-${Date.now()}`,
+              title: sanitizeString(p.title, 120),
+              discountPercent: Math.max(0, Math.min(80, Number(p.discountPercent) || 0)),
+              startDate: sanitizeString(p.startDate, 40),
+              endDate: sanitizeString(p.endDate, 40),
+              active: Boolean(p.active),
+            }))
+            .filter((p) => p.title.length > 0)
+        : cur.promotions;
+
+      const parseFee = (raw: unknown, fallback: number) => {
+        if (raw === undefined || raw === null || raw === '') return fallback;
+        const n = Number(raw);
+        return Number.isFinite(n) && n >= 0 ? Math.min(100000, n) : fallback;
+      };
+
       state.storeSettings = {
-        ...state.storeSettings,
-        ...body,
-        shippingFee: Math.max(0, Number(body.shippingFee ?? state.storeSettings.shippingFee)),
-        freeShippingThreshold: Math.max(
-          0,
-          Number(body.freeShippingThreshold ?? state.storeSettings.freeShippingThreshold)
-        ),
-        internationalShippingFee: Math.max(
-          0,
-          Number(body.internationalShippingFee ?? state.storeSettings.internationalShippingFee ?? 4500)
-        ),
+        storeName: body.storeName !== undefined ? sanitizeString(body.storeName, 120) || cur.storeName : cur.storeName,
+        tagline: body.tagline !== undefined ? sanitizeString(body.tagline, 180) : cur.tagline,
+        phone: body.phone !== undefined ? sanitizeString(body.phone, 40) : cur.phone,
+        whatsapp: body.whatsapp !== undefined ? sanitizeString(body.whatsapp, 40) : cur.whatsapp,
+        address: body.address !== undefined ? sanitizeString(body.address, 260) : cur.address,
+        announcementText:
+          body.announcementText !== undefined ? sanitizeString(body.announcementText, 280) : cur.announcementText,
+        easypaisaNumber:
+          body.easypaisaNumber !== undefined ? sanitizeString(body.easypaisaNumber, 40) : cur.easypaisaNumber,
+        easypaisaTitle:
+          body.easypaisaTitle !== undefined ? sanitizeString(body.easypaisaTitle, 120) : cur.easypaisaTitle,
+        jazzcashNumber:
+          body.jazzcashNumber !== undefined ? sanitizeString(body.jazzcashNumber, 40) : cur.jazzcashNumber,
+        jazzcashTitle:
+          body.jazzcashTitle !== undefined ? sanitizeString(body.jazzcashTitle, 120) : cur.jazzcashTitle,
+        shippingFee: parseFee(body.shippingFee, cur.shippingFee),
+        freeShippingThreshold: parseFee(body.freeShippingThreshold, cur.freeShippingThreshold),
+        internationalShippingFee: parseFee(body.internationalShippingFee, cur.internationalShippingFee ?? 4500),
+        advancePaymentDiscountEnabled:
+          typeof body.advancePaymentDiscountEnabled === 'boolean'
+            ? body.advancePaymentDiscountEnabled
+            : cur.advancePaymentDiscountEnabled !== false,
+        advancePaymentDiscountPercent:
+          body.advancePaymentDiscountPercent !== undefined
+            ? (Number(body.advancePaymentDiscountPercent) === 5 ? 5 : 3)
+            : (Number(cur.advancePaymentDiscountPercent) === 5 ? 5 : 3),
+        heroAnnouncement:
+          body.heroAnnouncement !== undefined ? sanitizeString(body.heroAnnouncement, 220) : cur.heroAnnouncement,
+        promotions: safePromotions,
       };
     });
     res.json({ success: true, settings: store.getSnapshot().storeSettings });
-  });
+  }));
 
   // Protected: Backups, WhatsApp Sync Logs & System Diagnostics
   app.get('/api/admin/backups', auth.requireAdminAuth, (_req: Request, res: Response) => {
@@ -744,7 +1301,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
     res.json({ logs: store.getSnapshot().whatsappSyncLogs });
   });
 
-  app.post('/api/admin/whatsapp-sync/log', auth.requireAdminAuth, async (req: AuthenticatedAdminRequest, res: Response) => {
+  app.post('/api/admin/whatsapp-sync/log', auth.requireAdminAuth, asyncHandler(async (req: AuthenticatedAdminRequest, res: Response) => {
     const body = req.body || {};
     const entry = {
       id: `wa-sync-${Date.now()}`,
@@ -760,7 +1317,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       if (state.whatsappSyncLogs.length > 50) state.whatsappSyncLogs.pop();
     });
     res.json({ success: true, entry });
-  });
+  }));
 
   app.get('/api/diagnostics', auth.requireAdminAuth, (_req: Request, res: Response) => {
     const cfg = getEnvConfig();
@@ -770,7 +1327,24 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       maskedSecrets: {
         GEMINI_API_KEY: maskSecret(cfg.geminiApiKey),
         ADMIN_SESSION_SECRET: maskSecret(process.env.ADMIN_SESSION_SECRET),
-        PAYMENT_WEBHOOK_SECRET: maskSecret(cfg.paymentWebhookSecret),
+        EASYPAISA_ENV: cfg.easypaisa.env,
+        EASYPAISA_STORE_ID: maskSecret(cfg.easypaisa.storeId),
+        EASYPAISA_USERNAME: maskSecret(cfg.easypaisa.username),
+        EASYPAISA_PASSWORD: maskSecret(cfg.easypaisa.password),
+        EASYPAISA_ACCOUNT_NUM: cfg.easypaisa.accountNum
+          ? maskSecret(cfg.easypaisa.accountNum)
+          : '[OPTIONAL - NOT SET]',
+        EASYPAISA_WEBHOOK_SECRET: cfg.easypaisa.webhookSecret
+          ? maskSecret(cfg.easypaisa.webhookSecret)
+          : '[OPTIONAL - NOT SET]',
+        EASYPAISA_REFUND_ENABLED: String(cfg.easypaisa.refundEnabled),
+        JAZZCASH_ENV: cfg.jazzcash.env,
+        JAZZCASH_MERCHANT_ID: maskSecret(cfg.jazzcash.merchantId),
+        JAZZCASH_PASSWORD: maskSecret(cfg.jazzcash.password),
+        JAZZCASH_INTEGRITY_SALT: maskSecret(cfg.jazzcash.integritySalt),
+        JAZZCASH_RETURN_URL: cfg.jazzcash.returnUrl ? cfg.jazzcash.returnUrl : '[OPTIONAL - NOT SET]',
+        JAZZCASH_REFUND_ENABLED: String(cfg.jazzcash.refundEnabled),
+        SMS_API_KEY: maskSecret(cfg.sms.apiKey),
       },
       catalogProductsCount: store.getSnapshot().products.length,
       ordersCount: store.getSnapshot().orders.length,
@@ -782,7 +1356,7 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
   // ===================================== //
   const aiLimiter = options.disableRateLimits ? (_r: Request, _s: Response, n: NextFunction) => n() : aiEndpointLimiter;
 
-  app.post('/api/gemini/chat', aiLimiter, async (req: Request, res: Response) => {
+  app.post('/api/gemini/chat', aiLimiter, asyncHandler(async (req: Request, res: Response) => {
     try {
       let message = typeof req.body?.message === 'string' ? req.body.message : '';
       let history = Array.isArray(req.body?.history) ? req.body.history : [];
@@ -800,6 +1374,8 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       const result = await geminiService.chatConcierge({
         message,
         history,
+        model: typeof req.body?.model === 'string' ? req.body.model : undefined,
+        useSearch: Boolean(req.body?.useSearch),
       });
       res.json({
         ...result,
@@ -812,11 +1388,17 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       }
       throw err;
     }
-  });
+  }));
 
-  app.post('/api/gemini/maps-grounding', aiLimiter, async (req: Request, res: Response) => {
+  app.post('/api/gemini/maps-grounding', aiLimiter, asyncHandler(async (req: Request, res: Response) => {
     try {
-      const result = await geminiService.mapsGroundingQuery(req.body?.query || 'Directions to Paris Bazaar shop');
+      const result = await geminiService.mapsGroundingQuery(
+        req.body?.query || 'Directions to Paris Bazaar shop',
+        {
+          latitude: req.body?.latitude,
+          longitude: req.body?.longitude,
+        }
+      );
       res.json(result);
     } catch (err) {
       if (err instanceof GeminiServiceError) {
@@ -824,9 +1406,9 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       }
       throw err;
     }
-  });
+  }));
 
-  app.post('/api/gemini/search-grounding', aiLimiter, async (req: Request, res: Response) => {
+  app.post('/api/gemini/search-grounding', aiLimiter, asyncHandler(async (req: Request, res: Response) => {
     try {
       const result = await geminiService.searchGroundingQuery(req.body?.query || 'Compare pure Chinese Boski silk weights');
       res.json(result);
@@ -836,12 +1418,12 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
       }
       throw err;
     }
-  });
+  }));
 
-  app.post('/api/ai/recommend', aiLimiter, async (req: Request, res: Response) => {
+  app.post('/api/ai/recommend', aiLimiter, asyncHandler(async (req: Request, res: Response) => {
     const result = await geminiService.recommendProducts(req.body || {});
     res.json(result);
-  });
+  }));
 
   // Unmatched API 404 handler (never leaks Express HTML)
   app.all('/api/*', (req: Request, res: Response) => {
@@ -854,5 +1436,5 @@ export function createNchApp(options: CreateNchAppOptions = {}): { app: Express;
 
   app.use('/api', apiErrorHandler);
 
-  return { app, store };
+  return { app, store, orderService };
 }

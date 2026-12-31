@@ -1,9 +1,12 @@
 import { ProductReview, NewsletterSubscriber } from '../types';
 
 const DB_NAME = 'niaz_cloth_house_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const STORES = {
+  CART: 'cart_items',
+  PREFERENCES: 'user_preferences',
+  RECENTLY_VIEWED: 'recently_viewed',
   REVIEWS: 'reviews',
   NEWSLETTER: 'newsletter_subscribers',
 } as const;
@@ -113,7 +116,25 @@ export function openIndexedDB(): Promise<IDBDatabase> {
     request.onupgradeneeded = (event) => {
       const db = (event.target as IDBOpenDBRequest).result;
 
-      // 1. Reviews Store
+      // 1. Cart Items Store (v2 parity with IndexedDBStore.ts)
+      if (!db.objectStoreNames.contains(STORES.CART)) {
+        const cartStore = db.createObjectStore(STORES.CART, { keyPath: 'cartKey' });
+        cartStore.createIndex('productId', 'product.id', { unique: false });
+        cartStore.createIndex('updatedAt', 'updatedAt', { unique: false });
+      }
+
+      // 2. User Preferences Store (v2 parity)
+      if (!db.objectStoreNames.contains(STORES.PREFERENCES)) {
+        db.createObjectStore(STORES.PREFERENCES, { keyPath: 'key' });
+      }
+
+      // 3. Recently Viewed Products Store (v2 parity)
+      if (!db.objectStoreNames.contains(STORES.RECENTLY_VIEWED)) {
+        const recentStore = db.createObjectStore(STORES.RECENTLY_VIEWED, { keyPath: 'id' });
+        recentStore.createIndex('viewedAt', 'viewedAt', { unique: false });
+      }
+
+      // 4. Reviews Store
       if (!db.objectStoreNames.contains(STORES.REVIEWS)) {
         const reviewStore = db.createObjectStore(STORES.REVIEWS, { keyPath: 'id' });
         reviewStore.createIndex('productId', 'productId', { unique: false });
@@ -121,7 +142,7 @@ export function openIndexedDB(): Promise<IDBDatabase> {
         reviewStore.createIndex('rating', 'rating', { unique: false });
       }
 
-      // 2. Newsletter Subscribers Store
+      // 5. Newsletter Subscribers Store
       if (!db.objectStoreNames.contains(STORES.NEWSLETTER)) {
         const newsletterStore = db.createObjectStore(STORES.NEWSLETTER, { keyPath: 'email' });
         newsletterStore.createIndex('subscribedAt', 'subscribedAt', { unique: false });
@@ -175,7 +196,7 @@ export async function addReviewToDB(
     ...reviewData,
     id: `rev-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     createdAt: new Date().toISOString(),
-    verifiedBuyer: reviewData.verifiedBuyer ?? true,
+    verifiedBuyer: reviewData.verifiedBuyer ?? false,
   };
 
   return new Promise((resolve, reject) => {

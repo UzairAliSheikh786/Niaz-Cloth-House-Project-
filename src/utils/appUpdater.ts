@@ -270,6 +270,27 @@ class AppUpdaterManager {
 
     void this.purgeOutdatedShellCachesOnly();
 
+    // Never register or auto-reload a service worker in Vite dev/preview mode:
+    // dev-sw.js triggers controllerchange reloads ~4-5s after boot, aborting in-flight
+    // Firestore Listen/channel XHRs with [code=unavailable].
+    if (import.meta.env.DEV) {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => {
+            regs.forEach((reg) => {
+              const scriptUrl =
+                reg.active?.scriptURL || reg.waiting?.scriptURL || reg.installing?.scriptURL || '';
+              if (scriptUrl.includes('dev-sw.js')) {
+                void reg.unregister();
+              }
+            });
+          })
+          .catch(() => {});
+      }
+      return;
+    }
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         // Reload cleanly once a newly activated root SW takes control (never triggered by FCM scoped SW)

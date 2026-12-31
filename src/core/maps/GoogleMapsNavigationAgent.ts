@@ -9,6 +9,12 @@ export interface LatLngLiteral {
   lng: number;
 }
 
+export interface GroundedPlaceLink {
+  title?: string;
+  url: string;
+  reviewSnippets?: string[];
+}
+
 export interface RouteDetail {
   originName: string;
   destinationName: string;
@@ -19,6 +25,7 @@ export interface RouteDetail {
   steps: string[];
   parkingAdvice: string;
   googleMapsUrl: string;
+  places?: GroundedPlaceLink[];
 }
 
 export interface PlaceInsight {
@@ -97,9 +104,16 @@ export class GoogleMapsNavigationAgent extends AbstractNavigationAgent {
         }),
       });
 
+      if (response.status === 429) {
+        window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+      }
+
       if (response.ok) {
         const data = await response.json();
         const rawText: string = data.text || '';
+        const places: GroundedPlaceLink[] = Array.isArray(data.places)
+          ? data.places.filter((p: any) => p && typeof p.url === 'string' && p.url)
+          : [];
 
         // Extract or structure intelligent route breakdown
         const steps: string[] = rawText
@@ -123,6 +137,7 @@ export class GoogleMapsNavigationAgent extends AbstractNavigationAgent {
           ],
           parkingAdvice: 'Dedicated vehicle parking is available at Committee Chowk Municipal Parking Plaza (2 minutes walk).',
           googleMapsUrl: directMapsUrl,
+          places,
         };
       }
     } catch {

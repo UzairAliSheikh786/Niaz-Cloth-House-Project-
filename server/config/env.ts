@@ -38,29 +38,154 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, original);
 }
 
-const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
+const EPHEMERAL_DEV_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
+
+export const ALLOWED_PUBLIC_HOSTS = new Set([
+  'niazcloth.ai.studio',
+  'www.niazcloth.ai.studio',
+  'niazclothhouse.com',
+  'www.niazclothhouse.com',
+]);
+
+const AI_STUDIO_CLOUD_RUN_HOST_REGEX = /^(?:ais-(?:dev|pre)|niaz-cloth-house)-[a-z0-9-]+\.[a-z0-9-]+\.run\.app$/;
+
+export function isAiStudioCloudRunHost(hostname: string): boolean {
+  return AI_STUDIO_CLOUD_RUN_HOST_REGEX.test(hostname.trim().toLowerCase());
+}
+
+export function getAllowedAppHosts(): Set<string> {
+  const hosts = new Set(ALLOWED_PUBLIC_HOSTS);
+  const extra = (process.env.ALLOWED_APP_HOSTS || '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter((h) => h.length > 0 && /^[a-z0-9.-]+$/.test(h));
+  for (const h of extra) {
+    hosts.add(h);
+  }
+  return hosts;
+}
+
+export function isAllowedAppHost(hostname: string): boolean {
+  const clean = hostname.trim().toLowerCase();
+  if (!clean) return false;
+  return getAllowedAppHosts().has(clean) || isAiStudioCloudRunHost(clean);
+}
+
+export function isWeakSessionSecret(secret: string): boolean {
+  const trimmed = secret.trim();
+  if (trimmed.length < 32) return true;
+  if (new Set(trimmed).size < 8) return true;
+  if (/^(changeme|secret|password|default|admin|placeholder|your[-_])/i.test(trimmed)) return true;
+  return false;
+}
+
+export function validateAppUrl(rawUrl: string, isProduction: boolean): {
+  valid: boolean;
+  origin: string | null;
+  reason?: string;
+} {
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  if (!trimmed) return { valid: false, origin: null, reason: 'APP_URL is empty' };
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { valid: false, origin: null, reason: 'APP_URL is not a valid URL' };
+  }
+  if (parsed.username || parsed.password) {
+    return { valid: false, origin: null, reason: 'APP_URL must not contain credentials' };
+  }
+  const hostname = parsed.hostname.toLowerCase();
+  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+  if (isProduction && parsed.protocol !== 'https:') {
+    return { valid: false, origin: null, reason: 'APP_URL must use https:// in production' };
+  }
+  if (!isProduction && parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocal)) {
+    return { valid: false, origin: null, reason: 'APP_URL must use https:// (or http:// for localhost in dev)' };
+  }
+  if (!isAllowedAppHost(hostname) && !(!isProduction && isLocal)) {
+    return { valid: false, origin: null, reason: `APP_URL hostname '${hostname}' is not in the allowlist` };
+  }
+  return { valid: true, origin: parsed.origin };
+}
 
 export function getEnvConfig() {
   const rawNodeEnv = (process.env.NODE_ENV || 'development').trim().toLowerCase();
   const isProduction = rawNodeEnv === 'production';
-  const port = isProduction ? Number(process.env.PORT) || 8080 : 3000;
+  const rawPort = Number(process.env.PORT);
+  const port = Number.isInteger(rawPort) && rawPort > 0 && rawPort <= 65535
+    ? rawPort
+    : isProduction
+      ? 8080
+      : 3000;
   const rawSessionSecret = (process.env.ADMIN_SESSION_SECRET || '').trim();
-  const sessionKey = rawSessionSecret
+  const hasConfiguredSessionSecret = isProduction
+    ? rawSessionSecret.length >= 32 && !isWeakSessionSecret(rawSessionSecret)
+    : rawSessionSecret.length >= 16;
+  // Production never falls back to an insecure ephemeral session secret.
+  const sessionKey = rawSessionSecret && (!isProduction || hasConfiguredSessionSecret)
     ? crypto.createHmac('sha256', 'nch-1970-session-kdf').update(rawSessionSecret).digest('hex')
-    : EPHEMERAL_SESSION_SECRET;
+    : isProduction
+      ? ''
+      : EPHEMERAL_DEV_SESSION_SECRET;
+  const rawAppUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  const appUrlCheck = rawAppUrl ? validateAppUrl(rawAppUrl, isProduction) : { valid: false, origin: null };
 
   return {
     nodeEnv: rawNodeEnv,
     isProduction,
     port,
-    appUrl: (process.env.APP_URL || '').trim().replace(/\/+$/, ''),
+    rawAppUrl,
+    appUrl: appUrlCheck.valid && appUrlCheck.origin ? appUrlCheck.origin : '',
     geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
     adminUsername: (process.env.ADMIN_USERNAME || '').trim(),
     adminPassword: (process.env.ADMIN_PASSWORD || '').trim(),
     sessionKey,
-    hasConfiguredSessionSecret: rawSessionSecret.length >= 16,
-    paymentWebhookSecret: (process.env.PAYMENT_WEBHOOK_SECRET || '').trim(),
-    payfastMerchantId: (process.env.PAYFAST_MERCHANT_ID || '').trim(),
+    hasConfiguredSessionSecret,
+    mfaEncryptionKey: (() => {
+      const dedicated = (process.env.ADMIN_MFA_ENCRYPTION_KEY || '').trim();
+      if (dedicated.length >= 32 && (!isProduction || !isWeakSessionSecret(dedicated))) {
+        return dedicated;
+      }
+      // Production MUST NEVER fall back to ADMIN_SESSION_SECRET for MFA encryption.
+      return isProduction ? '' : dedicated || sessionKey;
+    })(),
+    hasDedicatedMfaEncryptionKey: (() => {
+      const dedicated = (process.env.ADMIN_MFA_ENCRYPTION_KEY || '').trim();
+      return dedicated.length >= 32 && !isWeakSessionSecret(dedicated);
+    })(),
+    easypaisa: {
+      env: ((process.env.EASYPAISA_ENV || 'sandbox').trim().toLowerCase() === 'production'
+        ? 'production'
+        : 'sandbox') as 'sandbox' | 'production',
+      storeId: (process.env.EASYPAISA_STORE_ID || '').trim(),
+      username: (process.env.EASYPAISA_USERNAME || '').trim(),
+      password: (process.env.EASYPAISA_PASSWORD || '').trim(),
+      accountNum: (process.env.EASYPAISA_ACCOUNT_NUM || '').trim(),
+      webhookSecret: (process.env.EASYPAISA_WEBHOOK_SECRET || '').trim(),
+      refundEnabled: (process.env.EASYPAISA_REFUND_ENABLED || '').trim().toLowerCase() === 'true',
+    },
+    jazzcash: {
+      env: ((process.env.JAZZCASH_ENV || 'sandbox').trim().toLowerCase() === 'production'
+        ? 'production'
+        : 'sandbox') as 'sandbox' | 'production',
+      merchantId: (process.env.JAZZCASH_MERCHANT_ID || '').trim(),
+      password: (process.env.JAZZCASH_PASSWORD || '').trim(),
+      integritySalt: (process.env.JAZZCASH_INTEGRITY_SALT || '').trim(),
+      returnUrl: (process.env.JAZZCASH_RETURN_URL || '').trim(),
+      refundEnabled: (process.env.JAZZCASH_REFUND_ENABLED || '').trim().toLowerCase() === 'true',
+    },
+    sms: {
+      provider: (() => {
+        const p = (process.env.SMS_PROVIDER || 'none').trim().toLowerCase();
+        if (p === 'veevotech' || p === 'sendpk' || p === 'twilio') return p;
+        return 'none';
+      })() as 'none' | 'veevotech' | 'sendpk' | 'twilio',
+      apiKey: (process.env.SMS_API_KEY || '').trim(),
+      apiId: (process.env.SMS_API_ID || '').trim(),
+      apiPassword: (process.env.SMS_API_PASSWORD || '').trim(),
+      senderId: (process.env.SMS_SENDER_ID || '').trim(),
+    },
     disableHmr: process.env.DISABLE_HMR === 'true',
   };
 }
@@ -117,12 +242,38 @@ export function runEnvironmentValidation() {
     warnings.push('GEMINI_API_KEY is not configured; AI routes will report unconfigured state.');
   }
   if (!cfg.hasConfiguredSessionSecret && cfg.isProduction) {
-    errors.push('ADMIN_SESSION_SECRET (16+ chars) is required in production.');
+    errors.push('ADMIN_SESSION_SECRET (32+ chars, strong secret) is required in production.');
   } else if (!cfg.hasConfiguredSessionSecret) {
     warnings.push('Ephemeral session key active in development (set ADMIN_SESSION_SECRET for multi-restart persistence).');
   }
+  if (cfg.isProduction && (!cfg.adminUsername || !cfg.adminPassword)) {
+    errors.push('ADMIN_USERNAME and ADMIN_PASSWORD must be pre-provisioned via environment secrets in production.');
+  } else if (cfg.isProduction && cfg.adminPassword.length < 12) {
+    errors.push('ADMIN_PASSWORD must be at least 12 characters in production.');
+  }
+  if (cfg.isProduction && cfg.rawAppUrl) {
+    const appUrlCheck = validateAppUrl(cfg.rawAppUrl, true);
+    if (!appUrlCheck.valid) {
+      errors.push(`Invalid APP_URL in production: ${appUrlCheck.reason}`);
+    }
+  }
   if (cfg.isProduction && !fs.existsSync(distIndexPath)) {
-    errors.push('dist/index.html missing in production; run npm run build first.');
+    errors.push('dist/index.html missing in production; run build first.');
+  }
+  if (
+    cfg.isProduction &&
+    cfg.easypaisa.env === 'production' &&
+    cfg.easypaisa.storeId &&
+    cfg.easypaisa.username &&
+    cfg.easypaisa.password &&
+    !cfg.easypaisa.webhookSecret
+  ) {
+    errors.push('EASYPAISA_WEBHOOK_SECRET is required when Easypaisa production API is enabled.');
+  }
+  if (cfg.isProduction && !cfg.hasDedicatedMfaEncryptionKey) {
+    errors.push(
+      'ADMIN_MFA_ENCRYPTION_KEY (32+ chars, strong secret distinct from ADMIN_SESSION_SECRET) is required in production.'
+    );
   }
   if (!fs.existsSync(imagesPath)) {
     warnings.push('public/images directory missing.');
@@ -141,8 +292,13 @@ export function runEnvironmentValidation() {
       ADMIN_USERNAME: Boolean(cfg.adminUsername),
       ADMIN_PASSWORD: Boolean(cfg.adminPassword),
       ADMIN_SESSION_SECRET: cfg.hasConfiguredSessionSecret,
-      PAYMENT_WEBHOOK_SECRET: Boolean(cfg.paymentWebhookSecret),
-      PAYFAST_MERCHANT_ID: Boolean(cfg.payfastMerchantId),
+      ADMIN_MFA_ENCRYPTION_KEY: cfg.hasDedicatedMfaEncryptionKey,
+      EASYPAISA_API_CONFIGURED: Boolean(cfg.easypaisa.storeId && cfg.easypaisa.username && cfg.easypaisa.password),
+      EASYPAISA_ENV: cfg.easypaisa.env,
+      EASYPAISA_WEBHOOK_SECRET: Boolean(cfg.easypaisa.webhookSecret),
+      JAZZCASH_API_CONFIGURED: Boolean(cfg.jazzcash.merchantId && cfg.jazzcash.password && cfg.jazzcash.integritySalt),
+      JAZZCASH_ENV: cfg.jazzcash.env,
+      SMS_PROVIDER: cfg.sms.provider,
     },
   };
 }

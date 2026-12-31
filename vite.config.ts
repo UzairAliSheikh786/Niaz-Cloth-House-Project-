@@ -231,10 +231,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
-          navigateFallback: 'index.html',
-          navigateFallbackAllowlist: [/^\/$/],
+          enabled: false,
         },
       }),
     ],

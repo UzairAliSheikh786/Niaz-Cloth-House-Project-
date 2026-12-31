@@ -55,9 +55,10 @@ export const SEOHead: React.FC = () => {
 
     const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
     const isProductionHost =
-      hostname === 'nch.com' ||
-      hostname === 'www.nch.com' ||
+      hostname === 'niazcloth.ai.studio' ||
+      hostname === 'www.niazcloth.ai.studio' ||
       hostname === 'niazclothhouse.com' ||
+      hostname === 'www.niazclothhouse.com' ||
       hostname.endsWith('.run.app');
 
     const effectiveRobots = isProductionHost ? metadata.robots : 'noindex, nofollow';
@@ -67,6 +68,13 @@ export const SEOHead: React.FC = () => {
       typeof window !== 'undefined' && isProductionHost ? window.location.origin : BASE_SITE_URL;
     const canonicalFullUrl = `${originBase}${metadata.canonicalPath}`;
     setLinkTag('canonical', canonicalFullUrl);
+
+    if (currentPage === 'product-detail') {
+      const product = products.find((p) => p.id === productId || p.slug === productId) || products[0];
+      if (product) {
+        productJSONLD = generateProductJSONLD(product, originBase);
+      }
+    }
 
     setMetaTag('property', 'og:title', metadata.title);
     setMetaTag('property', 'og:description', metadata.description);
@@ -101,7 +109,7 @@ export const SEOHead: React.FC = () => {
       existingProductScript.remove();
     }
 
-    const breadcrumbPayload = generateBreadcrumbsJSONLD(metadata.breadcrumbs);
+    const breadcrumbPayload = generateBreadcrumbsJSONLD(metadata.breadcrumbs, originBase);
     let breadcrumbScript = document.getElementById('breadcrumb-schema-jsonld');
     if (!breadcrumbScript) {
       breadcrumbScript = document.createElement('script');

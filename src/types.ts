@@ -11,7 +11,8 @@ export type FabricType =
   | 'Embroidered Chiffon'
   | 'Swiss Voile'
   | 'Silk Jacquard'
-  | 'Handwoven Karandi';
+  | 'Handwoven Karandi'
+  | (string & {});
 
 export const MENS_FABRICS = [
   'Wash & Wear',
@@ -228,26 +229,63 @@ export type PaymentMethod =
 export type OrderPaymentStatus =
   | 'COD (Pending Collection)'
   | 'Pending Verification'
+  | 'Partially Paid'
+  | 'Overpaid'
   | 'Authorized'
   | 'Paid'
   | 'COD'
   | 'Failed'
+  | 'Cancelled'
+  | 'Expired'
   | 'Refunded'
   | 'Partially Refunded';
 
+export type SmsNotificationStatus = 'confirmed' | 'failed' | 'not_configured' | 'skipped';
+
+export interface OrderSmsNotificationInfo {
+  status: SmsNotificationStatus;
+  provider: string;
+  messageId?: string;
+  sentAt?: string;
+  recipientMasked?: string;
+  error?: string;
+}
+
 export interface OrderPaymentDetails {
   transactionId?: string;
+  merchantTxnRef?: string;
   senderNumber?: string;
   accountTitle?: string;
   paidAt?: string;
   paymentStatus?: OrderPaymentStatus;
-  gatewayProvider?: 'PayFast 1Link' | 'PayMob' | 'Bank Alfalah' | 'CyberSource' | 'Manual Wallet';
+  gatewayProvider?:
+    | 'Easypaisa REST API v4'
+    | 'JazzCash MWALLET v2.0'
+    | 'PayMob'
+    | 'Bank Alfalah'
+    | 'CyberSource'
+    | 'Manual Wallet';
+  gatewayEnvironment?: 'sandbox' | 'production';
+  gatewayResponseCode?: string;
+  gatewayResponseMessage?: string;
   cardBrand?: 'Visa' | 'Mastercard' | 'PayPak' | 'UnionPay';
   cardLast4?: string;
   cardholderName?: string;
   authCode?: string;
   gatewayReference?: string;
   receiptNumber?: string;
+  cnicLast6Provided?: boolean;
+  failureReason?: string;
+  cancelledAt?: string;
+  expiresAt?: string;
+  mismatchFlag?: boolean;
+  mismatchReason?: string;
+  expectedAmountPkr?: number;
+  verifiedAmountReceivedPkr?: number;
+  balanceDuePkr?: number;
+  overpaymentPkr?: number;
+  overpaymentFlag?: boolean;
+  smsNotification?: OrderSmsNotificationInfo;
 }
 
 export interface Order {
@@ -258,9 +296,17 @@ export interface Order {
   items: CartItem[];
   subtotal: number;
   discountTotal?: number;
+  promoDiscountAmount?: number;
+  advanceDiscountPercent?: number;
+  advanceDiscountAmount?: number;
+  advanceDiscountRateSnapshot?: number;
   promotionTitle?: string;
   shipping: number;
   total: number;
+  expectedAmountPkr?: number;
+  verifiedAmountReceivedPkr?: number;
+  balanceDuePkr?: number;
+  overpaymentPkr?: number;
   currency?: 'PKR' | 'USD';
   fxRateApplied?: number;
   status: OrderStatus;
@@ -315,9 +361,38 @@ export interface PaymentTransactionRecord {
   provider: string;
   method: PaymentMethod;
   amountPkr: number;
-  status: 'Pending Verification' | 'Settled' | 'COD Pending' | 'Failed' | 'Refunded';
+  expectedAmountPkr?: number;
+  verifiedAmountReceivedPkr?: number;
+  balanceDuePkr?: number;
+  overpaymentPkr?: number;
+  overpaymentFlag?: boolean;
+  advanceDiscountPercent?: number;
+  advanceDiscountAmount?: number;
+  status:
+    | 'Pending Verification'
+    | 'Partially Paid'
+    | 'Overpaid'
+    | 'Settled'
+    | 'COD Pending'
+    | 'Failed'
+    | 'Cancelled'
+    | 'Expired'
+    | 'Refunded';
   externalReference?: string;
+  merchantTxnRef?: string;
   senderNumber?: string;
+  customerName?: string;
+  customerPhone?: string;
+  gatewayEnvironment?: 'sandbox' | 'production';
+  gatewayResponseCode?: string;
+  gatewayResponseMessage?: string;
+  attemptNumber?: number;
+  mismatchFlag?: boolean;
+  mismatchReason?: string;
+  lastInquiryAt?: string;
+  smsStatus?: SmsNotificationStatus;
+  smsProvider?: string;
+  smsMessageId?: string;
   createdAt: string;
   verifiedAt?: string;
   verifiedBy?: string;
@@ -330,8 +405,32 @@ export interface RefundRecord {
   transactionId?: string;
   amountPkr: number;
   reason: string;
-  status: 'Processed' | 'Pending';
+  status: 'Processed' | 'Pending' | 'Pending Manual Refund' | 'Failed';
+  providerConfirmed?: boolean;
+  provider?: string;
+  providerRefundRef?: string;
+  providerResponseCode?: string;
+  providerResponseMessage?: string;
+  refundMode?: 'api' | 'manual';
+  idempotencyKey?: string;
+  confirmedBy?: string;
+  confirmedAt?: string;
+  manualConfirmRef?: string;
   processedBy: string;
+  createdAt: string;
+}
+
+export interface SmsDeliveryLogRecord {
+  id: string;
+  dedupeKey: string;
+  orderId: string;
+  eventType: 'payment_confirmed' | 'refund_processed' | 'order_confirmed_cod';
+  provider: string;
+  recipientMasked: string;
+  messagePreview: string;
+  status: SmsNotificationStatus;
+  messageId?: string;
+  error?: string;
   createdAt: string;
 }
 
@@ -387,6 +486,8 @@ export interface StoreSettings {
   shippingFee: number;
   freeShippingThreshold: number;
   internationalShippingFee?: number;
+  advancePaymentDiscountEnabled?: boolean;
+  advancePaymentDiscountPercent?: 3 | 5;
   heroAnnouncement: string;
   promotions: StorePromotion[];
 }
@@ -405,6 +506,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   shippingFee: 250,
   freeShippingThreshold: 5000,
   internationalShippingFee: 4500,
+  advancePaymentDiscountEnabled: true,
+  advancePaymentDiscountPercent: 3,
   heroAnnouncement: 'Authentic Unstitched Lawn, Embroidered & Pure Boski Collections',
   promotions: [],
 };

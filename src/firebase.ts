@@ -3,6 +3,7 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
   getFirestore,
   initializeFirestore,
+  memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
   doc,
@@ -22,12 +23,23 @@ import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
-// Enable IndexedDB offline persistence for catalog, settings, and queued mutations
+// Auto-detect long-polling in browser environments so Firestore uses native WebChannel
+// when available and gracefully falls back to long-polling inside buffering proxies/iframes,
+// avoiding forced 20s hanging GET stalls that trigger 10s backend-unreachable warnings.
+const isBrowser = typeof window !== 'undefined';
+const transportSettings = isBrowser
+  ? {
+      experimentalAutoDetectLongPolling: true,
+    }
+  : {};
+
 let dbInstance: Firestore;
 try {
   dbInstance = initializeFirestore(
     app,
     {
+      ...transportSettings,
+      ignoreUndefinedProperties: true,
       localCache: persistentLocalCache({
         tabManager: persistentMultipleTabManager(),
       }),
@@ -35,7 +47,19 @@ try {
     firebaseConfig.firestoreDatabaseId
   );
 } catch {
-  dbInstance = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  try {
+    dbInstance = initializeFirestore(
+      app,
+      {
+        ...transportSettings,
+        ignoreUndefinedProperties: true,
+        localCache: memoryLocalCache(),
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    dbInstance = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
 }
 
 // CRITICAL: Named Firestore database instance with offline IndexedDB persistence
@@ -222,8 +246,17 @@ export async function testFirestoreConnection() {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn('Firestore operating in offline persistence mode.');
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : '';
+    const msg = error instanceof Error ? error.message : String(error);
+    if (
+      code === 'unavailable' ||
+      msg.includes('the client is offline') ||
+      msg.includes('Could not reach Cloud Firestore')
+    ) {
+      console.warn('Firestore backend temporarily unavailable; using local cache / offline persistence.');
     }
   }
 }

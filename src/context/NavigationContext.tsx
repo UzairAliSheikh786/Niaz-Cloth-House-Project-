@@ -18,6 +18,10 @@ export type PageRoute =
   | 'refund'
   | 'ux-reel'
   | 'track-order'
+  | 'cart'
+  | 'checkout'
+  | 'compare'
+  | 'legal'
   | 'not-found';
 
 export interface NavFilterParams {
@@ -135,6 +139,14 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       page = 'shop';
     } else if (path.includes('ux-reel') || path.includes('ux-states') || path === '/reel') {
       page = 'ux-reel';
+    } else if (path === '/cart' || path === '/cart/' || path === '/bag' || path === '/bag/') {
+      page = 'cart';
+    } else if (path === '/checkout' || path === '/checkout/') {
+      page = 'checkout';
+    } else if (path === '/compare' || path === '/compare/') {
+      page = 'compare';
+    } else if (path === '/legal' || path === '/legal/') {
+      page = 'legal';
     } else if (path.includes('track-order') || path === '/track') {
       page = 'track-order';
     } else if (path === '/' || path === '' || path === '/index.html' || path === '/home') {
@@ -275,6 +287,14 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       path = '/ux-reel';
     } else if (page === 'track-order') {
       path = '/track-order';
+    } else if (page === 'cart') {
+      path = '/cart';
+    } else if (page === 'checkout') {
+      path = '/checkout';
+    } else if (page === 'compare') {
+      path = '/compare';
+    } else if (page === 'legal') {
+      path = '/legal';
     }
 
     const queryString = query.toString();

@@ -4,12 +4,154 @@ import http from 'http';
 import path from 'path';
 import { getEnvConfig, ROOT_DIR, runEnvironmentValidation, STORE_CANONICAL_METADATA } from './server/config/env.ts';
 import { createNchApp } from './server/app.ts';
+import type { PersistentStore } from './server/store/persistentStore.ts';
 
-const { app, store } = createNchApp();
+function logStructured(level: 'INFO' | 'WARN' | 'ERROR' | 'CRITICAL', event: string, data: Record<string, unknown> = {}) {
+  const line = JSON.stringify({
+    level,
+    event,
+    timestamp: new Date().toISOString(),
+    ...data,
+  });
+  if (level === 'ERROR' || level === 'CRITICAL') console.error(line);
+  else if (level === 'WARN') console.warn(line);
+  else console.log(line);
+}
+
+export async function gracefulShutdown(
+  signal: string,
+  httpServer: http.Server,
+  targetStore: PersistentStore,
+  timeoutMs = 15_000
+): Promise<{ success: boolean; timedOut: boolean }> {
+  logStructured('INFO', 'SHUTDOWN_INITIATED', { signal, timeoutMs });
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const work = (async () => {
+    // Stop accepting new HTTP connections and allow active requests to finish
+    await new Promise<void>((resolve) => {
+      if (!httpServer.listening) {
+        resolve();
+        return;
+      }
+      httpServer.close((err) => {
+        if (err) {
+          logStructured('ERROR', 'HTTP_SERVER_CLOSE_ERROR', {
+            errorName: err.name,
+            errorMessage: err.message,
+          });
+        }
+        resolve();
+      });
+      if (typeof httpServer.closeIdleConnections === 'function') {
+        httpServer.closeIdleConnections();
+      }
+    });
+
+    // Wait for pending persistent-store mutations to complete cleanly
+    await targetStore.flush();
+  })();
+
+  const timeoutPromise = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      logStructured('CRITICAL', 'SHUTDOWN_TIMEOUT', { signal, timeoutMs });
+      resolve();
+    }, timeoutMs);
+    if (typeof timer.unref === 'function') timer.unref();
+  });
+
+  try {
+    await Promise.race([work, timeoutPromise]);
+  } catch (err) {
+    logStructured('CRITICAL', 'SHUTDOWN_ERROR', {
+      signal,
+      errorName: err instanceof Error ? err.name : 'UnknownError',
+      errorMessage: err instanceof Error ? err.message : 'Shutdown failure',
+    });
+    return { success: false, timedOut };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+
+  logStructured(timedOut ? 'WARN' : 'INFO', 'SHUTDOWN_COMPLETE', { signal, timedOut });
+  return { success: !timedOut, timedOut };
+}
+
+const { app, store, orderService } = createNchApp();
+let isShuttingDown = false;
+let activeHttpServer: http.Server | null = null;
+let reservationExpiryTimer: ReturnType<typeof setInterval> | null = null;
+
+function registerProcessHandlers(httpServer: http.Server, targetStore: PersistentStore) {
+  const triggerShutdown = (signal: string) => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+    if (reservationExpiryTimer) {
+      clearInterval(reservationExpiryTimer);
+      reservationExpiryTimer = null;
+    }
+    void gracefulShutdown(signal, httpServer, targetStore).then(({ success }) => {
+      process.exit(success ? 0 : 1);
+    });
+  };
+
+  process.on('SIGTERM', () => triggerShutdown('SIGTERM'));
+  process.on('SIGINT', () => triggerShutdown('SIGINT'));
+
+  process.on('unhandledRejection', (reason) => {
+    logStructured('CRITICAL', 'UNHANDLED_REJECTION', {
+      errorName: reason instanceof Error ? reason.name : typeof reason,
+      errorMessage: reason instanceof Error ? reason.message : 'Unhandled promise rejection',
+    });
+  });
+
+  process.on('uncaughtException', (err) => {
+    logStructured('CRITICAL', 'UNCAUGHT_EXCEPTION', {
+      errorName: err.name,
+      errorMessage: err.message,
+    });
+    if (!isShuttingDown) {
+      isShuttingDown = true;
+      void gracefulShutdown('uncaughtException', httpServer, targetStore, 5_000).finally(() => {
+        process.exit(1);
+      });
+    }
+  });
+}
 
 async function startServer() {
   const cfg = getEnvConfig();
+  const validation = runEnvironmentValidation();
+
+  // Fail closed in production before binding port or serving traffic on any core config failure.
+  // If ONLY ADMIN_MFA_ENCRYPTION_KEY is missing, keep mfaEncryptionKey strictly empty (MFA fails closed
+  // with zero fallback to ADMIN_SESSION_SECRET), log CRITICAL, and still bind PORT so existing
+  // Cloud Run revisions do not crash with HEALTH_CHECK_CONTAINER_ERROR.
+  if (cfg.isProduction && validation.overallStatus === 'FAILED') {
+    const fatalErrors = validation.errors.filter(
+      (err) => !err.includes('ADMIN_MFA_ENCRYPTION_KEY')
+    );
+    const line = JSON.stringify({
+      level: 'CRITICAL',
+      event: fatalErrors.length > 0 ? 'STARTUP_VALIDATION_FAILED' : 'MFA_ENCRYPTION_KEY_MISSING',
+      timestamp: new Date().toISOString(),
+      environmentMode: validation.environmentMode,
+      errors: validation.errors,
+    });
+    if (fatalErrors.length > 0) {
+      process.stderr.write(`${line}\n`, () => {
+        process.exit(1);
+      });
+      return;
+    }
+    process.stderr.write(`${line}\n`);
+  }
+
   const httpServer = http.createServer(app);
+  activeHttpServer = httpServer;
+  registerProcessHandlers(httpServer, store);
 
   if (cfg.isProduction) {
     const distDir = path.resolve(ROOT_DIR, 'dist');
@@ -119,8 +261,30 @@ async function startServer() {
     });
   }
 
+  // Periodically expire abandoned unpaid online order reservations (default: 60 min TTL)
+  if (cfg.nodeEnv !== 'test') {
+    const expiryIntervalMs = 15 * 60 * 1000;
+    reservationExpiryTimer = setInterval(() => {
+      if (isShuttingDown) return;
+      void orderService
+        .expireAbandonedPendingOrders({ maxAgeMinutes: 60, actor: 'system:reservation-expiry' })
+        .then((res) => {
+          if (res.expiredCount > 0) {
+            logStructured('INFO', 'ABANDONED_ORDERS_EXPIRED', res);
+          }
+        })
+        .catch((err) => {
+          logStructured('WARN', 'ABANDONED_ORDER_EXPIRY_ERROR', {
+            errorName: err instanceof Error ? err.name : 'UnknownError',
+          });
+        });
+    }, expiryIntervalMs);
+    if (typeof reservationExpiryTimer.unref === 'function') {
+      reservationExpiryTimer.unref();
+    }
+  }
+
   httpServer.listen(cfg.port, '0.0.0.0', () => {
-    const validation = runEnvironmentValidation();
     console.log(
       `[NCH Server] ${STORE_CANONICAL_METADATA.name} (Est. ${STORE_CANONICAL_METADATA.founded}) listening on http://0.0.0.0:${cfg.port} [${validation.environmentMode}] | Readiness: ${validation.overallStatus} | Products: ${store.getSnapshot().products.length}`
     );
@@ -128,9 +292,12 @@ async function startServer() {
 }
 
 startServer().catch((err) => {
-  console.error('[NCH Server] Startup failure:', err);
+  logStructured('CRITICAL', 'STARTUP_FAILURE', {
+    errorName: err instanceof Error ? err.name : 'UnknownError',
+    errorMessage: err instanceof Error ? err.message : 'Fatal startup error',
+  });
   process.exit(1);
 });
 
-export { app, store };
+export { activeHttpServer, app, store };
 export default app;

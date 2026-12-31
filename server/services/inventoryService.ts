@@ -24,14 +24,15 @@ export function createInventoryService(store: PersistentStore) {
     fabric?: string;
     season?: string;
     search?: string;
+    sortBy?: string;
     inStockOnly?: boolean;
     includeArchived?: boolean;
   }) {
     const snap = store.getSnapshot();
     const page = Math.max(1, Number(params.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(params.limit) || 24));
+    const limit = Math.min(200, Math.max(1, Number(params.limit) || 24));
     const gender = sanitizeString(params.gender, 40);
-    const fabric = sanitizeString(params.fabric, 60);
+    const fabric = sanitizeString(params.fabric, 80);
     const season = sanitizeString(params.season, 40);
     const q = sanitizeString(params.search, 120).toLowerCase();
 
@@ -39,7 +40,7 @@ export function createInventoryService(store: PersistentStore) {
       if (!params.includeArchived && p.archived) return false;
       if (params.inStockOnly && (!p.inStock || (p.stockQuantity ?? 0) <= 0)) return false;
       if (gender && gender !== 'All' && p.gender !== gender) return false;
-      if (fabric && fabric !== 'All' && p.fabric !== fabric) return false;
+      if (fabric && fabric !== 'All' && p.fabric.toLowerCase() !== fabric.toLowerCase()) return false;
       if (season && season !== 'All' && p.season !== season) return false;
       if (q) {
         const hay = `${p.title} ${p.fabric} ${p.collection} ${p.brand || ''} ${p.sku || ''} ${p.subtitle || ''}`.toLowerCase();
@@ -48,11 +49,20 @@ export function createInventoryService(store: PersistentStore) {
       return true;
     });
 
-    const total = filtered.length;
+    const sortBy = params.sortBy || 'featured';
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortBy === 'price-asc') return a.price - b.price;
+      if (sortBy === 'price-desc') return b.price - a.price;
+      if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
+      if (sortBy === 'newest') return (b.newArrival ? 1 : 0) - (a.newArrival ? 1 : 0);
+      return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+    });
+
+    const total = sorted.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const safePage = Math.min(page, totalPages);
     const start = (safePage - 1) * limit;
-    const items = filtered.slice(start, start + limit);
+    const items = sorted.slice(start, start + limit);
 
     return {
       items,
@@ -93,15 +103,71 @@ export function createInventoryService(store: PersistentStore) {
       if (idx >= 0) {
         const existing = state.products[idx];
         const prevStock = existing.stockQuantity ?? 0;
+        const nextFabric = raw.fabric ? sanitizeString(String(raw.fabric), 80) : existing.fabric;
+        const allowedGenders = ['Men', 'Women', 'Unisex'] as const;
+        const nextGender =
+          raw.gender && allowedGenders.includes(raw.gender) ? raw.gender : existing.gender;
+        const nextGallery = Array.isArray(raw.galleryImages)
+          ? raw.galleryImages
+              .filter((g): g is string => typeof g === 'string' && !g.startsWith('data:image/'))
+              .map((g) => sanitizeString(g, 400))
+              .filter(Boolean)
+          : existing.galleryImages;
         const nextProduct: Product = {
           ...existing,
-          ...raw,
           id,
+          sku: raw.sku !== undefined ? sanitizeString(raw.sku, 60) || existing.sku : existing.sku,
           title,
+          slug: raw.slug !== undefined ? sanitizeString(raw.slug, 180) || existing.slug : existing.slug,
+          subtitle: raw.subtitle !== undefined ? sanitizeString(raw.subtitle, 180) : existing.subtitle,
+          gender: nextGender,
+          brand: raw.brand !== undefined ? sanitizeString(raw.brand, 80) : existing.brand,
+          craftType: raw.craftType !== undefined ? raw.craftType : existing.craftType,
+          fabric: nextFabric || existing.fabric,
+          collection: raw.collection !== undefined ? sanitizeString(raw.collection, 100) : existing.collection,
+          season: raw.season !== undefined ? raw.season : existing.season,
           price: Math.round(price),
+          originalPrice:
+            raw.originalPrice !== undefined
+              ? raw.originalPrice && raw.originalPrice > price
+                ? Math.round(raw.originalPrice)
+                : undefined
+              : existing.originalPrice,
+          costPrice:
+            raw.costPrice !== undefined && Number.isFinite(raw.costPrice) && raw.costPrice >= 0
+              ? Math.round(raw.costPrice)
+              : existing.costPrice,
           stockQuantity: stockQty,
+          lowStockThreshold:
+            raw.lowStockThreshold !== undefined && Number.isFinite(raw.lowStockThreshold)
+              ? Math.max(0, Math.floor(raw.lowStockThreshold))
+              : existing.lowStockThreshold,
+          supplierId: raw.supplierId !== undefined ? sanitizeString(raw.supplierId, 80) : existing.supplierId,
+          archived: typeof raw.archived === 'boolean' ? raw.archived : existing.archived,
           inStock: typeof raw.inStock === 'boolean' ? raw.inStock && stockQty > 0 : stockQty > 0,
+          featured: typeof raw.featured === 'boolean' ? raw.featured : existing.featured,
+          newArrival: typeof raw.newArrival === 'boolean' ? raw.newArrival : existing.newArrival,
           primaryImage: primaryImg || existing.primaryImage,
+          galleryImages: nextGallery.length > 0 ? nextGallery : existing.galleryImages,
+          description: raw.description !== undefined ? sanitizeString(raw.description, 1200) : existing.description,
+          cutDetails: raw.cutDetails && typeof raw.cutDetails === 'object' ? raw.cutDetails : existing.cutDetails,
+          weightGrade: raw.weightGrade !== undefined ? sanitizeString(raw.weightGrade, 80) : existing.weightGrade,
+          fabricWeight: raw.fabricWeight !== undefined ? sanitizeString(raw.fabricWeight, 80) : existing.fabricWeight,
+          fabricWeightCategory:
+            raw.fabricWeightCategory !== undefined ? raw.fabricWeightCategory : existing.fabricWeightCategory,
+          threadCount: raw.threadCount !== undefined ? sanitizeString(raw.threadCount, 80) : existing.threadCount,
+          threadCountCategory:
+            raw.threadCountCategory !== undefined ? raw.threadCountCategory : existing.threadCountCategory,
+          weaveType: raw.weaveType !== undefined ? sanitizeString(raw.weaveType, 80) : existing.weaveType,
+          weaveTypeCategory:
+            raw.weaveTypeCategory !== undefined ? raw.weaveTypeCategory : existing.weaveTypeCategory,
+          color: raw.color !== undefined ? sanitizeString(raw.color, 60) : existing.color,
+          colorHex: raw.colorHex !== undefined ? sanitizeString(raw.colorHex, 20) : existing.colorHex,
+          colorOptions: Array.isArray(raw.colorOptions) ? raw.colorOptions : existing.colorOptions,
+          designOptions: Array.isArray(raw.designOptions) ? raw.designOptions : existing.designOptions,
+          care: raw.care && typeof raw.care === 'object' ? raw.care : existing.care,
+          heritageNotes:
+            raw.heritageNotes !== undefined ? sanitizeString(raw.heritageNotes, 600) : existing.heritageNotes,
         };
         state.products[idx] = nextProduct;
         if (prevStock !== stockQty) {
@@ -136,7 +202,7 @@ export function createInventoryService(store: PersistentStore) {
         gender: raw.gender === 'Men' || raw.gender === 'Women' || raw.gender === 'Unisex' ? raw.gender : 'Men',
         brand: raw.brand ? sanitizeString(raw.brand, 80) : 'Niaz Cloth House',
         craftType: raw.craftType || 'Plain / Solid',
-        fabric: raw.fabric || 'Cotton',
+        fabric: sanitizeString(String(raw.fabric || 'Cotton'), 80) || 'Cotton',
         collection: sanitizeString(raw.collection || 'Heritage Collection', 100),
         season: raw.season || 'All Season',
         price: Math.round(price),
@@ -411,9 +477,39 @@ export function createInventoryService(store: PersistentStore) {
     return { updatedCount };
   }
 
+  async function setProductArchived(
+    productId: string,
+    archived: boolean,
+    actor: string
+  ): Promise<Product> {
+    return store.withMutation((state) => {
+      const prod = state.products.find((p) => p.id === productId);
+      if (!prod) {
+        throw new InventoryServiceError(404, 'Product not found.');
+      }
+      prod.archived = Boolean(archived);
+      state.stockMovements.unshift({
+        id: `mov-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        timestamp: new Date().toISOString(),
+        productId: prod.id,
+        sku: prod.sku || prod.id,
+        productTitle: prod.title,
+        type: 'manual_adjustment',
+        delta: 0,
+        previousStock: prod.stockQuantity ?? 0,
+        newStock: prod.stockQuantity ?? 0,
+        referenceId: archived ? 'PRODUCT-ARCHIVE' : 'PRODUCT-RESTORE',
+        actor,
+        note: archived ? 'Product archived from storefront' : 'Product restored to storefront',
+      });
+      return prod;
+    });
+  }
+
   return {
     queryProducts,
     upsertProduct,
+    setProductArchived,
     adjustStock,
     addSupplier,
     createPurchaseOrder,

@@ -29,7 +29,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        (request.auth.token.email in ['uzairaliuzairali640@gmail.com', 'admin@nch.com', 'admin@niazclothhouse.com'] &&
+        request.auth.token.admin == true ||
+        (request.auth.token.email == 'uzairaliuzairali640@gmail.com' &&
          request.auth.token.email_verified == true) ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
@@ -39,10 +40,25 @@ service cloud.firestore {
       return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidStringItem(val, idx, maxItemLen) {
+      return val.size() <= idx || (val[idx] is string && val[idx].size() <= maxItemLen);
+    }
+
     function isValidStringList(val, maxItems, maxItemLen) {
       return val is list
         && val.size() <= maxItems
-        && (val.size() == 0 || (val[0] is string && val[0].size() <= maxItemLen));
+        && isValidStringItem(val, 0, maxItemLen)
+        && isValidStringItem(val, 1, maxItemLen)
+        && isValidStringItem(val, 2, maxItemLen)
+        && isValidStringItem(val, 3, maxItemLen)
+        && isValidStringItem(val, 4, maxItemLen)
+        && isValidStringItem(val, 5, maxItemLen)
+        && isValidStringItem(val, 6, maxItemLen)
+        && isValidStringItem(val, 7, maxItemLen)
+        && isValidStringItem(val, 8, maxItemLen)
+        && isValidStringItem(val, 9, maxItemLen)
+        && isValidStringItem(val, 10, maxItemLen)
+        && isValidStringItem(val, 11, maxItemLen);
     }
 
     function isValidGenderList(val) {
@@ -83,29 +99,64 @@ service cloud.firestore {
         && (!('lastActiveAt' in data) || (data.lastActiveAt is string && data.lastActiveAt.size() <= 64));
     }
 
-    function isValidOrderRecord(data, orderId) {
-      return data.keys().hasAll(['id', 'customer', 'items', 'subtotal', 'shipping', 'total', 'status', 'paymentMethod'])
-        && data.keys().hasOnly([
-          'id',
-          'userId',
-          'date',
-          'customer',
-          'items',
-          'subtotal',
-          'discountTotal',
-          'promotionTitle',
-          'shipping',
-          'total',
-          'currency',
-          'fxRateApplied',
-          'status',
-          'paymentMethod',
-          'paymentDetails',
-          'idempotencyKey',
-          'auditEvents',
-          'offlineQueued',
-          'createdAt'
+    function isValidCustomerPaymentDetails(details) {
+      return details is map
+        && details.keys().hasOnly(['transactionId', 'senderNumber', 'paymentStatus'])
+        && (!('transactionId' in details) || (details.transactionId is string && details.transactionId.size() <= 80))
+        && (!('senderNumber' in details) || (details.senderNumber is string && details.senderNumber.size() <= 32))
+        && (!('paymentStatus' in details) || details.paymentStatus in ['COD (Pending Collection)', 'Pending Verification']);
+    }
+
+    function isValidAdminPaymentDetails(details) {
+      return details is map
+        && details.keys().hasOnly([
+          'transactionId',
+          'senderNumber',
+          'paymentStatus',
+          'paidAt',
+          'cancelledAt',
+          'expiresAt',
+          'failureReason',
+          'gatewayProvider',
+          'gatewayEnvironment',
+          'merchantTxnRef',
+          'gatewayReference',
+          'gatewayResponseCode',
+          'gatewayResponseMessage',
+          'mismatchFlag',
+          'mismatchReason',
+          'expectedAmountPkr',
+          'verifiedAmountReceivedPkr',
+          'balanceDuePkr',
+          'overpaymentPkr',
+          'overpaymentFlag',
+          'smsNotification'
         ])
+        && (!('transactionId' in details) || (details.transactionId is string && details.transactionId.size() <= 120))
+        && (!('senderNumber' in details) || (details.senderNumber is string && details.senderNumber.size() <= 32))
+        && (!('paymentStatus' in details) || details.paymentStatus in [
+          'Pending Verification',
+          'COD (Pending Collection)',
+          'Paid',
+          'Partially Paid',
+          'Overpaid',
+          'Failed',
+          'Cancelled',
+          'Expired',
+          'Refunded',
+          'Partially Refunded'
+        ])
+        && (!('mismatchFlag' in details) || details.mismatchFlag is bool)
+        && (!('overpaymentFlag' in details) || details.overpaymentFlag is bool)
+        && (!('mismatchReason' in details) || (details.mismatchReason is string && details.mismatchReason.size() <= 500))
+        && (!('expectedAmountPkr' in details) || (details.expectedAmountPkr is number && details.expectedAmountPkr >= 0))
+        && (!('verifiedAmountReceivedPkr' in details) || (details.verifiedAmountReceivedPkr is number && details.verifiedAmountReceivedPkr >= 0))
+        && (!('balanceDuePkr' in details) || (details.balanceDuePkr is number && details.balanceDuePkr >= 0))
+        && (!('overpaymentPkr' in details) || (details.overpaymentPkr is number && details.overpaymentPkr >= 0));
+    }
+
+    function isValidBaseOrderFields(data, orderId) {
+      return data.keys().hasAll(['id', 'customer', 'items', 'subtotal', 'shipping', 'total', 'status', 'paymentMethod'])
         && data.id is string && data.id == orderId && isValidId(data.id)
         && (!('userId' in data) || (data.userId is string && data.userId.size() <= 128))
         && data.customer is map
@@ -128,9 +179,78 @@ service cloud.firestore {
         && (!('currency' in data) || data.currency in ['PKR', 'USD']);
     }
 
+    function isValidCustomerOrderRecord(data, orderId) {
+      return isValidBaseOrderFields(data, orderId)
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'date',
+          'customer',
+          'items',
+          'subtotal',
+          'discountTotal',
+          'promotionTitle',
+          'shipping',
+          'total',
+          'currency',
+          'fxRateApplied',
+          'status',
+          'paymentMethod',
+          'paymentDetails',
+          'idempotencyKey',
+          'auditEvents',
+          'offlineQueued',
+          'createdAt'
+        ])
+        && data.status == 'Pending'
+        && (!('paymentDetails' in data) || isValidCustomerPaymentDetails(data.paymentDetails));
+    }
+
+    function isValidAdminOrderRecord(data, orderId) {
+      return isValidBaseOrderFields(data, orderId)
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'date',
+          'customer',
+          'items',
+          'subtotal',
+          'discountTotal',
+          'promoDiscountAmount',
+          'advanceDiscountPercent',
+          'advanceDiscountAmount',
+          'advanceDiscountRateSnapshot',
+          'promotionTitle',
+          'shipping',
+          'total',
+          'expectedAmountPkr',
+          'verifiedAmountReceivedPkr',
+          'balanceDuePkr',
+          'overpaymentPkr',
+          'currency',
+          'fxRateApplied',
+          'status',
+          'paymentMethod',
+          'paymentDetails',
+          'idempotencyKey',
+          'auditEvents',
+          'offlineQueued',
+          'createdAt'
+        ])
+        && (!('promoDiscountAmount' in data) || (data.promoDiscountAmount is number && data.promoDiscountAmount >= 0))
+        && (!('advanceDiscountPercent' in data) || data.advanceDiscountPercent in [0, 3, 5])
+        && (!('advanceDiscountAmount' in data) || (data.advanceDiscountAmount is number && data.advanceDiscountAmount >= 0))
+        && (!('advanceDiscountRateSnapshot' in data) || data.advanceDiscountRateSnapshot in [0, 3, 5])
+        && (!('expectedAmountPkr' in data) || (data.expectedAmountPkr is number && data.expectedAmountPkr >= 0))
+        && (!('verifiedAmountReceivedPkr' in data) || (data.verifiedAmountReceivedPkr is number && data.verifiedAmountReceivedPkr >= 0))
+        && (!('balanceDuePkr' in data) || (data.balanceDuePkr is number && data.balanceDuePkr >= 0))
+        && (!('overpaymentPkr' in data) || (data.overpaymentPkr is number && data.overpaymentPkr >= 0))
+        && (!('paymentDetails' in data) || isValidAdminPaymentDetails(data.paymentDetails));
+    }
+
     function isValidReview(data, reviewId) {
       return data.keys().hasAll(['id', 'authorName', 'rating', 'comment', 'createdAt'])
-        && data.keys().hasOnly(['id', 'productId', 'authorUid', 'authorName', 'city', 'rating', 'title', 'comment', 'verified', 'createdAt'])
+        && data.keys().hasOnly(['id', 'productId', 'authorUid', 'authorName', 'city', 'rating', 'title', 'comment', 'verified', 'verifiedBuyer', 'createdAt'])
         && data.id is string && data.id == reviewId && isValidId(data.id)
         && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
         && data.rating is number && data.rating >= 1 && data.rating <= 5
@@ -140,7 +260,8 @@ service cloud.firestore {
         && (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128))
         && (!('city' in data) || (data.city is string && data.city.size() <= 80))
         && (!('title' in data) || (data.title is string && data.title.size() <= 140))
-        && (!('verified' in data) || data.verified is bool);
+        && (!('verified' in data) || data.verified is bool)
+        && (!('verifiedBuyer' in data) || data.verifiedBuyer is bool);
     }
 
     function isValidNotificationSubscription(data, userId) {
@@ -248,7 +369,7 @@ service cloud.firestore {
         && data.targetUrl is string && data.targetUrl.size() > 0 && data.targetUrl.size() <= 256
         && data.matchedRecipientsCount is number && data.matchedRecipientsCount >= 0
         && data.fcmTokensTargetedCount is number && data.fcmTokensTargetedCount >= 0
-        && data.status in ['scheduled', 'dispatched', 'archived']
+        && data.status in ['scheduled', 'queued_in_app', 'dispatched', 'archived']
         && data.createdByUid is string && data.createdByUid.size() > 0 && data.createdByUid.size() <= 128
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -436,8 +557,8 @@ service cloud.firestore {
 
     // Admin Push Campaigns for New Fabric Arrivals & Seasonal Sales
     match /pushCampaigns/{campaignId} {
-      allow get: if isValidId(campaignId) && (isAdmin() || existing().status == 'dispatched');
-      allow list: if isAdmin() || existing().status == 'dispatched';
+      allow get: if isValidId(campaignId) && (isAdmin() || existing().status in ['dispatched', 'queued_in_app']);
+      allow list: if isAdmin() || existing().status in ['dispatched', 'queued_in_app'];
       allow create: if isAdmin()
                     && isValidId(campaignId)
                     && isValidPushCampaign(incoming(), campaignId)
@@ -467,22 +588,20 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(campaignId);
     }
 
-    // Orders Collection: Anti-Tampering & Strict Ownership
+    // Orders Collection: Anti-Tampering, Strict Nested paymentDetails Allowlists & Ownership
     match /orders/{orderId} {
       allow create: if isValidId(orderId)
-                    && isValidOrderRecord(incoming(), orderId)
                     && (
-                      isAdmin() ||
+                      (isAdmin() && isValidAdminOrderRecord(incoming(), orderId)) ||
                       (
                         isSignedIn()
                         && incoming().userId == request.auth.uid
-                        && incoming().status == 'Pending'
-                        && (!('paymentDetails' in incoming()) || !('paymentStatus' in incoming().paymentDetails) || incoming().paymentDetails.paymentStatus in ['COD (Pending Collection)', 'Pending Verification'])
+                        && isValidCustomerOrderRecord(incoming(), orderId)
                       )
                     );
       allow get: if isValidId(orderId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
       allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
-      allow update: if isAdmin() && isValidId(orderId) && isValidOrderRecord(incoming(), orderId);
+      allow update: if isAdmin() && isValidId(orderId) && isValidAdminOrderRecord(incoming(), orderId);
       allow delete: if isAdmin() && isValidId(orderId);
     }
 
@@ -494,7 +613,10 @@ service cloud.firestore {
                     && isValidId(reviewId)
                     && isValidReview(incoming(), reviewId)
                     && (!('authorUid' in incoming()) || incoming().authorUid == request.auth.uid)
-                    && (isAdmin() || !('verified' in incoming()) || incoming().verified == false);
+                    && (isAdmin() || (
+                      (!('verified' in incoming()) || incoming().verified == false) &&
+                      (!('verifiedBuyer' in incoming()) || incoming().verifiedBuyer == false)
+                    ));
       allow update: if isAdmin() && isValidId(reviewId) && isValidReview(incoming(), reviewId);
       allow delete: if isAdmin() && isValidId(reviewId);
     }
@@ -513,10 +635,10 @@ service cloud.firestore {
       allow write: if isValidId(productId) && isAdmin();
     }
 
-    // Video Generations
+    // Video Generations (Owner or Admin Read Access)
     match /videoGenerations/{videoId} {
-      allow get: if isValidId(videoId);
-      allow list: if true;
+      allow get: if isValidId(videoId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
       allow create: if isSignedIn()
                     && isValidId(videoId)
                     && incoming().keys().hasAll(['id', 'userId', 'prompt', 'aspectRatio'])

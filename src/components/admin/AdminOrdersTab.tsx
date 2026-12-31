@@ -11,6 +11,7 @@ import {
 import type { Order, OrderStatus, PaymentMethod, Product } from '../../types';
 import { DomainOrder } from '../../core';
 import { formatPKR } from '../../context/ShopContext';
+import { formatDisplayPaymentStatus } from '../checkout/CheckoutOrderReceipt';
 
 const ALL_STATUSES: Array<'All' | OrderStatus> = [
   'All',
@@ -40,6 +41,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
   showToast,
 }) => {
   const [statusFilter, setStatusFilter] = useState<'All' | OrderStatus>('All');
+  const [paymentFilter, setPaymentFilter] = useState<'All' | 'COD' | 'Online'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedAuditId, setExpandedAuditId] = useState<string | null>(null);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
@@ -57,6 +59,8 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
 
   const filteredOrders = orders.filter((o) => {
     if (statusFilter !== 'All' && o.status !== statusFilter) return false;
+    if (paymentFilter === 'COD' && o.paymentMethod !== 'Cash on Delivery') return false;
+    if (paymentFilter === 'Online' && o.paymentMethod !== 'EasyPaisa' && o.paymentMethod !== 'JazzCash') return false;
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
     return (
@@ -107,17 +111,21 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
       status: 'Pending',
       paymentMethod: manualForm.paymentMethod,
     };
-    await onCreateManualOrder(manualOrder);
-    setIsManualModalOpen(false);
-    setManualForm({
-      fullName: '',
-      phone: '',
-      city: 'Rawalpindi',
-      address: '',
-      productId: products[0]?.id || '',
-      quantity: 1,
-      paymentMethod: 'Cash on Delivery',
-    });
+    try {
+      await onCreateManualOrder(manualOrder);
+      setIsManualModalOpen(false);
+      setManualForm({
+        fullName: '',
+        phone: '',
+        city: 'Rawalpindi',
+        address: '',
+        productId: products[0]?.id || '',
+        quantity: 1,
+        paymentMethod: 'Cash on Delivery',
+      });
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to record manual order.');
+    }
   };
 
   return (
@@ -146,21 +154,43 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 text-[11px]">
-          {ALL_STATUSES.map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-2.5 py-1 border font-semibold transition-colors ${
-                statusFilter === st
-                  ? 'bg-[#D4AF37] text-[#060608] border-[#D4AF37] font-bold'
-                  : 'bg-[#121216] text-[#B8B0A2] border-white/10 hover:text-[#F7F4EE] hover:border-white/25'
-              }`}
-            >
-              {st} ({st === 'All' ? orders.length : orders.filter((o) => o.status === st).length})
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap gap-1.5">
+            {ALL_STATUSES.map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-2.5 py-1 border font-semibold transition-colors ${
+                  statusFilter === st
+                    ? 'bg-[#D4AF37] text-[#060608] border-[#D4AF37] font-bold'
+                    : 'bg-[#121216] text-[#B8B0A2] border-white/10 hover:text-[#F7F4EE] hover:border-white/25'
+                }`}
+              >
+                {st} ({st === 'All' ? orders.length : orders.filter((o) => o.status === st).length})
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1">
+            {([
+              { id: 'All', label: 'All Payments' },
+              { id: 'COD', label: 'COD' },
+              { id: 'Online', label: 'Online (EP/JC)' },
+            ] as const).map((pm) => (
+              <button
+                key={pm.id}
+                type="button"
+                onClick={() => setPaymentFilter(pm.id)}
+                className={`px-2.5 py-1 border font-semibold transition-colors ${
+                  paymentFilter === pm.id
+                    ? 'bg-[#D4AF37]/20 text-[#D4AF37] border-[#D4AF37]/60'
+                    : 'bg-[#121216] text-[#B8B0A2] border-white/10 hover:text-[#F7F4EE]'
+                }`}
+              >
+                {pm.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -236,8 +266,59 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                     <span className="font-semibold text-[#F7F4EE]">Items: </span>
                     {order.items.map((it) => `${it.product.title} × ${it.quantity}`).join(' · ')}
                   </div>
-                  <div className="font-mono text-[#8C8478]">
-                    {order.paymentMethod} · {order.paymentDetails?.paymentStatus || 'Recorded'}
+                  <div className="font-mono text-[#8C8478] text-right">
+                    <div>
+                      {order.paymentMethod} ·{' '}
+                      <span
+                        className={
+                          order.paymentDetails?.paymentStatus === 'Paid'
+                            ? 'text-emerald-300 font-semibold'
+                            : order.paymentDetails?.paymentStatus === 'Failed' ||
+                              order.paymentDetails?.paymentStatus === 'Cancelled' ||
+                              order.paymentDetails?.paymentStatus === 'Overpaid'
+                            ? 'text-red-300 font-semibold'
+                            : 'text-[#D4AF37]'
+                        }
+                      >
+                        {formatDisplayPaymentStatus(
+                          order.paymentDetails?.paymentStatus,
+                          order.paymentMethod
+                        )}
+                      </span>
+                    </div>
+                    {Number(order.advanceDiscountAmount) > 0 && (
+                      <div className="text-[10px] text-emerald-300 font-semibold">
+                        Advance Discount ({order.advanceDiscountPercent || 0}%): -{formatPKR(Number(order.advanceDiscountAmount))}
+                      </div>
+                    )}
+                    <div className="text-[10px] text-[#B8B0A2]">
+                      Expected: {formatPKR(order.expectedAmountPkr ?? order.total)} · Received:{' '}
+                      {formatPKR(
+                        order.verifiedAmountReceivedPkr ??
+                          order.paymentDetails?.verifiedAmountReceivedPkr ??
+                          (order.paymentDetails?.paymentStatus === 'Paid' ? order.total : 0)
+                      )}
+                    </div>
+                    {(order.balanceDuePkr ?? order.paymentDetails?.balanceDuePkr ?? 0) > 0 && (
+                      <div className="text-[10px] text-amber-300 font-semibold">
+                        Balance Due: {formatPKR(order.balanceDuePkr ?? order.paymentDetails?.balanceDuePkr ?? 0)}
+                      </div>
+                    )}
+                    {(order.overpaymentPkr ?? order.paymentDetails?.overpaymentPkr ?? 0) > 0 && (
+                      <div className="text-[10px] text-red-300 font-semibold">
+                        Overpaid (Review): +{formatPKR(order.overpaymentPkr ?? order.paymentDetails?.overpaymentPkr ?? 0)}
+                      </div>
+                    )}
+                    {(order.paymentDetails?.gatewayReference ||
+                      order.paymentDetails?.merchantTxnRef ||
+                      order.paymentDetails?.transactionId) && (
+                      <div className="text-[10px] text-[#B8B0A2]">
+                        Ref:{' '}
+                        {order.paymentDetails.gatewayReference ||
+                          order.paymentDetails.merchantTxnRef ||
+                          order.paymentDetails.transactionId}
+                      </div>
+                    )}
                   </div>
                 </div>
 

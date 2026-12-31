@@ -201,7 +201,7 @@ export const ReviewProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // 1. Save in client-side IndexedDB for zero-latency instant updates
       const createdReview = await addReviewToDB({
         ...reviewData,
-        verifiedBuyer: true,
+        verifiedBuyer: false,
       });
 
       // 2. Update reactive state immediately and invalidate memoized review page cache

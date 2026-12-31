@@ -25,7 +25,7 @@ export interface SyncBatch {
 export const STORE_WHATSAPP_NUMBER = '923346565636'; // 0334-6565636
 export const STORE_ADDRESS = 'Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi';
 export const STORE_NAME = 'Niaz Cloth House (Since 1970)';
-export const STORE_BASE_URL = 'https://nch.com';
+export const STORE_BASE_URL = 'https://niazcloth.ai.studio';
 
 export function getStoreBaseUrl(explicitBaseUrl?: string): string {
   if (explicitBaseUrl && explicitBaseUrl.trim()) {

@@ -14,16 +14,9 @@ import {
 } from '../types';
 import { INITIAL_PRODUCTS } from '../data/products';
 import { db, auth } from '../firebase';
-import { onAuthStateChanged } from 'firebase/auth';
 import {
-  collection,
   doc,
-  onSnapshot,
-  query,
-  where,
-  limit,
   setDoc,
-  deleteDoc,
   QueryDocumentSnapshot,
   DocumentData,
 } from 'firebase/firestore';
@@ -116,7 +109,12 @@ interface ShopContextType {
   addToCart: (
     product: ProductCardItem,
     quantity?: number,
-    options?: { selectedColor?: string; selectedColorHex?: string; selectedDesign?: string }
+    options?: {
+      selectedColor?: string;
+      selectedColorHex?: string;
+      selectedDesign?: string;
+      openDrawer?: boolean;
+    }
   ) => void;
   updateCartQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
@@ -135,10 +133,11 @@ interface ShopContextType {
   updateOrderStatus: (orderId: string, status: OrderStatus, note?: string) => Promise<Order | void>;
   updateOrderDetails: (orderId: string, details: Partial<Order>) => Promise<void>;
   deleteOrder: (orderId: string) => Promise<void>;
-  createManualOrder: (order: Order) => Promise<void>;
+  createManualOrder: (order: Order) => Promise<Order>;
   addProduct: (product: Product) => Promise<void>;
   updateProduct: (product: Product) => Promise<void>;
-  deleteProduct: (id: string) => void;
+  archiveProduct: (id: string, archived?: boolean) => Promise<Product>;
+  deleteProduct: (id: string) => Promise<void>;
   resetDefaultCatalog: () => void;
   formatPKR: (amount: number) => string;
   currency: CurrencyCode;
@@ -583,14 +582,39 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoadingProducts(true);
 
       const currentWishlist = wishlistRef.current;
+      const activeLocalPool = products.filter((p) => !p.archived).map(projectProductSummary);
       const filteredLocalSummaries = filterAndSortSummaries(
-        products.map(projectProductSummary),
+        activeLocalPool,
         filters,
         currentWishlist
       );
       const initialLocalChunk = filteredLocalSummaries.slice(0, PRODUCTS_PAGE_SIZE);
       setPaginatedProducts(initialLocalChunk);
       setHasMoreProducts(filteredLocalSummaries.length > initialLocalChunk.length);
+
+      // Use the hydrated authoritative full catalog for accurate global sorting, search,
+      // and multi-attribute filtering across every product (eliminating partial-page sorts).
+      const requiresFullCatalogSortOrFilter = Boolean(
+        filters.searchQuery?.trim() ||
+          (filters.brand && filters.brand !== 'All') ||
+          (filters.craftType && filters.craftType !== 'All') ||
+          (filters.collection && filters.collection !== 'All') ||
+          (filters.priceRange && filters.priceRange !== 'All') ||
+          filters.saleOnly ||
+          filters.newArrivalsOnly ||
+          filters.favoritesOnly ||
+          !filters.sortBy ||
+          filters.sortBy === 'featured' ||
+          filters.sortBy === 'rating' ||
+          filters.sortBy === 'newest'
+      );
+
+      if (requiresFullCatalogSortOrFilter) {
+        activeSourceCollectionRef.current = 'local';
+        activeLocalOffsetRef.current = initialLocalChunk.length;
+        setIsLoadingProducts(false);
+        return;
+      }
 
       try {
         const res = await fetchProductSummariesPage({
@@ -639,7 +663,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const appendLocalNextChunk = () => {
       const filteredLocalSummaries = filterAndSortSummaries(
-        products.map(projectProductSummary),
+        products.filter((p) => !p.archived).map(projectProductSummary),
         filters,
         wishlistRef.current
       );
@@ -782,67 +806,19 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener('online', syncPendingOfflineOrders);
   }, []);
 
-  // Auth-gated real-time Firestore sync for personal/owner orders (requires verified account)
-  useEffect(() => {
-    let unsubscribeOrders: (() => void) | undefined;
-
-    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
-      if (unsubscribeOrders) {
-        unsubscribeOrders();
-        unsubscribeOrders = undefined;
-      }
-
-      if (!currentUser || !currentUser.emailVerified) {
-        return;
-      }
-
-      try {
-        const isOwnerAdmin =
-          currentUser.email?.toLowerCase() === 'uzairaliuzairali640@gmail.com' &&
-          currentUser.emailVerified;
-
-        const ordersRef = isOwnerAdmin
-          ? query(collection(db, 'orders'), limit(100))
-          : query(collection(db, 'orders'), where('userId', '==', currentUser.uid), limit(50));
-
-        unsubscribeOrders = onSnapshot(
-          ordersRef,
-          (snapshot) => {
-            if (!snapshot.empty) {
-              const remoteOrders: Order[] = [];
-              snapshot.forEach((docSnap) => {
-                remoteOrders.push(docSnap.data() as Order);
-              });
-              setOrders((prev) => {
-                const map = new Map<string, Order>();
-                prev.forEach((o) => map.set(o.id, o));
-                remoteOrders.forEach((o) => map.set(o.id, o));
-                return Array.from(map.values()).sort(
-                  (a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime()
-                );
-              });
-            }
-          },
-          (err) => {
-            console.warn('Firestore orders listener fallback:', err?.message || err);
-          }
-        );
-      } catch {
-        console.warn('Firestore orders subscription unavailable.');
-      }
-    });
-
-    return () => {
-      unsubscribeAuth();
-      if (unsubscribeOrders) unsubscribeOrders();
-    };
-  }, []);
+  // Secondary Firestore orders listener removed: Express (/api/orders, /api/orders/track/:id)
+  // is the single authoritative source of truth for orders and payment verification.
 
   const addToCart = useCallback(
     (
       productOrSummary: ProductCardItem,
       quantity = 1,
-      options?: { selectedColor?: string; selectedColorHex?: string; selectedDesign?: string }
+      options?: {
+        selectedColor?: string;
+        selectedColorHex?: string;
+        selectedDesign?: string;
+        openDrawer?: boolean;
+      }
     ) => {
       const resolvedFullProduct: Product =
         'care' in productOrSummary
@@ -904,7 +880,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ];
       });
       showToast(`Added ${quantity} × ${resolvedFullProduct.title} (${chosenColor}) to bag`);
-      setIsCartOpen(true);
+      if (options?.openDrawer !== false) {
+        setIsCartOpen(true);
+      }
     },
     [products, showToast]
   );
@@ -1013,13 +991,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setOrders((prev) => [verifiedOrder, ...prev.filter((o) => o.id !== verifiedOrder.id)]);
           void refreshCatalogFromServer();
 
-          if (auth.currentUser?.emailVerified) {
-            setDoc(doc(db, 'orders', verifiedOrder.id), {
-              ...verifiedOrder,
-              userId: auth.currentUser.uid,
-              createdAt: verifiedOrder.date || new Date().toISOString(),
-            }).catch(() => {});
-          }
+          // Express (/api/orders) is authoritative; do not mirror verified orders from the client SDK to Firestore.
 
           clearCart();
           setIsCartOpen(false);
@@ -1145,9 +1117,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const updateOrderDetails = useCallback(
     async (orderId: string, details: Partial<Order>) => {
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...details } : o)));
-      if (auth.currentUser?.emailVerified) {
-        setDoc(doc(db, 'orders', orderId), details, { merge: true }).catch(() => {});
-      }
       showToast(`Order #${orderId} details updated`);
     },
     [showToast]
@@ -1156,42 +1125,64 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const deleteOrder = useCallback(
     async (orderId: string) => {
       setOrders((prev) => prev.filter((o) => o.id !== orderId));
-      if (auth.currentUser?.emailVerified) {
-        deleteDoc(doc(db, 'orders', orderId)).catch(() => {});
-      }
       showToast(`Order #${orderId} removed`);
     },
     [showToast]
   );
 
   const createManualOrder = useCallback(
-    async (order: Order) => {
-      setOrders((prev) => [order, ...prev]);
-      if (auth.currentUser?.emailVerified) {
-        setDoc(doc(db, 'orders', order.id), {
-          ...order,
-          createdAt: new Date().toISOString(),
-        }).catch(() => {});
+    async (order: Order): Promise<Order> => {
+      if (!hasInMemoryAdminSession()) {
+        throw new Error('Administrator sign-in is required to record counter/phone orders.');
       }
-      showToast(`Order #${order.id} registered successfully`);
+
+      const payload = {
+        customer: order.customer,
+        items: order.items.map((item) => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+          selectedColor: item.selectedColor,
+          selectedColorHex: item.selectedColorHex,
+          selectedDesign: item.selectedDesign,
+        })),
+        paymentMethod: order.paymentMethod,
+        paymentDetails: order.paymentDetails,
+        currency: order.currency || 'PKR',
+        idempotencyKey: order.idempotencyKey || generateClientIdempotencyKey(),
+      };
+
+      const resp = await adminFetch('/api/admin/orders/manual', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.order) {
+        throw new Error(data?.message || data?.error || 'Failed to record authoritative manual order.');
+      }
+
+      const savedOrder = data.order as Order;
+      setOrders((prev) => [savedOrder, ...prev.filter((o) => o.id !== savedOrder.id)]);
+      void refreshCatalogFromServer();
+      showToast(`Manual order ${savedOrder.id} recorded & stock deducted.`);
+      return savedOrder;
     },
-    [showToast]
+    [refreshCatalogFromServer, showToast]
   );
 
   const addProduct = useCallback(
     async (product: Product) => {
-      let savedProduct = product;
-      if (hasInMemoryAdminSession()) {
-        const resp = await adminFetch('/api/inventory/products', {
-          method: 'POST',
-          body: JSON.stringify(product),
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok) {
-          throw new Error(data?.error || 'Failed to save product to server inventory.');
-        }
-        if (data?.product) savedProduct = data.product as Product;
+      if (!hasInMemoryAdminSession()) {
+        throw new Error('Administrator sign-in is required to add products.');
       }
+      const resp = await adminFetch('/api/inventory/products', {
+        method: 'POST',
+        body: JSON.stringify(product),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.product) {
+        throw new Error(data?.error || 'Failed to save product to server inventory.');
+      }
+      const savedProduct = data.product as Product;
 
       setProducts((prev) => [savedProduct, ...prev.filter((p) => p.id !== savedProduct.id)]);
       invalidateProductCaches(savedProduct.id);
@@ -1203,18 +1194,18 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateProduct = useCallback(
     async (product: Product) => {
-      let savedProduct = product;
-      if (hasInMemoryAdminSession()) {
-        const resp = await adminFetch('/api/inventory/products', {
-          method: 'POST',
-          body: JSON.stringify(product),
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok) {
-          throw new Error(data?.error || 'Failed to update product in server inventory.');
-        }
-        if (data?.product) savedProduct = data.product as Product;
+      if (!hasInMemoryAdminSession()) {
+        throw new Error('Administrator sign-in is required to update products.');
       }
+      const resp = await adminFetch('/api/inventory/products', {
+        method: 'POST',
+        body: JSON.stringify(product),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.product) {
+        throw new Error(data?.error || 'Failed to update product in server inventory.');
+      }
+      const savedProduct = data.product as Product;
 
       setProducts((prev) => prev.map((p) => (p.id === savedProduct.id ? savedProduct : p)));
       invalidateProductCaches(savedProduct.id);
@@ -1224,13 +1215,37 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [showToast]
   );
 
-  const deleteProduct = useCallback(
-    (id: string) => {
-      setProducts((prev) => prev.filter((p) => p.id !== id));
-      invalidateProductCaches(id);
-      showToast('Fabric removed from view');
+  const archiveProduct = useCallback(
+    async (id: string, archived = true): Promise<Product> => {
+      if (!hasInMemoryAdminSession()) {
+        throw new Error('Administrator sign-in is required to archive or restore products.');
+      }
+      const resp = await adminFetch(`/api/inventory/products/${encodeURIComponent(id)}/archive`, {
+        method: 'PATCH',
+        body: JSON.stringify({ archived }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.product) {
+        throw new Error(data?.error || 'Failed to update product archive status.');
+      }
+      const savedProduct = data.product as Product;
+      setProducts((prev) => prev.map((p) => (p.id === savedProduct.id ? savedProduct : p)));
+      invalidateProductCaches(savedProduct.id);
+      showToast(
+        archived
+          ? `"${savedProduct.title}" archived from storefront`
+          : `"${savedProduct.title}" restored to storefront`
+      );
+      return savedProduct;
     },
     [showToast]
+  );
+
+  const deleteProduct = useCallback(
+    async (id: string) => {
+      await archiveProduct(id, true);
+    },
+    [archiveProduct]
   );
 
   const resetDefaultCatalog = useCallback(() => {
@@ -1316,6 +1331,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       createManualOrder,
       addProduct,
       updateProduct,
+      archiveProduct,
       deleteProduct,
       resetDefaultCatalog,
       formatPKR,
@@ -1372,6 +1388,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       createManualOrder,
       addProduct,
       updateProduct,
+      archiveProduct,
       deleteProduct,
       resetDefaultCatalog,
       currency,

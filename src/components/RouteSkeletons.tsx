@@ -5,13 +5,13 @@ const BreadcrumbSkeletonStrip: React.FC<{ itemsCount?: number }> = ({ itemsCount
   <div className="border-b border-white/10 bg-[#0B0B0F]" aria-hidden="true">
     <div className="w-full py-3 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto min-w-0">
       <div className="flex items-center flex-wrap gap-2 h-4 animate-pulse">
-        <div className="h-3 w-12 rounded-xs bg-[#1C1C24]" />
+        <div className="h-2.5 w-12 bg-white/10" />
         {Array.from({ length: Math.max(1, itemsCount - 1) }).map((_, idx) => (
           <React.Fragment key={idx}>
-            <span className="text-[#D4AF37]/40 text-[10px]">›</span>
+            <span className="text-[#D4AF37]/50 text-[10px]">›</span>
             <div
-              className={`h-3 rounded-xs ${
-                idx === itemsCount - 2 ? 'w-28 sm:w-40 bg-[#D4AF37]/25' : 'w-20 bg-[#1C1C24]'
+              className={`h-2.5 ${
+                idx === itemsCount - 2 ? 'w-28 sm:w-40 bg-white/15' : 'w-20 bg-white/10'
               }`}
             />
           </React.Fragment>
@@ -23,27 +23,28 @@ const BreadcrumbSkeletonStrip: React.FC<{ itemsCount?: number }> = ({ itemsCount
 
 export const ProductCardSkeleton: React.FC = () => (
   <div
-    className="flex flex-col w-full min-w-0 max-w-full overflow-hidden h-full animate-pulse"
+    className="flex flex-col w-full min-w-0 max-w-full overflow-hidden h-full bg-[#0E0E13] border border-white/10"
     aria-hidden="true"
   >
-    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-[#121216] border border-white/10">
-      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-nch-shimmer" />
+    <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#14141A]">
+      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-nch-shimmer" />
     </div>
 
-    <div className="pt-3 flex flex-col flex-grow justify-between min-w-0 w-full">
+    <div className="p-3.5 flex flex-col flex-grow justify-between min-w-0 w-full animate-pulse">
       <div className="min-w-0 w-full">
+        <div className="h-2.5 w-16 bg-white/10 mb-2" />
         <div className="space-y-1.5 min-h-[2.4em]">
-          <div className="h-3.5 w-11/12 rounded-xs bg-[#1C1C24]" />
-          <div className="h-3.5 w-2/3 rounded-xs bg-[#1C1C24]" />
+          <div className="h-3.5 w-11/12 bg-white/15" />
+          <div className="h-3.5 w-2/3 bg-white/10" />
         </div>
 
-        <div className="mt-1.5 flex items-baseline gap-2">
-          <div className="h-3.5 w-20 rounded-xs bg-[#D4AF37]/25" />
-          <div className="h-3 w-14 rounded-xs bg-[#1C1C24]" />
+        <div className="mt-2 flex items-baseline gap-2">
+          <div className="h-3.5 w-20 bg-[#D4AF37]/30" />
+          <div className="h-3 w-14 bg-white/10" />
         </div>
       </div>
 
-      <div className="mt-2.5 w-full h-[36px] rounded-xs border border-white/10 bg-[#0E0E13]" />
+      <div className="mt-3 w-full h-[40px] border border-[#D4AF37]/25 bg-[#14141A]" />
     </div>
   </div>
 );
@@ -59,15 +60,15 @@ export const ShopGridSkeleton: React.FC = () => (
 
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-6 sm:pt-9 min-w-0">
       <div className="text-center mb-5 sm:mb-7 pb-5 sm:pb-6 border-b border-white/10 px-1 sm:px-2 animate-pulse">
-        <div className="h-7 sm:h-9 md:h-10 w-56 sm:w-80 mx-auto rounded-xs bg-[#D4AF37]/20 mb-2.5" />
-        <div className="h-3.5 w-48 sm:w-64 mx-auto rounded-xs bg-[#1C1C24] mb-4" />
+        <div className="h-7 sm:h-9 md:h-10 w-56 sm:w-80 mx-auto bg-white/15 mb-2.5" />
+        <div className="h-3.5 w-48 sm:w-64 mx-auto bg-white/10 mb-4" />
 
         <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-full">
           {[96, 112, 124, 108, 92, 98, 68, 56].map((width, idx) => (
             <div
               key={idx}
               style={{ width: `${width}px` }}
-              className={`h-7 border ${
+              className={`h-8 border ${
                 idx === 0 ? 'bg-[#D4AF37]/25 border-[#D4AF37]/50' : 'bg-[#0E0E13] border-white/10'
               }`}
             />
@@ -79,12 +80,12 @@ export const ShopGridSkeleton: React.FC = () => (
         <aside className="hidden lg:block w-64 shrink-0 space-y-6 pr-4 min-w-0 animate-pulse" aria-hidden="true">
           {[3, 3, 5, 4].map((rows, sectionIdx) => (
             <div key={sectionIdx} className="border-b border-white/10 pb-5 space-y-3">
-              <div className="h-3.5 w-28 rounded-xs bg-[#D4AF37]/25" />
+              <div className="h-3 w-28 bg-white/15" />
               <div className="space-y-2.5">
                 {Array.from({ length: rows }).map((_, rowIdx) => (
                   <div key={rowIdx} className="flex items-center gap-2.5">
-                    <div className="w-3.5 h-3.5 rounded-full bg-[#1C1C24] shrink-0" />
-                    <div className="h-3 rounded-xs bg-[#1C1C24]" style={{ width: `${55 + ((rowIdx * 13) % 35)}%` }} />
+                    <div className="w-3.5 h-3.5 bg-white/10 shrink-0" />
+                    <div className="h-3 bg-white/10" style={{ width: `${55 + ((rowIdx * 13) % 35)}%` }} />
                   </div>
                 ))}
               </div>
@@ -116,18 +117,18 @@ export const ProductDetailSkeleton: React.FC = () => (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 animate-pulse">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
         <div className="lg:col-span-7 space-y-4">
-          <div className="aspect-[3/4] w-full bg-[#121216] border border-white/10" />
+          <div className="aspect-[3/4] w-full bg-[#0E0E13] border border-white/10" />
           <div className="flex items-center gap-2.5 sm:gap-3 overflow-hidden pb-1">
             {Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="aspect-[4/3] w-20 sm:w-24 shrink-0 bg-[#121216] border border-white/10" />
+              <div key={idx} className="aspect-[4/3] w-20 sm:w-24 shrink-0 bg-[#0E0E13] border border-white/10" />
             ))}
           </div>
         </div>
         <div className="lg:col-span-5 space-y-6">
-          <div className="h-8 w-11/12 rounded-xs bg-[#1C1C24]" />
-          <div className="h-8 w-36 rounded-xs bg-[#D4AF37]/25" />
+          <div className="h-8 w-11/12 bg-white/15" />
+          <div className="h-8 w-36 bg-[#D4AF37]/30" />
           <div className="h-28 w-full bg-[#0E0E13] border border-white/10" />
-          <div className="h-12 w-full bg-[#D4AF37]/20" />
+          <div className="h-12 w-full bg-[#D4AF37]/25" />
         </div>
       </div>
     </div>
@@ -145,9 +146,9 @@ export const EditorialPageSkeleton: React.FC = () => (
 
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 animate-pulse space-y-8">
       <div className="border-b border-white/10 pb-6 space-y-3">
-        <div className="h-3 w-32 rounded-xs bg-[#D4AF37]/25" />
-        <div className="h-8 sm:h-10 w-64 sm:w-96 rounded-xs bg-[#1C1C24]" />
-        <div className="h-4 w-full max-w-xl rounded-xs bg-[#1C1C24]" />
+        <div className="h-3 w-32 bg-[#D4AF37]/30" />
+        <div className="h-8 sm:h-10 w-64 sm:w-96 bg-white/15" />
+        <div className="h-4 w-full max-w-xl bg-white/10" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

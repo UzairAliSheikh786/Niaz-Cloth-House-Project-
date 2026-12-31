@@ -16,9 +16,12 @@ import type {
   PaymentTransactionRecord,
   StockMovementRecord,
 } from '../../src/types.ts';
-import { getEnvConfig } from '../config/env.ts';
+import { getEnvConfig, timingSafeCompare } from '../config/env.ts';
 import { sanitizeString } from '../middleware/security.ts';
 import type { PersistentStore } from '../store/persistentStore.ts';
+import { sendDeduplicatedPaymentSms } from './payments/smsService.ts';
+import { findDuplicateTidConflict, resolveTidProviderFamily } from './payments/tidUtils.ts';
+import { logSecurityEvent } from './securityLogger.ts';
 
 const ALLOWED_PAYMENT_METHODS: PaymentMethod[] = [
   'Cash on Delivery',
@@ -57,6 +60,30 @@ export function createOrderService(store: PersistentStore) {
     );
   }
 
+  function generateTrackingToken(orderId: string, ttlSeconds = 30 * 24 * 60 * 60): string | undefined {
+    const key = getEnvConfig().sessionKey;
+    if (!key) return undefined;
+    const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+    const payload = `${orderId.toUpperCase()}.${exp}`;
+    const sig = crypto.createHmac('sha256', `nch-track:${key}`).update(payload).digest('base64url');
+    return `${exp}.${sig}`;
+  }
+
+  function verifyTrackingToken(orderId: string, rawToken: string | undefined): boolean {
+    if (!rawToken) return false;
+    const key = getEnvConfig().sessionKey;
+    if (!key) return false;
+    const trimmed = String(rawToken).trim();
+    const parts = trimmed.split('.');
+    if (parts.length !== 2) return false;
+    const [expStr, receivedSig] = parts;
+    const exp = Number(expStr);
+    if (!Number.isInteger(exp) || exp < Math.floor(Date.now() / 1000)) return false;
+    const payload = `${orderId.toUpperCase()}.${exp}`;
+    const expectedSig = crypto.createHmac('sha256', `nch-track:${key}`).update(payload).digest('base64url');
+    return timingSafeCompare(receivedSig, expectedSig);
+  }
+
   async function placeAuthoritativeOrder(input: {
     customer: any;
     items: any[];
@@ -66,8 +93,10 @@ export function createOrderService(store: PersistentStore) {
     currency?: string;
     fxRate?: number;
     userId?: string;
-  }): Promise<{ order: Order; idempotentReplay: boolean }> {
-    const cfg = getEnvConfig();
+    correlationId?: string;
+    /** Server-only flag set exclusively by POST /api/payments/initiate (never accepted from public POST /api/orders). */
+    isApiGatewayInitiation?: boolean;
+  }): Promise<{ order: Order; idempotentReplay: boolean; trackingToken?: string }> {
     const customerRaw = input.customer || {};
     const fullName = sanitizeString(customerRaw.fullName, 100);
     const phone = sanitizeString(customerRaw.phone, 32);
@@ -101,20 +130,17 @@ export function createOrderService(store: PersistentStore) {
       throw new OrderServiceError(400, 'INVALID_PAYMENT_METHOD', 'Unsupported payment method.');
     }
 
-    if (
-      methodRaw === 'Online Payment Gateway (Debit/Credit Card)' &&
-      (!cfg.payfastMerchantId || !cfg.paymentWebhookSecret)
-    ) {
+    if (methodRaw === 'Online Payment Gateway (Debit/Credit Card)') {
       throw new OrderServiceError(
         501,
         'PAYMENT_GATEWAY_NOT_CONFIGURED',
-        'Online card gateway merchant credentials are not configured on this server. Please choose EasyPaisa, JazzCash, Bank Transfer, Cash on Delivery, or WhatsApp Direct.'
+        'Card gateway is not enabled on this store. Please choose EasyPaisa, JazzCash, Bank Transfer, Cash on Delivery, or WhatsApp Direct.'
       );
     }
 
     const idempotencyKey = sanitizeString(input.idempotencyKey, 128) || undefined;
 
-    return store.withMutation(async (state) => {
+    const result = await store.withMutation(async (state) => {
       // 1. Check idempotency key first
       if (idempotencyKey) {
         const existingIdem = state.idempotencyRecords.find((r) => r.key === idempotencyKey);
@@ -123,6 +149,32 @@ export function createOrderService(store: PersistentStore) {
           if (existingOrder) {
             return { order: existingOrder, idempotentReplay: true };
           }
+        }
+      }
+
+      // 1b. Enforce provider-scoped uniqueness for manually submitted external TIDs atomically
+      const candidateTxRef = sanitizeString(input.paymentDetails?.transactionId, 80);
+      if (candidateTxRef) {
+        const conflict = findDuplicateTidConflict(state, {
+          providerOrMethod: methodRaw,
+          rawTid: candidateTxRef,
+        });
+        if (conflict) {
+          logSecurityEvent({
+            event: 'duplicate_tid_attempt',
+            outcome: 'blocked',
+            level: 'WARN',
+            correlationId: input.correlationId,
+            actor: 'customer',
+            provider: resolveTidProviderFamily(methodRaw),
+            orderId: conflict.orderId,
+            reason: 'Manual transaction reference already associated with another order.',
+          });
+          throw new OrderServiceError(
+            409,
+            'DUPLICATE_TRANSACTION_ID',
+            'This transaction reference ID has already been submitted for another order. Verify your receipt or contact support.'
+          );
         }
       }
 
@@ -216,7 +268,27 @@ export function createOrderService(store: PersistentStore) {
       const shippingFee = isInternational
         ? Number(state.storeSettings.internationalShippingFee) || 4500
         : breakdown.shippingFee;
-      const finalTotal = Math.max(0, breakdown.subtotal - breakdown.discountTotal + shippingFee);
+
+      // Authoritative Advance Online Payment Discount (Option B — STRICT policy):
+      // - Easypaisa REST API v4 / JazzCash MWALLET v2.0 API-initiated orders (isApiGatewayInitiation === true,
+      //   set strictly server-side by POST /api/payments/initiate) receive the configured 3% or 5% discount snapshot
+      //   at order creation before shipping.
+      // - Manual Easypaisa / JazzCash TID transfers, COD, Direct Bank Transfer, and WhatsApp Direct ALWAYS receive 0% discount.
+      // - Never recalculated retroactively during reconciliation or from future StoreSettings changes.
+      const isAdvanceOnlineMethod = methodRaw === 'EasyPaisa' || methodRaw === 'JazzCash';
+      const advanceDiscountEnabled = state.storeSettings.advancePaymentDiscountEnabled !== false;
+      const configuredAdvancePct =
+        Number(state.storeSettings.advancePaymentDiscountPercent) === 5 ? 5 : 3;
+      const eligibleSubtotal = Math.max(0, breakdown.subtotal - breakdown.discountTotal);
+      const isEligibleForImmediateApiDiscount =
+        isAdvanceOnlineMethod && Boolean(input.isApiGatewayInitiation) && advanceDiscountEnabled;
+      const advanceDiscountPercent = isEligibleForImmediateApiDiscount ? configuredAdvancePct : 0;
+      const advanceDiscountAmount =
+        advanceDiscountPercent > 0
+          ? Math.round((eligibleSubtotal * advanceDiscountPercent) / 100)
+          : 0;
+      const totalDiscountCombined = breakdown.discountTotal + advanceDiscountAmount;
+      const finalTotal = Math.max(0, eligibleSubtotal - advanceDiscountAmount + shippingFee);
 
       const orderId = generateSecureOrderId();
       const nowIso = new Date().toISOString();
@@ -278,7 +350,12 @@ export function createOrderService(store: PersistentStore) {
         actor: fullName,
         actorRole: 'customer',
         toStatus: 'Pending',
-        action: `Order created (${methodRaw}) — Server-calculated total PKR ${finalTotal.toLocaleString()}`,
+        action:
+          advanceDiscountAmount > 0
+            ? `Order created (${methodRaw} API) — ${advanceDiscountPercent}% advance discount (-PKR ${advanceDiscountAmount.toLocaleString()}), expected total PKR ${finalTotal.toLocaleString()}`
+            : isAdvanceOnlineMethod
+            ? `Order created (${methodRaw} manual transfer${txRef ? `, unverified TID: ${txRef}` : ''}) — 0% advance discount (Option B), expected total PKR ${finalTotal.toLocaleString()}`
+            : `Order created (${methodRaw}) — 0% advance discount, expected total PKR ${finalTotal.toLocaleString()}`,
       };
 
       const order: Order = {
@@ -288,10 +365,18 @@ export function createOrderService(store: PersistentStore) {
         customer: customerObj,
         items: orderItems,
         subtotal: breakdown.subtotal,
-        discountTotal: breakdown.discountTotal,
+        discountTotal: totalDiscountCombined,
+        promoDiscountAmount: breakdown.discountTotal,
+        advanceDiscountPercent,
+        advanceDiscountAmount,
+        advanceDiscountRateSnapshot: advanceDiscountPercent,
         promotionTitle: activePromo?.title,
         shipping: shippingFee,
         total: finalTotal,
+        expectedAmountPkr: finalTotal,
+        verifiedAmountReceivedPkr: 0,
+        balanceDuePkr: finalTotal,
+        overpaymentPkr: 0,
         currency: input.currency === 'USD' ? 'USD' : 'PKR',
         fxRateApplied: typeof input.fxRate === 'number' && input.fxRate > 0 ? input.fxRate : undefined,
         status: 'Pending',
@@ -300,6 +385,11 @@ export function createOrderService(store: PersistentStore) {
           transactionId: txRef,
           senderNumber: senderNum,
           paymentStatus,
+          expectedAmountPkr: finalTotal,
+          verifiedAmountReceivedPkr: 0,
+          balanceDuePkr: finalTotal,
+          overpaymentPkr: 0,
+          overpaymentFlag: false,
         },
         idempotencyKey,
         auditEvents: [auditEvent],
@@ -314,9 +404,19 @@ export function createOrderService(store: PersistentStore) {
         provider: methodRaw,
         method: methodRaw,
         amountPkr: finalTotal,
+        expectedAmountPkr: finalTotal,
+        verifiedAmountReceivedPkr: 0,
+        balanceDuePkr: finalTotal,
+        overpaymentPkr: 0,
+        overpaymentFlag: false,
+        advanceDiscountPercent,
+        advanceDiscountAmount,
         status: methodRaw === 'Cash on Delivery' ? 'COD Pending' : 'Pending Verification',
         externalReference: txRef,
         senderNumber: senderNum,
+        customerName: fullName,
+        customerPhone: phone,
+        attemptNumber: 1,
         createdAt: nowIso,
         reconciled: false,
       };
@@ -328,6 +428,45 @@ export function createOrderService(store: PersistentStore) {
 
       return { order, idempotentReplay: false };
     });
+
+    // Send honest COD order-registered SMS (never a payment-success message) outside mutation lock
+    if (!result.idempotentReplay && result.order.paymentMethod === 'Cash on Delivery') {
+      try {
+        const smsInfo = await sendDeduplicatedPaymentSms(store, {
+          orderId: result.order.id,
+          eventType: 'order_confirmed_cod',
+          recipientPhone: result.order.customer.phone,
+          amountPkr: result.order.total,
+          paymentMethod: 'Cash on Delivery',
+        });
+        await store.withMutation((state) => {
+          const ord = state.orders.find((o) => o.id === result.order.id);
+          if (ord) {
+            ord.paymentDetails = {
+              ...(ord.paymentDetails || {}),
+              smsNotification: smsInfo,
+            };
+          }
+          const tx = state.paymentTransactions.find((t) => t.orderId === result.order.id);
+          if (tx) {
+            tx.smsStatus = smsInfo.status;
+            tx.smsProvider = smsInfo.provider;
+            tx.smsMessageId = smsInfo.messageId;
+          }
+        });
+        result.order.paymentDetails = {
+          ...(result.order.paymentDetails || {}),
+          smsNotification: smsInfo,
+        };
+      } catch {
+        // Non-blocking SMS failure never cancels a confirmed order
+      }
+    }
+
+    return {
+      ...result,
+      trackingToken: generateTrackingToken(result.order.id),
+    };
   }
 
   async function transitionOrderStatus(
@@ -388,14 +527,29 @@ export function createOrderService(store: PersistentStore) {
 
       // If COD order is delivered cleanly and pending payment, reflect collected cash
       if (nextStatus === 'Delivered' && updated.paymentMethod === 'Cash on Delivery') {
+        const expected = updated.expectedAmountPkr ?? updated.total;
+        updated.expectedAmountPkr = expected;
+        updated.verifiedAmountReceivedPkr = expected;
+        updated.balanceDuePkr = 0;
+        updated.overpaymentPkr = 0;
         updated.paymentDetails = {
           ...(updated.paymentDetails || {}),
           paymentStatus: 'Paid',
           paidAt: new Date().toISOString(),
+          expectedAmountPkr: expected,
+          verifiedAmountReceivedPkr: expected,
+          balanceDuePkr: 0,
+          overpaymentPkr: 0,
+          overpaymentFlag: false,
         };
         const tx = state.paymentTransactions.find((t) => t.orderId === updated.id);
         if (tx && tx.status === 'COD Pending') {
           tx.status = 'Settled';
+          tx.expectedAmountPkr = tx.expectedAmountPkr ?? tx.amountPkr;
+          tx.verifiedAmountReceivedPkr = tx.expectedAmountPkr;
+          tx.balanceDuePkr = 0;
+          tx.overpaymentPkr = 0;
+          tx.overpaymentFlag = false;
           tx.verifiedAt = new Date().toISOString();
           tx.verifiedBy = actor;
           tx.reconciled = true;
@@ -407,32 +561,140 @@ export function createOrderService(store: PersistentStore) {
     });
   }
 
-  function trackOrderSecure(orderIdRaw: string, phoneQueryRaw?: string) {
+  async function expireAbandonedPendingOrders(options?: {
+    maxAgeMinutes?: number;
+    actor?: string;
+  }): Promise<{ expiredCount: number; expiredOrderIds: string[]; restockedUnits: number }> {
+    const maxAgeMinutes = Math.max(5, Math.min(Number(options?.maxAgeMinutes) || 60, 7 * 24 * 60));
+    const actor = sanitizeString(options?.actor || 'system:reservation-expiry', 80) || 'system:reservation-expiry';
+    const cutoffMs = Date.now() - maxAgeMinutes * 60 * 1000;
+
+    return store.withMutation((state) => {
+      const expiredOrderIds: string[] = [];
+      let restockedUnits = 0;
+      const nowIso = new Date().toISOString();
+
+      for (let i = 0; i < state.orders.length; i++) {
+        const ord = state.orders[i];
+        if (ord.status !== 'Pending') continue;
+        // Never expire COD or WhatsApp Direct orders awaiting offline fulfillment
+        if (ord.paymentMethod === 'Cash on Delivery' || ord.paymentMethod === 'WhatsApp Direct') continue;
+        // Never expire any order that has verified funds received or a settled/partial/overpaid status
+        const payStatus = ord.paymentDetails?.paymentStatus || 'Pending Verification';
+        if (payStatus !== 'Pending Verification') continue;
+        const verifiedReceived = Number(
+          ord.verifiedAmountReceivedPkr ?? ord.paymentDetails?.verifiedAmountReceivedPkr ?? 0
+        );
+        if (verifiedReceived > 0) continue;
+
+        const createdMs = Date.parse(ord.date);
+        if (!Number.isFinite(createdMs) || createdMs > cutoffMs) continue;
+
+        // If any transaction for this order has received funds or settled, leave untouched
+        const hasFundedTx = state.paymentTransactions.some(
+          (t) =>
+            t.orderId === ord.id &&
+            (t.status === 'Settled' ||
+              t.status === 'Partially Paid' ||
+              t.status === 'Overpaid' ||
+              t.status === 'Refunded' ||
+              (t.verifiedAmountReceivedPkr ?? 0) > 0)
+        );
+        if (hasFundedTx) continue;
+
+        const domain = new DomainOrder(ord);
+        if (!domain.canTransitionTo('Cancelled')) continue;
+        domain.transitionTo(
+          'Cancelled',
+          actor,
+          'system',
+          `Auto-expired unpaid online order reservation after ${maxAgeMinutes} minutes`
+        );
+        const updated = domain.toOrder();
+        updated.paymentDetails = {
+          ...(updated.paymentDetails || {}),
+          paymentStatus: 'Expired',
+          failureReason: `Order reservation expired after ${maxAgeMinutes} minutes without verified payment.`,
+        };
+        state.orders[i] = updated;
+
+        for (const tx of state.paymentTransactions) {
+          if (tx.orderId === ord.id && tx.status === 'Pending Verification') {
+            tx.status = 'Expired';
+          }
+        }
+
+        for (const item of updated.items) {
+          const prod = state.products.find((p) => p.id === item.product.id);
+          if (!prod) continue;
+          const prevStock = typeof prod.stockQuantity === 'number' ? prod.stockQuantity : 0;
+          const nextStock = prevStock + item.quantity;
+          prod.stockQuantity = nextStock;
+          prod.inStock = nextStock > 0;
+          restockedUnits += item.quantity;
+          state.stockMovements.unshift({
+            id: `mov-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+            timestamp: nowIso,
+            productId: prod.id,
+            sku: prod.sku || prod.id,
+            productTitle: prod.title,
+            type: 'cancel_restock',
+            delta: item.quantity,
+            previousStock: prevStock,
+            newStock: nextStock,
+            referenceId: updated.id,
+            actor,
+            note: `Automatic restock after abandoned reservation expired (${maxAgeMinutes}m)`,
+          });
+        }
+
+        expiredOrderIds.push(updated.id);
+      }
+
+      return {
+        expiredCount: expiredOrderIds.length,
+        expiredOrderIds,
+        restockedUnits,
+      };
+    });
+  }
+
+  function trackOrderSecure(
+    orderIdRaw: string,
+    phoneQueryRaw?: string,
+    trackingTokenRaw?: string
+  ) {
     const normalizedId = sanitizeString(orderIdRaw, 64).replace(/^#/, '').toUpperCase();
     const cleanPhone = String(phoneQueryRaw || '').replace(/\D/g, '');
+    const cleanToken = sanitizeString(trackingTokenRaw, 256);
 
-    if (!normalizedId || cleanPhone.length < 7) {
+    if (!normalizedId || (!cleanToken && cleanPhone.length < 7)) {
       throw new OrderServiceError(
         400,
         'VERIFICATION_REQUIRED',
-        'Both Order Reference ID and at least 7 digits of your customer phone number are required to track an order.'
+        'Order Reference ID and either a valid tracking token or at least 7 digits of your customer phone number are required to track an order.'
       );
     }
 
     const order = store.getSnapshot().orders.find((o) => o.id.toUpperCase() === normalizedId);
+    // Uniform 403 for both missing orders and failed verification prevents order-ID enumeration.
     if (!order) {
-      throw new OrderServiceError(404, 'ORDER_NOT_FOUND', 'Order not found or phone verification failed.');
+      throw new OrderServiceError(403, 'VERIFICATION_FAILED', 'Order not found or verification failed.');
     }
 
-    const customerPhoneDigits = String(order.customer?.phone || '').replace(/\D/g, '');
-    const customerWaDigits = String(order.customer?.whatsapp || '').replace(/\D/g, '');
-    const suffix = cleanPhone.slice(-7);
-    const phoneMatches =
-      (customerPhoneDigits && customerPhoneDigits.endsWith(suffix)) ||
-      (customerWaDigits && customerWaDigits.endsWith(suffix));
+    const tokenMatches = cleanToken ? verifyTrackingToken(order.id, cleanToken) : false;
+    let phoneMatches = false;
+    if (!tokenMatches && cleanPhone.length >= 7) {
+      const customerPhoneDigits = String(order.customer?.phone || '').replace(/\D/g, '');
+      const customerWaDigits = String(order.customer?.whatsapp || '').replace(/\D/g, '');
+      const suffix = cleanPhone.slice(-7);
+      phoneMatches =
+        (customerPhoneDigits.length >= 7 && timingSafeCompare(customerPhoneDigits.slice(-7), suffix)) ||
+        (customerWaDigits.length >= 7 && timingSafeCompare(customerWaDigits.slice(-7), suffix));
+    }
 
-    if (!phoneMatches) {
-      throw new OrderServiceError(403, 'VERIFICATION_FAILED', 'Order not found or phone verification failed.');
+    if (!tokenMatches && !phoneMatches) {
+      throw new OrderServiceError(403, 'VERIFICATION_FAILED', 'Order not found or verification failed.');
     }
 
     // Never leak street address, full phone, or email in public tracking endpoint
@@ -442,6 +704,9 @@ export function createOrderService(store: PersistentStore) {
       status: order.status,
       subtotal: order.subtotal,
       discountTotal: order.discountTotal || 0,
+      promoDiscountAmount: order.promoDiscountAmount || 0,
+      advanceDiscountPercent: order.advanceDiscountPercent || 0,
+      advanceDiscountAmount: order.advanceDiscountAmount || 0,
       shipping: order.shipping,
       total: order.total,
       currency: order.currency || 'PKR',
@@ -466,6 +731,9 @@ export function createOrderService(store: PersistentStore) {
   return {
     placeAuthoritativeOrder,
     transitionOrderStatus,
+    expireAbandonedPendingOrders,
+    generateTrackingToken,
+    verifyTrackingToken,
     trackOrderSecure,
   };
 }

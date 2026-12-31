@@ -74,3 +74,23 @@ All checks below were executed directly against the repository build and running
 | **Idempotency Replay & HMAC Webhook** | Duplicate `POST /api/orders` with identical `idempotencyKey`; invalid vs valid HMAC `x-webhook-signature`; refund > order total | `200 idempotentReplay: true` (stock deducted once); `401` bad sig, `200 Settled` valid sig; `400` over-refund | **Passed** (`tests/orders.concurrency.test.ts`) |
 | **Missing Gemini Key Honesty & Grounding** | `POST /api/gemini/chat` without `GEMINI_API_KEY`; then with mocked client (`gemini-4-hydrogen`) | `503` mentioning `GEMINI_API_KEY`; `200` with catalog/address grounded system instruction | **Passed** (`tests/ai.and.rules.test.ts`) |
 | **Full Validation Commands** | `npm test`, `npm run test:rules`, `npm run lint`, `npm run build`, `PORT=3998 NODE_ENV=production timeout 3s node server.ts` | Zero errors across Vitest, Firestore rules ESLint, `tsc`, Vite/PWA build, and Node 22 native TS boot | **Passed**: 4/4 test files (18/18 tests), `eslint firestore.rules` exit 0, `tsc --noEmit` exit 0, `vite build` 1785 modules + Workbox SW in `2.22s`, Node 22 boot listening cleanly on port `3998` |
+
+---
+
+## P1 Security Hardening Summary & Verification
+
+- **Transaction ID Uniqueness (`server/services/payments/tidUtils.ts`, `orderService.ts`, `paymentService.ts`)**: Normalized provider-scoped TIDs reject duplicate manual submissions, admin reconciliation references, and API gateway references with `409 DUPLICATE_TRANSACTION_ID` across different orders in the same provider family.
+- **Refund Authorization, Caps & Confirmation (`server/services/paymentService.ts`, `server/app.ts`)**: Only verified `Paid`, `Partially Refunded`, or `Overpaid` orders are eligible; refunds are atomically reserved before any gateway call, capped strictly against `verifiedAmountReceivedPkr`, protected by idempotency keys (`refundIdempotencyRecords`), and never mark orders `Refunded` until confirmed externally (`POST /api/payments/refunds/:id/confirm`).
+- **Payment State Machine, Callbacks & SMS Deduplication (`server/services/payments/easypaisa.ts`, `smsService.ts`, `paymentService.ts`)**: Illegal status downgrades are blocked, retry attempts preserve history as separate records, Easypaisa callbacks fail closed in production without `EASYPAISA_WEBHOOK_SECRET`, explicit non-PKR inquiry currencies return `422 CURRENCY_MISMATCH`, and concurrent SMS sends reserve `dedupeKey` atomically before calling the gateway.
+- **Admin TOTP MFA & Global Session Revocation (`server/services/mfaService.ts`, `server/middleware/adminAuth.ts`, `server/config/env.ts`)**: Pure Node `crypto` RFC 6238 TOTP with AES-256-GCM encrypted secrets, replay protection (`mfaLastUsedStep`), 8 hashed single-use recovery codes, password-reauthenticated disable/reset, and `sessionVersion` increments that immediately invalidate all active admin tokens on password change/reset or MFA disable/reset.
+- **Structured Security Logging, Headers & Firestore Rules (`server/services/securityLogger.ts`, `server/middleware/security.ts`, `server/middleware/rateLimit.ts`, `firestore.rules`, `src/context/ReviewContext.tsx`)**: Added sanitized single-line JSON `SECURITY_AUDIT` logging with correlation IDs and redaction; added CSP, conditional production-only HSTS, tightened `Permissions-Policy`, and sanitized 4xx/5xx messages; added `request.auth.token.admin == true` custom-claim support, removed legacy hardcoded admin emails, validated bounded string lists element-by-element, restricted `videoGenerations` reads to owners/admins, and blocked customer-writable `verifiedBuyer: true`.
+
+| P1 Verification Check | Observed Result |
+| :--- | :--- |
+| `tsc --noEmit` | **Passed** (0 errors) |
+| `vite build` (`compile_applet`) | **Passed** |
+| `bun run test` (Vitest) | **Passed** (12/12 test files, 85/85 tests including `tests/p1.security.test.ts` and updated `tests/live.repair.test.ts`) |
+| `bun run test:rules` (`eslint firestore.rules`) | **Passed** (0 errors) |
+| `bun run audit:deps` (`bun audit --audit-level=high`) | **Passed** (0 high/critical vulnerabilities across 798 packages; 4 below `--audit-level=high`) |
+| `bun run verify:release` | **Passed** (20/20 checks) |
+| Firebase Emulator Runtime Rules Execution | **Not executed** — Java runtime (`java`) is not installed in this container |

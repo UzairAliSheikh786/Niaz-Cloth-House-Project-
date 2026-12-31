@@ -8,9 +8,10 @@ Verify every gate below before promoting a build to production traffic.
 - [ ] `NODE_ENV=production` is set.
 - [ ] `APP_URL` is set to the canonical `https://` storefront domain.
 - [ ] `ADMIN_SESSION_SECRET` is configured with at least 32 cryptographically random characters.
+- [ ] `ADMIN_MFA_ENCRYPTION_KEY` is configured with a **separate** 32+ character secret in Secret Manager (no fallback to `ADMIN_SESSION_SECRET`).
 - [ ] `/api/health` returns `"readiness": "HEALTHY"` (or expected status if optional integrations are omitted).
 - [ ] `GEMINI_API_KEY` is configured on the server (never prefixed with `VITE_` or exposed in client code).
-- [ ] If accepting online debit/credit card payments, both `PAYFAST_MERCHANT_ID` and `PAYMENT_WEBHOOK_SECRET` are set; otherwise card checkout stays safely disabled (`501`).
+- [ ] Automated Easypaisa/JazzCash/SMS integrations remain disabled or sandboxed until live merchant credentials and official specs are verified.
 
 ## 2. Authentication, Authorization & Rules
 - [ ] First-run `/admin` account has been claimed (`POST /api/admin/setup`) or configured securely with a strong password (`10+` characters).
@@ -25,9 +26,11 @@ Verify every gate below before promoting a build to production traffic.
 - [ ] Verified official store details match across UI, sitemap, CSV export, and legal footer: **Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi** | Phone / WhatsApp / EasyPaisa / JazzCash: **0334-6565636**.
 
 ## 4. Build, Automated Tests & SEO/PWA
-- [ ] `npm test` — all 4 suites / 18 tests passing.
-- [ ] `npm run lint` (`tsc --noEmit`) — zero TypeScript errors.
-- [ ] `npm run build` — completes cleanly (`dist/sw.js` and `dist/manifest.json` generated).
+- [ ] `bun run test` — all test suites passing (including `tests/hardening.verification.test.ts`).
+- [ ] `bun run lint` (`tsc --noEmit`) — zero TypeScript errors.
+- [ ] `bun run audit:deps` — no unresolved high/critical dependency advisories.
+- [ ] `bun run build` — completes cleanly (`dist/sw.js` and `dist/manifest.json` generated).
+- [ ] `bun run verify:release` — passes all dist, header, health, and server pricing checks.
 - [ ] `GET /robots.txt` permits crawling and references `Sitemap: <APP_URL>/sitemap.xml` under `NODE_ENV=production`.
 - [ ] `GET /firebase-messaging-sw.js` serves `application/javascript` with `Service-Worker-Allowed: /firebase-cloud-messaging-push-scope`.
 - [ ] `GET /api/catalog/whatsapp.csv` downloads valid UTF-8 CSV with active product URLs pointing to `APP_URL`.

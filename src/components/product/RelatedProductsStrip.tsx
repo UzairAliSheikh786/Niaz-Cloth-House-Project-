@@ -23,21 +23,24 @@ export const RelatedProductsStrip: React.FC<RelatedProductsStripProps> = ({
     <div className="space-y-14">
       {relatedProducts.length > 0 && (
         <div className="mt-16 pt-12 border-t border-white/10">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
             <div>
-              <h2 className="font-serif text-2xl font-bold text-[#F7F4EE]">
-                Related Luxury Varieties
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#D4AF37] font-bold mb-1">
+                From The Archive
+              </p>
+              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#F7F4EE]">
+                Related Varieties
               </h2>
               <p className="text-xs text-[#B8B0A2] font-sans mt-0.5">
-                Complementary {gender.toLowerCase()}&apos;s fabrics from our 1970 archive
+                Complementary {gender.toLowerCase()}&apos;s fabrics from our 1970 catalog
               </p>
             </div>
             <button
               type="button"
               onClick={onViewAll}
-              className="text-xs font-semibold text-[#D4AF37] hover:text-[#E8D5A7] hover:underline self-start sm:self-auto"
+              className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#D4AF37] hover:text-[#E5C158] border-b border-[#D4AF37]/50 pb-0.5 self-start sm:self-auto"
             >
-              View Full Collection →
+              View Full Collection
             </button>
           </div>
 
@@ -53,7 +56,7 @@ export const RelatedProductsStrip: React.FC<RelatedProductsStripProps> = ({
         <div className="pt-10 border-t border-white/10">
           <div className="flex items-center justify-between gap-3 mb-6">
             <div>
-              <h2 className="font-serif text-xl font-bold text-[#F7F4EE]">
+              <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#F7F4EE]">
                 Recently Inspected Fabrics
               </h2>
               <p className="text-xs text-[#B8B0A2] font-sans mt-0.5">

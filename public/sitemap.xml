@@ -1,214 +1,428 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <!-- Homepage -->
   <url>
-    <loc>https://nch.com/</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://nch.com/images/hero_niaz_luxury_fabric_1791569218384.jpg</image:loc>
+      <image:loc>https://niazcloth.ai.studio/images/hero_niaz_luxury_fabric_1791569218384.jpg</image:loc>
       <image:title>Niaz Cloth House - Authentic Pakistani Unstitched Fabrics Since 1970</image:title>
     </image:image>
   </url>
-
-  <!-- Category & Collection Pages -->
   <url>
-    <loc>https://nch.com/collections/men-summer</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/collections/men-summer</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
-      <image:loc>https://nch.com/images/product_mens_latha_cotton_1791569254348.jpg</image:loc>
-      <image:title>Men's Summer Unstitched Fabrics - Egyptian Cotton Latha and Pure Boski Silk</image:title>
+      <image:loc>https://niazcloth.ai.studio/images/product_mens_latha_cotton_1791569254348.jpg</image:loc>
+      <image:title>Men Summer Unstitched Fabrics</image:title>
     </image:image>
   </url>
-
   <url>
-    <loc>https://nch.com/collections/men-winter</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/collections/men-winter</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
-      <image:loc>https://nch.com/images/khaadi_mens_boski_display_1791657195697.jpg</image:loc>
-      <image:title>Men's Winter Unstitched Suiting - Kamalia Handloom Khaddar and Raw Karandi</image:title>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_mens_boski_display_1791657195697.jpg</image:loc>
+      <image:title>Men Winter Unstitched Suiting</image:title>
     </image:image>
   </url>
-
   <url>
-    <loc>https://nch.com/collections/women-summer</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/collections/women-summer</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
-      <image:loc>https://nch.com/images/product_womens_lawn_chiffon_1791569231005.jpg</image:loc>
-      <image:title>Women's Summer Lawn and Chiffon - 3-Piece Designer Unstitched Suits</image:title>
+      <image:loc>https://niazcloth.ai.studio/images/product_womens_lawn_chiffon_1791569231005.jpg</image:loc>
+      <image:title>Women Summer Lawn and Chiffon</image:title>
     </image:image>
   </url>
-
   <url>
-    <loc>https://nch.com/collections/women-winter</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/collections/women-winter</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
-
   <url>
-    <loc>https://nch.com/shop</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/shop</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
-
   <url>
-    <loc>https://nch.com/location</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/compare</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/location</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
-
-  <!-- Product Pages -->
   <url>
-    <loc>https://nch.com/product/authentic-8-pound-pure-boski-silk</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-    <image:image>
-      <image:loc>https://nch.com/images/product_mens_pure_boski_1791569243386.jpg</image:loc>
-      <image:title>Authentic 8-Pound Pure Boski Silk Unstitched Fabric</image:title>
-    </image:image>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/royal-egyptian-latha-cotton</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-    <image:image>
-      <image:loc>https://nch.com/images/product_mens_latha_cotton_1791569254348.jpg</image:loc>
-      <image:title>Royal Egyptian Latha Cotton Super 120s Unstitched Suiting</image:title>
-    </image:image>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/gul-e-firdaus-embroidered-lawn-3-piece</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-    <image:image>
-      <image:loc>https://nch.com/images/product_womens_lawn_chiffon_1791569231005.jpg</image:loc>
-      <image:title>Gul-e-Firdaus Embroidered Lawn 3-Piece Suit</image:title>
-    </image:image>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/bagh-e-kashmir-embroidered-chiffon-3-piece</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/imperial-6-pound-summer-boski-silk</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/handloom-raw-karandi-mens-suiting</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-    <image:image>
-      <image:loc>https://nch.com/images/khaadi_mens_boski_display_1791657195697.jpg</image:loc>
-      <image:title>Handloom Raw Karandi Men Suiting</image:title>
-    </image:image>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/swiss-voile-schiffli-embroidered-3-piece</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/zari-banarasi-silk-jacquard-festive-3-piece</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/presidential-egyptian-giza-cotton-latha</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/traditional-hand-spun-kamalia-khaddar</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/mehtaab-shadow-work-embroidered-lawn-3-piece</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/royal-heirloom-10-pound-gold-seal-boski-silk</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/kashmiri-pashmina-wool-shawl-ensemble-3-piece</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <url>
-    <loc>https://nch.com/product/koh-e-noor-heavy-handloom-winter-khaddar-3-piece</loc>
-    <lastmod>2026-10-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <!-- Legal & Customer Care Policy Pages -->
-  <url>
-    <loc>https://nch.com/privacy-policy</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/legal</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
-
   <url>
-    <loc>https://nch.com/terms-and-conditions</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/privacy-policy</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
-
   <url>
-    <loc>https://nch.com/cookie-policy</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/terms-and-conditions</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
-
   <url>
-    <loc>https://nch.com/refund-policy</loc>
-    <lastmod>2026-10-14</lastmod>
+    <loc>https://niazcloth.ai.studio/cookie-policy</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/refund-policy</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/gulistan-embroidered-suit</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/gulistan_embroidered_suit.jpg</image:loc>
+      <image:title>Gulistan Embroidered Suit</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/zari-chiffon-dress</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/zari_chiffon_dress.jpg</image:loc>
+      <image:title>Zari Chiffon Dress</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/mehr-velvet-lawn</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/mehr_velvet_lawn.jpg</image:loc>
+      <image:title>Mehr Velvet Lawn</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/aura-cotton-karandi</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/aura_cotton_karandi.jpg</image:loc>
+      <image:title>Aura Cotton Karandi</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/authentic-8-pound-pure-boski-silk</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_mens_pure_boski_1791569243386.jpg</image:loc>
+      <image:title>Authentic 8-Pound Pure Boski Silk</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/executive-platinum-wash-and-wear-suiting</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_mens_latha_cotton_1791569254348.jpg</image:loc>
+      <image:title>Executive Platinum Wash &amp; Wear Suiting</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/gul-e-firdaus-embroidered-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_womens_lawn_chiffon_1791569231005.jpg</image:loc>
+      <image:title>Gul-e-Firdaus Embroidered Lawn 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/bagh-e-kashmir-embroidered-chiffon-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_palace_1791658025090.jpg</image:loc>
+      <image:title>Bagh-e-Kashmir Embroidered Chiffon 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/imperial-6-pound-summer-boski-silk</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_mens_pure_boski_1791569243386.jpg</image:loc>
+      <image:title>Imperial 6-Pound Summer Boski Silk</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/premium-textured-lelan-men-suiting</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_mens_boski_display_1791657195697.jpg</image:loc>
+      <image:title>Premium Textured Lelan Men Suiting</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/swiss-voile-schiffli-embroidered-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_womens_lawn_chiffon_1791569231005.jpg</image:loc>
+      <image:title>Swiss Voile Schiffli Embroidered 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/zari-banarasi-silk-jacquard-festive-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_palace_1791658025090.jpg</image:loc>
+      <image:title>Zari Banarasi Silk Jacquard Festive 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/royal-crisp-white-cotton</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_mens_latha_cotton_1791569254348.jpg</image:loc>
+      <image:title>Royal Crisp White Cotton (Super 140s)</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/traditional-hand-spun-kamalia-khaddar</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_shelves_1791658816418.jpg</image:loc>
+      <image:title>Traditional Hand-Spun Kamalia Khaddar</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/mehtaab-shadow-work-embroidered-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_womens_lawn_chiffon_1791569231005.jpg</image:loc>
+      <image:title>Mehtaab Shadow-Work Embroidered Lawn 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/royal-heirloom-10-pound-gold-seal-boski-silk</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_mens_pure_boski_1791569243386.jpg</image:loc>
+      <image:title>Royal Heirloom 10-Pound Gold-Seal Boski Silk</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/sobia-waseem-kashmiri-pashmina-wool-shawl-ensemble-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_palace_1791658025090.jpg</image:loc>
+      <image:title>Sobia Waseem Kashmiri Pashmina Wool Shawl Ensemble 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/bin-rashid-heavy-handloom-winter-khaddar-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_shelves_1791658816418.jpg</image:loc>
+      <image:title>Bin Rashid Heavy Handloom Winter Khaddar 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/safa-marwa-luxury-chiffon-embroidered-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_womens_lawn_chiffon_1791569231005.jpg</image:loc>
+      <image:title>Safa Marwa Luxury Chiffon Embroidered 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/krizma-organza-festivities-embroidered-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_boutique_1791657162979.jpg</image:loc>
+      <image:title>Krizma Organza Festivities Embroidered 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/zam-zam-swiss-voile-embroidered-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_palace_1791658025090.jpg</image:loc>
+      <image:title>Zam Zam Swiss Voile Embroidered 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/rana-arts-dori-tilla-embroidered-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_shelves_1791658816418.jpg</image:loc>
+      <image:title>Rana Arts Dori &amp; Tilla Embroidered Lawn 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/ghani-arts-cutwork-cross-stitch-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_editorial_hero_1791657181176.jpg</image:loc>
+      <image:title>Ghani Arts Cutwork &amp; Cross-Stitch Lawn 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/bin-saeed-classic-digital-printed-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_boutique_1791657162979.jpg</image:loc>
+      <image:title>Bin Saeed Classic Digital Printed Lawn 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/hz-digital-printed-lawn-ensemble-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_womens_lawn_chiffon_1791569231005.jpg</image:loc>
+      <image:title>H.Z Digital Printed Lawn Ensemble 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/safina-premium-printed-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_palace_1791658025090.jpg</image:loc>
+      <image:title>Safina Premium Printed Lawn 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/salina-swiss-voile-printed-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_shelves_1791658816418.jpg</image:loc>
+      <image:title>Salina Swiss Voile Printed 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/rawayat-vintage-paisley-printed-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/product_womens_lawn_chiffon_1791569231005.jpg</image:loc>
+      <image:title>Rawayat Vintage Paisley Printed Lawn 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/zam-zam-digital-printed-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_palace_1791658025090.jpg</image:loc>
+      <image:title>Zam Zam Digital Printed Lawn 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/five-star-classic-gold-printed-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_editorial_hero_1791657181176.jpg</image:loc>
+      <image:title>Five Star Classic Gold Printed Lawn 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/ajwa-luxury-digital-printed-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_boutique_1791657162979.jpg</image:loc>
+      <image:title>Ajwa Luxury Digital Printed Lawn 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/al-hamda-printed-linen-khaddar-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_shelves_1791658816418.jpg</image:loc>
+      <image:title>Al-Hamda Printed Linen &amp; Khaddar 3-Piece</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://niazcloth.ai.studio/product/designer-classic-printed-swiss-lawn-3-piece</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://niazcloth.ai.studio/images/khaadi_unstitched_boutique_1791657162979.jpg</image:loc>
+      <image:title>Designer Classic Printed Swiss Lawn 3-Piece</image:title>
+    </image:image>
   </url>
 </urlset>

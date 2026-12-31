@@ -31,6 +31,13 @@ const UXDesignReelPage = lazy(() =>
 const OrderTrackingPage = lazy(() =>
   import('./pages/OrderTrackingPage').then((m) => ({ default: m.OrderTrackingPage }))
 );
+const CartPage = lazy(() => import('./pages/CartPage').then((m) => ({ default: m.CartPage })));
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const ComparePage = lazy(() =>
+  import('./pages/ComparePage').then((m) => ({ default: m.ComparePage }))
+);
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
@@ -59,24 +66,19 @@ const CookieConsent = lazy(() =>
 const GeminiChatbot = lazy(() =>
   import('./components/GeminiChatbot').then((m) => ({ default: m.GeminiChatbot }))
 );
-const BrandEntranceReveal = lazy(() =>
-  import('./components/BrandEntranceReveal').then((m) => ({ default: m.BrandEntranceReveal }))
-);
-const OnboardingTutorial = lazy(() =>
-  import('./components/OnboardingTutorial').then((m) => ({ default: m.OnboardingTutorial }))
-);
-const AtelierAmbient3DBackground = lazy(() =>
-  import('./components/3d/AtelierAmbient3DBackground').then((m) => ({
-    default: m.AtelierAmbient3DBackground,
-  }))
-);
 
 const AppContent: React.FC = () => {
   const { currentPage, isMapAgentOpen, setIsMapAgentOpen } = useNavigation();
   const { isCartOpen, isSearchOpen, setIsSearchOpen, isCheckoutOpen } = useShop();
 
   const [idleReady, setIdleReady] = useState(false);
-  const [enableAmbient3D, setEnableAmbient3D] = useState(false);
+  const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setGmpQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
 
   // Global '/' keyboard shortcut to open search without keeping SearchModal mounted
   useEffect(() => {
@@ -93,58 +95,53 @@ const AppContent: React.FC = () => {
     return () => window.removeEventListener('keydown', handleSlashShortcut);
   }, [isSearchOpen, setIsSearchOpen]);
 
-  // Defer non-critical background widgets & WebGL until after initial LCP/idle
+  // Defer non-critical background widgets until after initial paint/idle
   useEffect(() => {
-    const scheduleIdle = (cb: () => void, timeoutMs: number) => {
-      const w = window as unknown as {
-        requestIdleCallback?: (fn: () => void, opts?: { timeout: number }) => number;
-        cancelIdleCallback?: (id: number) => void;
-      };
-      if (typeof w.requestIdleCallback === 'function') {
-        const id = w.requestIdleCallback(cb, { timeout: timeoutMs });
-        return () => w.cancelIdleCallback?.(id);
-      }
-      const timer = setTimeout(cb, Math.min(timeoutMs, 1200));
-      return () => clearTimeout(timer);
+    const w = window as unknown as {
+      requestIdleCallback?: (fn: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
     };
-
-    const cancelWidgets = scheduleIdle(() => setIdleReady(true), 1400);
-
-    // Only load Three.js background on desktop viewports without reduced-motion or save-data
-    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const isDesktop = window.innerWidth >= 1024;
-    const saveData = Boolean((navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData);
-
-    let cancel3D: (() => void) | undefined;
-    if (isDesktop && !prefersReducedMotion && !saveData) {
-      cancel3D = scheduleIdle(() => setEnableAmbient3D(true), 2400);
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(() => setIdleReady(true), { timeout: 1400 });
+      return () => w.cancelIdleCallback?.(id);
     }
-
-    return () => {
-      cancelWidgets();
-      cancel3D?.();
-    };
+    const timer = setTimeout(() => setIdleReady(true), 1200);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#060608] text-[#F7F4EE] w-full max-w-full overflow-x-hidden relative selection:bg-[#D4AF37]/30 selection:text-[#F7F4EE]">
-      {/* Deferred 3D Global Depth Layer (Desktop & Idle Only) */}
-      {enableAmbient3D && (
-        <Suspense fallback={null}>
-          <AtelierAmbient3DBackground />
-        </Suspense>
-      )}
-
       {/* Central Technical SEO & Schema Head Engine */}
       <SEOHead />
 
       {/* WCAG Accessibility Skip Link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2.5 focus:bg-black focus:text-white focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-white text-xs font-semibold uppercase tracking-wider"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2.5 focus:bg-[#D4AF37] focus:text-[#060608] focus:outline-none focus:ring-2 focus:ring-[#E5C158] text-xs font-bold uppercase tracking-wider"
       >
         Skip to main content
       </a>
+
+      {/* Top-level Google Maps Platform Quota Notice (persists across route/modal changes) */}
+      {gmpQuotaExceeded && (
+        <div
+          role="status"
+          className="bg-amber-950 border-b border-amber-500/40 text-amber-200 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50"
+        >
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-[#D4AF37] hover:text-[#E5C158]"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
 
       {/* Top Navigation & Header */}
       <Header />
@@ -164,11 +161,21 @@ const AppContent: React.FC = () => {
               {currentPage === 'location' && <LocationPage />}
               {currentPage === 'product-detail' && <ProductDetailPage />}
               {currentPage === 'track-order' && <OrderTrackingPage />}
-              {currentPage === 'admin' && <AdminPage />}
+              {currentPage === 'cart' && <CartPage />}
+              {currentPage === 'checkout' && <CheckoutPage />}
+              {currentPage === 'compare' && <ComparePage />}
+              {currentPage === 'admin' && (
+                <div className="bg-[#060608] text-[#F7F4EE] min-h-screen w-full">
+                  <AdminPage />
+                </div>
+              )}
               {(currentPage === 'privacy' ||
                 currentPage === 'terms' ||
                 currentPage === 'cookies' ||
-                currentPage === 'refund') && <LegalPage initialTab={currentPage} />}
+                currentPage === 'refund' ||
+                currentPage === 'legal') && (
+                <LegalPage initialTab={currentPage === 'legal' ? 'privacy' : currentPage} />
+              )}
               {currentPage === 'ux-reel' && <UXDesignReelPage />}
               {currentPage === 'not-found' && <NotFoundPage />}
             </Suspense>
@@ -219,8 +226,6 @@ const AppContent: React.FC = () => {
           <CookieConsent />
           <GeminiChatbot />
           <PatronAuthModal />
-          <OnboardingTutorial />
-          <BrandEntranceReveal />
         </Suspense>
       )}
     </div>

@@ -27,10 +27,10 @@ export const OfflineIndicator: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-4 left-4 z-50 flex items-center gap-2.5 px-3.5 py-2 border shadow-2xl text-xs font-medium tracking-wide transition-all ${
+      className={`fixed bottom-4 left-4 z-50 flex items-center gap-2.5 px-3.5 py-2 border shadow-lg text-xs font-medium tracking-wide ${
         !isOnline
-          ? 'bg-[#111115]/95 border-[#D4AF37]/60 text-[#E8D5A7]'
-          : 'bg-[#0C1912]/95 border-emerald-500/60 text-emerald-300'
+          ? 'bg-[#0B0B0F] border-[#D4AF37]/60 text-[#F7F4EE]'
+          : 'bg-[#0B0B0F] border-emerald-500/40 text-emerald-300'
       }`}
     >
       {!isOnline ? (
@@ -40,7 +40,7 @@ export const OfflineIndicator: React.FC = () => {
         </>
       ) : (
         <>
-          <Wifi className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <Wifi className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
           <span>Back Online · Syncing pending updates</span>
         </>
       )}

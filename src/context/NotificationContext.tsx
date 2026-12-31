@@ -11,6 +11,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   query,
@@ -454,16 +455,20 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       return;
     }
 
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return;
+    }
+
     const campaignsQ = query(
       collection(db, 'pushCampaigns'),
-      where('status', '==', 'dispatched'),
+      where('status', 'in', ['dispatched', 'queued_in_app']),
       limit(15)
     );
 
-    let hydrated = false;
-    const unsubCampaigns = onSnapshot(
-      campaignsQ,
-      (snapshot) => {
+    let cancelled = false;
+    void getDocs(campaignsQ)
+      .then((snapshot) => {
+        if (cancelled) return;
         const matchedItems: PatronNotificationRecord[] = [];
         const newPushes: PatronNotificationRecord[] = [];
 
@@ -491,7 +496,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             createdAt: campaign.createdAt,
           };
           matchedItems.push(record);
-          if (hydrated && !seenAlertIdsRef.current.has(record.id)) {
+          if (!seenAlertIdsRef.current.has(record.id)) {
             newPushes.push(record);
           }
           seenAlertIdsRef.current.add(record.id);
@@ -513,19 +518,20 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           });
         }
 
-        if (newPushes.length > 0) {
+        if (newPushes.length > 0 && seenAlertIdsRef.current.size > newPushes.length) {
           setActiveForegroundAlert(newPushes[0]);
           void showDeviceNotification(newPushes[0]);
         }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.warn('Push campaigns feed fetch fallback:', err?.message || err);
+        }
+      });
 
-        hydrated = true;
-      },
-      (err) => {
-        console.warn('Push campaigns feed listener fallback:', err?.message || err);
-      }
-    );
-
-    return () => unsubCampaigns();
+    return () => {
+      cancelled = true;
+    };
   }, [user, permissionState, showDeviceNotification]);
 
   const enablePushNotifications = useCallback(async (): Promise<boolean> => {

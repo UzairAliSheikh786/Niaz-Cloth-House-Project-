@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Mail, Search, ShoppingBag, Star, Users } from 'lucide-react';
+import { CheckCircle2, Mail, Search, ShoppingBag, Star, Trash2, Users } from 'lucide-react';
 import type { Order } from '../../types';
 import type { NewsletterSubscriber, ProductReview } from '../../types';
 import type { PatronProfile } from '../../context/AuthContext';
@@ -9,6 +9,8 @@ interface AdminUsersReviewsTabProps {
   registeredUsers: PatronProfile[];
   reviews: ProductReview[];
   subscribers: NewsletterSubscriber[];
+  onToggleVerifyReview?: (reviewId: string, verified: boolean) => Promise<void>;
+  onDeleteReview?: (reviewId: string) => Promise<void>;
 }
 
 export const AdminUsersReviewsTab: React.FC<AdminUsersReviewsTabProps> = ({
@@ -16,6 +18,8 @@ export const AdminUsersReviewsTab: React.FC<AdminUsersReviewsTabProps> = ({
   registeredUsers,
   reviews,
   subscribers,
+  onToggleVerifyReview,
+  onDeleteReview,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -148,12 +152,43 @@ export const AdminUsersReviewsTab: React.FC<AdminUsersReviewsTabProps> = ({
           ) : (
             <div className="divide-y divide-white/10 max-h-64 overflow-y-auto">
               {reviews.map((rev) => (
-                <div key={rev.id} className="py-2.5 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <strong className="text-[#F7F4EE]">{rev.authorName}</strong>
-                    <span className="font-mono text-[#D4AF37] font-bold">★ {rev.rating}/5</span>
+                <div key={rev.id} className="py-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <strong className="text-[#F7F4EE] truncate">{rev.authorName}</strong>
+                      {rev.verifiedBuyer && (
+                        <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                          Verified
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono text-[#D4AF37] font-bold shrink-0">★ {rev.rating}/5</span>
                   </div>
                   <p className="text-[#B8B0A2]">{rev.comment}</p>
+                  {(onToggleVerifyReview || onDeleteReview) && (
+                    <div className="flex items-center gap-2 pt-0.5">
+                      {onToggleVerifyReview && (
+                        <button
+                          type="button"
+                          onClick={() => void onToggleVerifyReview(rev.id, !rev.verifiedBuyer)}
+                          className="text-[10px] font-semibold px-2 py-0.5 border border-white/15 hover:border-[#D4AF37] text-[#F7F4EE] inline-flex items-center gap-1"
+                        >
+                          <CheckCircle2 className="w-3 h-3 text-[#D4AF37]" />
+                          <span>{rev.verifiedBuyer ? 'Unverify' : 'Verify'}</span>
+                        </button>
+                      )}
+                      {onDeleteReview && (
+                        <button
+                          type="button"
+                          onClick={() => void onDeleteReview(rev.id)}
+                          className="text-[10px] font-semibold px-2 py-0.5 border border-red-500/30 hover:bg-red-500/15 text-red-300 inline-flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Delete</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

@@ -151,9 +151,12 @@ async function runLocalVerification() {
   const { version } = await assertDistArtifacts();
   const prevNodeEnv = process.env.NODE_ENV;
   const prevSecret = process.env.ADMIN_SESSION_SECRET;
+  const prevMfaKey = process.env.ADMIN_MFA_ENCRYPTION_KEY;
   process.env.NODE_ENV = 'production';
   process.env.ADMIN_SESSION_SECRET =
     process.env.ADMIN_SESSION_SECRET || 'verify-release-secret-min-32-characters!!';
+  process.env.ADMIN_MFA_ENCRYPTION_KEY =
+    process.env.ADMIN_MFA_ENCRYPTION_KEY || 'verify-release-mfa-key-min-32-characters!!';
 
   const tmpDb = path.join(os.tmpdir(), `nch-verify-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.json`);
   const { app } = createNchApp({ dataFilePath: tmpDb, disableRateLimits: true });
@@ -201,6 +204,11 @@ async function runLocalVerification() {
     if (fs.existsSync(tmpDb)) fs.unlinkSync(tmpDb);
     process.env.NODE_ENV = prevNodeEnv;
     process.env.ADMIN_SESSION_SECRET = prevSecret;
+    if (prevMfaKey === undefined) {
+      delete process.env.ADMIN_MFA_ENCRYPTION_KEY;
+    } else {
+      process.env.ADMIN_MFA_ENCRYPTION_KEY = prevMfaKey;
+    }
   }
 }
 

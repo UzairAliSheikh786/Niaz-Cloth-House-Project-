@@ -1,6 +1,6 @@
 import { Product } from '../types';
 
-export const BASE_SITE_URL = 'https://nch.com';
+export const BASE_SITE_URL = 'https://niazcloth.ai.studio';
 
 export interface SEOPageMetadata {
   title: string;
@@ -248,6 +248,59 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
       { name: '10 Essential UX States', path: '/ux-reel' },
     ],
   },
+  cart: {
+    title: 'Shopping Cart | Niaz Cloth House',
+    description: 'Review your selected unstitched Pakistani fabrics, update quantities, and proceed to secure checkout.',
+    canonicalPath: '/cart',
+    ogType: 'website',
+    ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
+    robots: 'noindex, nofollow',
+    keywords: ['cart', 'shopping bag', 'Niaz Cloth House'],
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Shopping Cart', path: '/cart' },
+    ],
+  },
+  checkout: {
+    title: 'Secure Checkout | Niaz Cloth House',
+    description: 'Complete your Niaz Cloth House order with Cash on Delivery, wallet transfer, or bank transfer.',
+    canonicalPath: '/checkout',
+    ogType: 'website',
+    ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
+    robots: 'noindex, nofollow',
+    keywords: ['checkout', 'Niaz Cloth House'],
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Cart', path: '/cart' },
+      { name: 'Checkout', path: '/checkout' },
+    ],
+  },
+  compare: {
+    title: 'Compare Unstitched Fabrics | Niaz Cloth House',
+    description: 'Compare unstitched Pakistani fabrics side by side by weave, cut length, included pieces, price, and availability.',
+    canonicalPath: '/compare',
+    ogType: 'website',
+    ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
+    robots: 'index, follow',
+    keywords: ['compare fabrics', 'Boski vs cotton', 'Niaz Cloth House'],
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Compare Fabrics', path: '/compare' },
+    ],
+  },
+  legal: {
+    title: 'Store Policies & Legal | Niaz Cloth House',
+    description: 'Read Niaz Cloth House privacy, terms, cookie, and order delivery policies.',
+    canonicalPath: '/legal',
+    ogType: 'article',
+    ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
+    robots: 'index, follow',
+    keywords: ['Niaz Cloth House policies', 'legal', 'privacy', 'terms'],
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Policies & Legal', path: '/legal' },
+    ],
+  },
 };
 
 export function getProductSEOMetadata(product: Product): SEOPageMetadata {
@@ -291,11 +344,12 @@ export function getProductSEOMetadata(product: Product): SEOPageMetadata {
   };
 }
 
-export function generateProductJSONLD(product: Product) {
-  const productUrl = `${BASE_SITE_URL}/product/${product.slug}`;
+export function generateProductJSONLD(product: Product, originBase: string = BASE_SITE_URL) {
+  const baseUrl = originBase.replace(/\/+$/, '');
+  const productUrl = `${baseUrl}/product/${product.slug}`;
   const images = [
-    product.primaryImage.startsWith('http') ? product.primaryImage : `${BASE_SITE_URL}${product.primaryImage}`,
-    ...(product.galleryImages || []).map((img) => (img.startsWith('http') ? img : `${BASE_SITE_URL}${img}`)),
+    product.primaryImage.startsWith('http') ? product.primaryImage : `${baseUrl}${product.primaryImage}`,
+    ...(product.galleryImages || []).map((img) => (img.startsWith('http') ? img : `${baseUrl}${img}`)),
   ];
 
   return {
@@ -366,7 +420,7 @@ export function generateProductJSONLD(product: Product) {
         '@type': 'ClothingStore',
         name: 'Niaz Cloth House',
         telephone: '+92-334-6565636',
-        url: BASE_SITE_URL,
+        url: baseUrl,
       },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
@@ -414,7 +468,11 @@ export function generateProductJSONLD(product: Product) {
   };
 }
 
-export function generateBreadcrumbsJSONLD(breadcrumbs: Array<{ name: string; path: string }>) {
+export function generateBreadcrumbsJSONLD(
+  breadcrumbs: Array<{ name: string; path: string }>,
+  originBase: string = BASE_SITE_URL
+) {
+  const baseUrl = originBase.replace(/\/+$/, '');
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -422,7 +480,7 @@ export function generateBreadcrumbsJSONLD(breadcrumbs: Array<{ name: string; pat
       '@type': 'ListItem',
       position: idx + 1,
       name: crumb.name,
-      item: crumb.path.startsWith('http') ? crumb.path : `${BASE_SITE_URL}${crumb.path}`,
+      item: crumb.path.startsWith('http') ? crumb.path : `${baseUrl}${crumb.path}`,
     })),
   };
 }

@@ -21,11 +21,12 @@ Reference `.env.example` for all supported variables. Never commit `.env` or sec
 | `NODE_ENV` | **Yes** (`production`) | Enables static `dist/` serving, immutable asset caching, production `robots.txt` indexing, and strict environment readiness validation. |
 | `PORT` | Recommended (`8080` default in prod, `3000` in dev) | HTTP bind port for Express server (`server.ts`). |
 | `APP_URL` | **Yes** | Canonical origin URL (e.g., `https://niazclothhouse.com`) used for `sitemap.xml`, `robots.txt`, and Meta Commerce `/api/catalog/whatsapp.csv` product links. |
-| `ADMIN_SESSION_SECRET` | **Yes** (32+ random chars) | Signs HMAC-SHA256 `HttpOnly` admin session cookies across restarts (`runEnvironmentValidation()` flags `FAILED` in production if shorter than 16 chars). |
-| `ADMIN_USERNAME` | Optional (Env bootstrap) | Optional environment-supplied administrator username. If omitted with `ADMIN_PASSWORD`, first-run `POST /api/admin/setup` allows claiming the admin account once. |
+| `ADMIN_SESSION_SECRET` | **Yes** (32+ random chars) | Signs HMAC-SHA256 `HttpOnly` admin session cookies and order tracking tokens across restarts (`runEnvironmentValidation()` flags `FAILED` in production if missing/weak). |
+| `ADMIN_MFA_ENCRYPTION_KEY` | **Yes** (32+ random chars) | Dedicated AES-256-GCM key for encrypting admin TOTP MFA secrets at rest. **Never falls back** to `ADMIN_SESSION_SECRET`; `runEnvironmentValidation()` returns `FAILED` in production if missing or weak. |
+| `ADMIN_USERNAME` | Optional (Env bootstrap) | Optional environment-supplied administrator username. Env-configured admins keep password verification locked to host secrets while supporting persistent `sessionVersion` and TOTP MFA via `envAdminSecurityState`. |
 | `ADMIN_PASSWORD` | Optional (Env bootstrap) | Optional initial administrator password override. |
 | `GEMINI_API_KEY` | Recommended | Required for `/api/gemini/chat`, `/api/gemini/maps-grounding`, `/api/gemini/search-grounding`, and `/api/ai/recommend`. Without it, endpoints honestly return `503`. |
-| `PAYFAST_MERCHANT_ID` & `PAYMENT_WEBHOOK_SECRET` | Optional (Card gateway) | Both must be configured to enable `Online Payment Gateway (Debit/Credit Card)` orders and HMAC-SHA256 verification on `/api/payments/webhook/:provider`. |
+| `EASYPAISA_*` / `JAZZCASH_*` / `SMS_*` | Optional (Keep disabled until approved) | Keep automated wallet/SMS gateways disabled or in `sandbox` until live merchant credentials and official specs are approved. |
 | `VITE_FIREBASE_VAPID_KEY` | Optional (FCM Web Push) | Public VAPID key from Firebase Console (`Cloud Messaging`) passed at build time (`vite build`) for Web Push token registration. |
 | `DISABLE_HMR` | AI Studio / Container Preview | Set `true` in non-HMR container previews so `vite.config.ts` and `server.ts` suppress WebSocket HMR connections. |
 
@@ -42,11 +43,13 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 Run these commands cleanly before every release:
 
 ```bash
-npm ci
-npm test
-npm run test:rules
-npm run lint
-npm run build
+bun install --frozen-lockfile
+bun run test
+bun run test:rules
+bun run audit:deps
+bun run lint
+bun run build
+bun run verify:release
 ```
 
 - `npm run build` outputs the production client bundle and PWA files (`dist/index.html`, `dist/manifest.json`, `dist/sw.js`, `dist/assets/*`).
@@ -109,5 +112,5 @@ Because this repository requires external GitHub and Google Cloud credentials to
    - `GCP_WORKLOAD_IDENTITY_PROVIDER` & `GCP_SERVICE_ACCOUNT` (OIDC authentication to GCP)
    - `VITE_FIREBASE_VAPID_KEY` (Web Push certificate key from Firebase Console)
    - `FIREBASE_TOKEN` (optional, for automatic `firestore.rules` sync on rule changes)
-4. Ensure `ADMIN_SESSION_SECRET` and `GEMINI_API_KEY` exist in Google Cloud Secret Manager (referenced by `deploy-cloud-run`).
+4. Ensure `ADMIN_SESSION_SECRET`, `ADMIN_MFA_ENCRYPTION_KEY`, and `GEMINI_API_KEY` exist in Google Cloud Secret Manager (referenced by `deploy-cloud-run`). Optional variable `FIREBASE_PROJECT_ID` overrides `GCP_PROJECT_ID` for Firestore rules deployment.
 

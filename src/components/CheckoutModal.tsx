@@ -24,6 +24,8 @@ export const CheckoutModal: React.FC = () => {
     cart,
     cartSubtotal,
     createOrder,
+    clearCart,
+    refreshCatalogFromServer,
     generateWhatsAppOrderUrl,
     storeSettings,
     currency,
@@ -34,6 +36,7 @@ export const CheckoutModal: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash on Delivery');
   const [capabilities, setCapabilities] = useState<GatewayCapabilitiesState | null>(null);
   const [walletNumber, setWalletNumber] = useState('');
+  const [cnicLast6, setCnicLast6] = useState('');
   const [transactionId, setTransactionId] = useState('');
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [consentAgreed, setConsentAgreed] = useState(false);
@@ -80,7 +83,26 @@ export const CheckoutModal: React.FC = () => {
     return cartSubtotal >= freeShippingThreshold ? 0 : domesticFee;
   }, [cartSubtotal, destinationType, domesticFee, freeShippingThreshold, intlFee]);
 
-  const totalPayable = cartSubtotal + shippingFee;
+  const advanceDiscountEnabled =
+    capabilities?.advancePaymentDiscount?.enabled ??
+    (storeSettings?.advancePaymentDiscountEnabled !== false);
+  const configuredAdvancePct: 3 | 5 =
+    capabilities?.advancePaymentDiscount?.percent === 5 ||
+    Number(storeSettings?.advancePaymentDiscountPercent) === 5
+      ? 5
+      : 3;
+  const isAdvanceOnlineMethod = paymentMethod === 'EasyPaisa' || paymentMethod === 'JazzCash';
+  const isSelectedWalletApiMode =
+    (paymentMethod === 'EasyPaisa' && Boolean(capabilities?.easypaisa?.apiConfigured)) ||
+    (paymentMethod === 'JazzCash' && Boolean(capabilities?.jazzcash?.apiConfigured));
+  const advanceDiscountPercent =
+    isAdvanceOnlineMethod && isSelectedWalletApiMode && advanceDiscountEnabled
+      ? configuredAdvancePct
+      : 0;
+  const advanceDiscountAmount =
+    advanceDiscountPercent > 0 ? Math.round((cartSubtotal * advanceDiscountPercent) / 100) : 0;
+
+  const totalPayable = Math.max(0, cartSubtotal - advanceDiscountAmount + shippingFee);
 
   if (!isCheckoutOpen) return null;
 
@@ -133,20 +155,69 @@ export const CheckoutModal: React.FC = () => {
       return;
     }
 
+    const isEpApi = paymentMethod === 'EasyPaisa' && Boolean(capabilities?.easypaisa?.apiConfigured);
+    const isJcApi = paymentMethod === 'JazzCash' && Boolean(capabilities?.jazzcash?.apiConfigured);
+    const useLiveWalletApi = isEpApi || isJcApi;
+
+    if (useLiveWalletApi) {
+      const mobileDigits = walletNumber.replace(/\D/g, '');
+      if (mobileDigits.length < 10) {
+        setCheckoutError(`Enter a valid 11-digit ${paymentMethod} mobile account number (03XXXXXXXXX).`);
+        return;
+      }
+      if (isJcApi && !/^\d{6}$/.test(cnicLast6.replace(/\D/g, ''))) {
+        setCheckoutError('JazzCash MWALLET v2.0 requires the last 6 digits of your CNIC.');
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     try {
-      const order = await createOrder(
-        {
-          ...formData,
-          isInternational: destinationType === 'international',
-          country: destinationType === 'domestic' ? 'Pakistan' : formData.country || 'International',
-        },
-        paymentMethod,
-        {
-          senderNumber: walletNumber.trim() || undefined,
-          transactionId: transactionId.trim() || undefined,
+      const customerPayload = {
+        ...formData,
+        isInternational: destinationType === 'international',
+        country: destinationType === 'domestic' ? 'Pakistan' : formData.country || 'International',
+      };
+
+      if (useLiveWalletApi) {
+        const resp = await fetch('/api/payments/initiate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            gateway: isJcApi ? 'jazzcash' : 'easypaisa',
+            mobileNumber: walletNumber.trim(),
+            cnicLast6: isJcApi ? cnicLast6.trim() : undefined,
+            customer: customerPayload,
+            items: cart.map((i) => ({
+              productId: i.product.id,
+              quantity: i.quantity,
+              selectedColor: i.selectedColor,
+              selectedColorHex: i.selectedColorHex,
+              selectedDesign: i.selectedDesign,
+            })),
+            idempotencyKey:
+              typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                ? crypto.randomUUID()
+                : `pay-${Date.now()}`,
+            currency,
+          }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (data?.order) {
+          setCompletedOrder(data.order as Order);
+          clearCart();
+          void refreshCatalogFromServer();
+          return;
         }
-      );
+        throw new Error(
+          data?.message || data?.error || `${paymentMethod} payment request could not be started.`
+        );
+      }
+
+      const order = await createOrder(customerPayload, paymentMethod, {
+        senderNumber: walletNumber.trim() || undefined,
+        transactionId: transactionId.trim() || undefined,
+      });
       setCompletedOrder(order);
     } catch (err) {
       setCheckoutError(
@@ -167,20 +238,20 @@ export const CheckoutModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="checkout-modal-title"
     >
-      <div className="bg-[#0E0E13] max-w-4xl w-full border border-[#D4AF37]/30 shadow-2xl overflow-hidden my-4 sm:my-6 animate-in zoom-in-95 duration-200 max-h-[94vh] flex flex-col">
+      <div className="bg-[#0B0B0F] max-w-4xl w-full border border-[#D4AF37]/35 shadow-2xl overflow-hidden my-4 sm:my-6 max-h-[94vh] flex flex-col text-[#F7F4EE]">
         {/* Header Bar */}
-        <div className="bg-[#060608] text-[#F7F4EE] px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+        <div className="bg-[#060608] text-[#F7F4EE] border-b border-white/10 px-5 py-4 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/50 flex items-center justify-center text-[#D4AF37]">
+            <div className="w-9 h-9 border border-[#D4AF37]/50 bg-[#14141A] flex items-center justify-center text-[#D4AF37]">
               <Lock className="w-4 h-4" />
             </div>
             <div>
-              <h2 id="checkout-modal-title" className="font-serif text-base sm:text-lg font-bold tracking-wide text-[#F7F4EE]">
+              <h2 id="checkout-modal-title" className="font-serif text-base sm:text-lg font-semibold text-[#F7F4EE]">
                 {completedOrder ? 'Order Confirmation Receipt' : 'Secure Checkout · Niaz Cloth House'}
               </h2>
               <p className="text-[11px] text-[#B8B0A2]">
@@ -192,7 +263,7 @@ export const CheckoutModal: React.FC = () => {
           <button
             type="button"
             onClick={handleClose}
-            className="p-2 text-[#B8B0A2] hover:text-[#F7F4EE] hover:bg-white/10 transition-colors"
+            className="w-10 h-10 flex items-center justify-center text-[#F7F4EE] hover:text-[#D4AF37] transition-colors"
             aria-label="Close checkout"
           >
             <X className="w-5 h-5" />
@@ -206,21 +277,21 @@ export const CheckoutModal: React.FC = () => {
               order={completedOrder}
               whatsappUrl={generateWhatsAppOrderUrl(completedOrder.customer)}
               onClose={handleClose}
+              onOrderUpdated={(updated) => setCompletedOrder(updated)}
             />
           ) : (
             <form onSubmit={handleSubmitOrder} className="grid grid-cols-1 lg:grid-cols-12">
-              {/* Left Column: Shipping & Payment (7 cols) */}
-              <div className="lg:col-span-7 p-5 sm:p-6 space-y-6 bg-[#0E0E13]">
+              <div className="lg:col-span-7 p-5 sm:p-6 space-y-6 bg-[#0B0B0F]">
                 {checkoutError && (
                   <div
                     role="alert"
-                    className="p-4 bg-red-500/15 border border-red-500/30 text-red-200 space-y-2.5 text-xs"
+                    className="p-4 bg-red-500/15 border border-red-500/35 text-red-200 space-y-2.5 text-xs"
                   >
                     <div className="flex items-start gap-2.5">
-                      <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                      <AlertCircle className="w-4 h-4 text-red-300 shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-bold text-red-300">Order Could Not Be Completed</p>
-                        <p className="text-red-200 mt-0.5 leading-relaxed">{checkoutError}</p>
+                        <p className="font-semibold text-red-200">Order Could Not Be Completed</p>
+                        <p className="text-red-300 mt-0.5 leading-relaxed">{checkoutError}</p>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -230,7 +301,7 @@ export const CheckoutModal: React.FC = () => {
                           setCheckoutError(null);
                           setPaymentMethod('Cash on Delivery');
                         }}
-                        className="px-3 py-1.5 bg-[#14141A] border border-white/15 text-[#F7F4EE] font-semibold hover:border-[#D4AF37]"
+                        className="px-3 py-1.5 bg-[#121216] border border-white/20 text-[#F7F4EE] font-semibold hover:border-[#D4AF37]"
                       >
                         Choose Cash on Delivery
                       </button>
@@ -264,6 +335,8 @@ export const CheckoutModal: React.FC = () => {
                   storeSettings={storeSettings}
                   walletNumber={walletNumber}
                   onWalletNumberChange={setWalletNumber}
+                  cnicLast6={cnicLast6}
+                  onCnicLast6Change={setCnicLast6}
                   transactionId={transactionId}
                   onTransactionIdChange={setTransactionId}
                   copiedField={copiedField}
@@ -271,10 +344,9 @@ export const CheckoutModal: React.FC = () => {
                 />
               </div>
 
-              {/* Right Column: Order Summary & Submit (5 cols) */}
-              <div className="lg:col-span-5 bg-[#0B0B0F] border-t lg:border-t-0 lg:border-l border-white/10 p-5 sm:p-6 flex flex-col justify-between space-y-5">
+              <div className="lg:col-span-5 bg-[#0E0E13] border-t lg:border-t-0 lg:border-l border-white/10 p-5 sm:p-6 flex flex-col justify-between space-y-5">
                 <div className="space-y-4">
-                  <h3 className="font-serif text-base font-bold text-[#F7F4EE] border-b border-white/10 pb-2">
+                  <h3 className="font-serif text-lg font-semibold text-[#F7F4EE] border-b border-white/10 pb-2">
                     Order Summary ({cart.reduce((s, i) => s + i.quantity, 0)} Items)
                   </h3>
 
@@ -304,6 +376,20 @@ export const CheckoutModal: React.FC = () => {
                       </span>
                     </div>
 
+                    {advanceDiscountAmount > 0 && (
+                      <div className="flex justify-between text-emerald-300 font-semibold">
+                        <span>Advance Payment Discount ({advanceDiscountPercent}%)</span>
+                        <span className="font-mono">
+                          -{currency === 'USD' ? formatPrice(advanceDiscountAmount) : formatPKR(advanceDiscountAmount)}
+                        </span>
+                      </div>
+                    )}
+                    {isAdvanceOnlineMethod && !isSelectedWalletApiMode && (
+                      <p className="text-[11px] text-[#E8D5A7] bg-[#14141A] border border-[#D4AF37]/30 px-2.5 py-2 leading-snug">
+                        Manual wallet transfers have 0% advance discount. Please transfer the exact payable total shown below and enter your TID for verification.
+                      </p>
+                    )}
+
                     <div className="flex justify-between text-[#B8B0A2]">
                       <span>
                         {destinationType === 'international' ? 'International DHL / Skynet' : 'Domestic Courier'}
@@ -317,8 +403,8 @@ export const CheckoutModal: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="flex justify-between items-baseline pt-3 border-t border-white/10">
-                      <span className="font-serif text-sm font-bold text-[#F7F4EE]">Payable Total</span>
+                    <div className="flex justify-between items-baseline pt-3 border-t border-white/15">
+                      <span className="font-serif text-base font-semibold text-[#F7F4EE]">Payable Total</span>
                       <div className="text-right">
                         <span className="font-mono text-lg font-bold text-[#D4AF37] block">
                           {currency === 'USD' ? formatPrice(totalPayable) : formatPKR(totalPayable)}
@@ -337,17 +423,29 @@ export const CheckoutModal: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting || cart.length === 0}
-                    className="w-full py-3.5 px-5 bg-[#D4AF37] hover:bg-[#E5C158] disabled:opacity-50 text-[#060608] text-xs font-bold uppercase tracking-[0.16em] transition-colors flex items-center justify-center gap-2 shadow-md"
+                    className="w-full min-h-[46px] py-3.5 px-5 bg-[#D4AF37] hover:bg-[#E5C158] disabled:opacity-50 text-[#060608] text-[11px] font-bold uppercase tracking-[0.18em] transition-colors flex items-center justify-center gap-2"
                   >
                     {isSubmitting ? (
                       <>
-                        <RefreshCw className="w-4 h-4 animate-spin text-[#060608]" />
-                        <span>Verifying Stock &amp; Totals...</span>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>
+                          {(paymentMethod === 'EasyPaisa' && capabilities?.easypaisa?.apiConfigured) ||
+                          (paymentMethod === 'JazzCash' && capabilities?.jazzcash?.apiConfigured)
+                            ? `Contacting ${paymentMethod}...`
+                            : 'Verifying Stock & Totals...'}
+                        </span>
                       </>
                     ) : (
                       <>
-                        <span>Confirm Order via {paymentMethod.split(' ')[0]}</span>
-                        <ArrowRight className="w-4 h-4 text-[#060608]" />
+                        <span>
+                          {(paymentMethod === 'EasyPaisa' && capabilities?.easypaisa?.apiConfigured) ||
+                          (paymentMethod === 'JazzCash' && capabilities?.jazzcash?.apiConfigured)
+                            ? `Pay Now via ${paymentMethod} (${formatPKR(totalPayable)})`
+                            : paymentMethod === 'Cash on Delivery'
+                            ? `Place Order (COD · ${formatPKR(totalPayable)})`
+                            : `Confirm Order (${paymentMethod.split(' ')[0]})`}
+                        </span>
+                        <ArrowRight className="w-4 h-4" />
                       </>
                     )}
                   </button>
@@ -356,10 +454,10 @@ export const CheckoutModal: React.FC = () => {
                     href={generateWhatsAppOrderUrl(formData)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-2.5 px-4 bg-[#14141A] border border-white/15 hover:border-[#25D366] hover:bg-[#1C1C24] text-[#F7F4EE] text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                    className="w-full min-h-[42px] py-2.5 px-4 bg-[#121216] border border-[#25D366]/50 hover:border-[#25D366] text-[#F7F4EE] text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                   >
                     <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                    <span>Or Order Directly via WhatsApp (0334-6565636)</span>
+                    <span>Order Directly via WhatsApp (0334-6565636)</span>
                   </a>
 
                   <p className="text-[11px] text-[#8C8478] flex items-center justify-center gap-1.5 text-center">

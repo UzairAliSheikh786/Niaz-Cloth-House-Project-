@@ -38,8 +38,6 @@ describe('Security Integration Tests: Auth, CSRF, IDOR, Server Pricing & Uploads
   beforeAll(async () => {
     delete process.env.ADMIN_USERNAME;
     delete process.env.ADMIN_PASSWORD;
-    delete process.env.PAYFAST_MERCHANT_ID;
-    delete process.env.PAYMENT_WEBHOOK_SECRET;
     process.env.ADMIN_SESSION_SECRET = 'test-session-secret-key-min-32-chars!!';
     ctx = await startTestServer({ disableRateLimits: true });
   });

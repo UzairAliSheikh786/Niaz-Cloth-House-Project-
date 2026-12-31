@@ -291,7 +291,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
       targetUrl: (targetUrl.trim() || '/shop?newArrivalsOnly=true').slice(0, 256),
       matchedRecipientsCount: matchedAudience.length,
       fcmTokensTargetedCount: matchedTokenCount,
-      status: 'dispatched' as const,
+      status: 'queued_in_app' as const,
       createdByUid: user.uid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -318,18 +318,18 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
               imageUrl: campaignPayload.imageUrl,
               discountPercent: campaignPayload.discountPercent,
               read: false,
-              deliveredVia: sub.fcmToken ? 'fcm_push' : 'in_app_feed',
+              deliveredVia: 'in_app_feed',
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
           } catch (err) {
-            console.warn(`[FCM] Notification fanout failed for user ${sub.uid}:`, err);
+            console.warn(`[Notifications] In-app fanout failed for user ${sub.uid}:`, err);
           }
         })
       );
 
       showToast(
-        `Personalized campaign dispatched to ${matchedAudience.length} matched patron(s)!`
+        `Queued in-app alert for ${matchedAudience.length} patron(s). Background Web Push requires a server-side FCM HTTP v1 sender.`
       );
       onClearPreset?.();
     } catch (err) {
@@ -652,6 +652,10 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
             </div>
           </div>
 
+          <p className="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 p-2.5 leading-relaxed">
+            <strong>Delivery Notice:</strong> Campaigns are delivered to each matched patron&apos;s in-app notification feed immediately. Background device push delivery requires configuring a server-side Firebase Cloud Messaging (FCM HTTP v1) sender with a service account.
+          </p>
+
           <button
             type="submit"
             disabled={isDispatching || !isAdmin || !user?.emailVerified}
@@ -660,8 +664,8 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
             <Send className="w-4 h-4" />
             <span>
               {isDispatching
-                ? 'Dispatching Personalized Push...'
-                : `Dispatch Personalized Push (${matchedAudience.length} Patrons)`}
+                ? 'Saving In-App Alert...'
+                : `Publish In-App Alert (${matchedAudience.length} Patrons)`}
             </span>
           </button>
         </form>

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+  Archive,
+  ArchiveRestore,
   BellRing,
   Camera,
   Edit3,
@@ -7,7 +9,6 @@ import {
   Plus,
   Search,
   Share2,
-  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -43,6 +44,7 @@ interface AdminInventoryTabProps {
   onAddProduct: (product: Product) => Promise<void> | void;
   onUpdateProduct: (product: Product) => Promise<void> | void;
   onDeleteProduct: (productId: string) => Promise<void> | void;
+  onArchiveProduct?: (productId: string, archived: boolean) => Promise<void> | void;
   onOpenWhatsAppSyncForProduct: (productId: string) => void;
   onOpenPushForProduct: (product: Product, mode: NotificationCampaignType) => void;
   showToast: (msg: string) => void;
@@ -90,12 +92,14 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
   onAddProduct,
   onUpdateProduct,
   onDeleteProduct,
+  onArchiveProduct,
   onOpenWhatsAppSyncForProduct,
   onOpenPushForProduct,
   showToast,
 }) => {
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [genderFilter, setGenderFilter] = useState<'All' | 'Women' | 'Men'>('All');
+  const [archiveFilter, setArchiveFilter] = useState<'active' | 'archived' | 'all'>('active');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newProductForm, setNewProductForm] = useState<Partial<Product>>(DEFAULT_NEW_PRODUCT);
@@ -103,6 +107,8 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const filteredProducts = products.filter((p) => {
+    if (archiveFilter === 'active' && p.archived) return false;
+    if (archiveFilter === 'archived' && !p.archived) return false;
     if (genderFilter !== 'All' && p.gender !== genderFilter) return false;
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
@@ -236,19 +242,28 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
       heritageNotes: newProductForm.heritageNotes || 'Archived since 1970.',
     };
 
-    await onAddProduct(created);
-    setNewProductForm(DEFAULT_NEW_PRODUCT);
-    setIsAddModalOpen(false);
+    try {
+      await onAddProduct(created);
+      setNewProductForm(DEFAULT_NEW_PRODUCT);
+      setIsAddModalOpen(false);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to create fabric article.');
+    }
   };
 
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
-    await onUpdateProduct({
-      ...editingProduct,
-      inStock: (editingProduct.stockQuantity ?? 0) > 0 && editingProduct.inStock,
-    });
-    setEditingProduct(null);
+    try {
+      await onUpdateProduct({
+        ...editingProduct,
+        fabric: (editingProduct.fabric || '').trim() || 'Cotton',
+        inStock: (editingProduct.stockQuantity ?? 0) > 0 && editingProduct.inStock,
+      });
+      setEditingProduct(null);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to update fabric article.');
+    }
   };
 
   return (
@@ -280,6 +295,27 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                 }`}
               >
                 {g}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex border border-white/15 bg-[#121216] p-0.5 text-xs">
+            {([
+              { id: 'active', label: 'Active' },
+              { id: 'archived', label: 'Archived' },
+              { id: 'all', label: 'All' },
+            ] as const).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setArchiveFilter(opt.id)}
+                className={`px-2.5 py-1.5 font-semibold transition-colors ${
+                  archiveFilter === opt.id
+                    ? 'bg-[#D4AF37] text-[#060608] font-bold'
+                    : 'text-[#B8B0A2] hover:text-[#F7F4EE]'
+                }`}
+              >
+                {opt.label}
               </button>
             ))}
           </div>
@@ -353,6 +389,11 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                 </td>
                 <td className="py-3 px-3 text-[11px]">
                   <div className="flex flex-wrap gap-1">
+                    {item.archived && (
+                      <span className="px-1.5 py-0.5 bg-red-500/20 text-red-300 border border-red-500/35 font-semibold">
+                        Archived
+                      </span>
+                    )}
                     {item.featured && (
                       <span className="px-1.5 py-0.5 bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/30 font-semibold">
                         Featured
@@ -391,14 +432,31 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setProductToDelete(item)}
-                      className="p-1.5 border border-red-500/30 text-red-300 hover:bg-red-500/15 transition-colors"
-                      title="Delete product"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {item.archived ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onArchiveProduct) {
+                            void Promise.resolve(onArchiveProduct(item.id, false)).catch((err: unknown) =>
+                              showToast(err instanceof Error ? err.message : 'Restore failed')
+                            );
+                          }
+                        }}
+                        className="p-1.5 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/15 transition-colors"
+                        title="Restore article to storefront"
+                      >
+                        <ArchiveRestore className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setProductToDelete(item)}
+                        className="p-1.5 border border-red-500/30 text-red-300 hover:bg-red-500/15 transition-colors"
+                        title="Archive product from storefront"
+                      >
+                        <Archive className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -475,12 +533,20 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block font-semibold text-[#B8B0A2] mb-1">Fabric Type *</label>
-                      <select
-                        value={target.fabric || 'Boski'}
+                      <label className="block font-semibold text-[#B8B0A2] mb-1">
+                        Fabric Type * (Type any custom fabric)
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={80}
+                        list="nch-fabric-suggestions"
+                        value={target.fabric || ''}
                         onChange={(e) => setTarget({ fabric: e.target.value as FabricType })}
-                        className="w-full px-3 py-2 bg-[#14141A] border border-white/15 text-[#F7F4EE] focus:outline-none focus:border-[#D4AF37]"
-                      >
+                        placeholder="e.g. Boski, Raw Jamawar, Pure Tissue Silk"
+                        className="w-full px-3 py-2 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
+                      />
+                      <datalist id="nch-fabric-suggestions">
                         {[
                           ...MENS_FABRICS,
                           'Boski Silk',
@@ -489,12 +555,14 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                           'Swiss Voile',
                           'Silk Jacquard',
                           'Handwoven Karandi',
+                          'Raw Silk',
+                          'Organza',
+                          'Marina',
+                          'Jamawar',
                         ].map((f) => (
-                          <option key={f} value={f}>
-                            {f}
-                          </option>
+                          <option key={f} value={f} />
                         ))}
-                      </select>
+                      </datalist>
                     </div>
                     <div>
                       <label className="block font-semibold text-[#B8B0A2] mb-1">Mill / Brand</label>
@@ -638,13 +706,13 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
         </div>
       )}
 
-      {/* Delete Confirmation */}
+      {/* Archive Confirmation */}
       {productToDelete && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[#0E0E13] border border-white/15 max-w-md w-full p-6 space-y-4 text-xs text-[#F7F4EE] shadow-2xl">
-            <h4 className="font-serif text-lg font-bold text-[#F7F4EE]">Remove Fabric Article?</h4>
+            <h4 className="font-serif text-lg font-bold text-[#F7F4EE]">Archive Fabric Article?</h4>
             <p className="text-[#B8B0A2]">
-              Confirm removing <strong className="text-[#F7F4EE]">{productToDelete.title}</strong> from active storefront listings.
+              <strong className="text-[#F7F4EE]">{productToDelete.title}</strong> will be hidden from the live storefront and kept safely in your archive (historical orders preserved). You can restore it anytime.
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -657,12 +725,17 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  void onDeleteProduct(productToDelete.id);
+                  const action = onArchiveProduct
+                    ? Promise.resolve(onArchiveProduct(productToDelete.id, true))
+                    : Promise.resolve(onDeleteProduct(productToDelete.id));
+                  void action.catch((err: unknown) =>
+                    showToast(err instanceof Error ? err.message : 'Archive failed')
+                  );
                   setProductToDelete(null);
                 }}
                 className="px-4 py-2 bg-red-600 hover:bg-red-500 text-[#F7F4EE] font-bold"
               >
-                Delete
+                Archive Article
               </button>
             </div>
           </div>

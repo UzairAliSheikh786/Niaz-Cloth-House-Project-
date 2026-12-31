@@ -5,16 +5,22 @@
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', 'Space Mono', monospace;
 
-  /* Niaz Cloth House Heritage Obsidian Black & Gold Palette (Est. 1970) */
-  --color-cream: #060608;
-  --color-surface: #0E0E13;
-  --color-ivory: #F7F4EE;
+  /* Niaz Cloth House Signature Black, Charcoal & Bold Gold Palette (Est. 1970) */
+  --color-obsidian: #060608;
   --color-noir: #060608;
-  --color-onyx: #121216;
-  --color-charcoal: #0B0B0F;
+  --color-onyx: #0B0B0F;
+  --color-surface: #0E0E13;
+  --color-surface-elevated: #14141A;
+  --color-charcoal: #121216;
+  --color-charcoal-hover: #1C1C24;
+  --color-ivory: #F7F4EE;
+  --color-cream: #E8E0D2;
   --color-gold: #D4AF37;
+  --color-gold-bright: #E5C158;
   --color-champagne: #C5A059;
   --color-gold-light: #E8D5A7;
+  --color-muted: #B8B0A2;
+  --color-muted-deep: #8C8478;
 }
 
 :root {
@@ -91,17 +97,16 @@ h1, h2, h3, h4, .font-display {
   font-family: 'Playfair Display', Georgia, serif;
 }
 
-/* Heritage Obsidian & Gold Scrollbar */
+/* Subtle Dark Charcoal & Gold Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0E0E13;
+  background: #0B0B0F;
 }
 ::-webkit-scrollbar-thumb {
-  background: #8A6D29;
-  border-radius: 3px;
+  background: #2C2C36;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #D4AF37;
@@ -115,42 +120,7 @@ h1, h2, h3, h4, .font-display {
   scrollbar-width: none;
 }
 
-/* Luxury Atelier Glass & Card Utilities */
-.glass-atelier {
-  background: rgba(14, 14, 19, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(212, 175, 55, 0.28);
-  box-shadow: 0 10px 36px -6px rgba(0, 0, 0, 0.72);
-}
-
-.glass-atelier-dark {
-  background: rgba(6, 6, 8, 0.96);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(212, 175, 55, 0.35);
-  box-shadow: 0 12px 44px -10px rgba(0, 0, 0, 0.85);
-}
-
-.gold-glow {
-  box-shadow: 0 0 25px -4px rgba(212, 175, 55, 0.3);
-}
-
-@keyframes fadeIn3D {
-  from {
-    opacity: 0;
-    transform: scale3d(0.98, 0.98, 0.98);
-  }
-  to {
-    opacity: 1;
-    transform: scale3d(1, 1, 1);
-  }
-}
-
-.animate-fadeIn3D {
-  animation: fadeIn3D 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
+/* Minimal skeleton loading shimmer only */
 @keyframes nchShimmer {
   0% {
     transform: translateX(-100%);
@@ -160,67 +130,12 @@ h1, h2, h3, h4, .font-display {
   }
 }
 
-@keyframes nchGoldWipe {
-  0% {
-    transform: translateX(-110%) skewX(-12deg);
-    opacity: 0;
-  }
-  25% {
-    opacity: 0.95;
-  }
-  100% {
-    transform: translateX(125%) skewX(-12deg);
-    opacity: 0;
-  }
-}
-
-@keyframes nchCameraDrift {
-  0% {
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-  100% {
-    transform: scale(1.06) translate3d(-0.8%, -0.8%, 0);
-  }
-}
-
-@keyframes nchConfettiFall {
-  0% {
-    transform: translate3d(0, -16px, 0) rotate(0deg);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 0.95;
-  }
-  100% {
-    transform: translate3d(14px, 210px, 0) rotate(260deg);
-    opacity: 0;
-  }
-}
-
 .animate-nch-shimmer {
-  animation: nchShimmer 1.5s infinite linear;
-}
-
-.animate-nch-gold-wipe {
-  animation: nchGoldWipe 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-nch-camera {
-  animation: nchCameraDrift 5.5s ease-out forwards;
-}
-
-.animate-nch-confetti {
-  animation: nchConfettiFall 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: nchShimmer 1.6s infinite linear;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-nch-shimmer,
-  .animate-nch-gold-wipe,
-  .animate-nch-camera,
-  .animate-nch-confetti {
+  .animate-nch-shimmer {
     animation: none !important;
   }
 }

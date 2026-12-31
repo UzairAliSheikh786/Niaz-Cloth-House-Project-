@@ -8,8 +8,8 @@ This document describes how operational data, catalog state, orders, uploaded im
 
 | Store / Asset | Path / Location | Source of Truth For |
 | :--- | :--- | :--- |
-| **Authoritative Server Store** | `server/data/nch-database.json` | Catalog products, stock quantities, `stockMovements` ledger, suppliers, purchase orders, authoritative customer orders, `paymentTransactions`, `refunds`, `idempotencyRecords`, `reviews`, `storeSettings`, WhatsApp sync logs, and admin session revocations/credentials. |
-| **Timestamped JSON Backups** | `server/data/backups/` | Automatic and admin-triggered snapshots managed by `PersistentStore.createBackupSnapshot()` (`server/store/persistentStore.ts`). |
+| **Authoritative Server Store** | `server/data/nch-database.json` (schema v3) | Catalog products, stock quantities, `stockMovements` ledger (capped at 2000), suppliers, purchase orders, authoritative customer orders, `paymentTransactions`, `refunds`, `idempotencyRecords` / `refundIdempotencyRecords` (30-day retention), `smsLogs`, independent `confirmedSmsDedupeKeys`, `callbackReplayNonces`, `revokedAdminJtis`, `reviews`, `storeSettings`, `whatsappSyncLogs`, `adminAccount`, and `envAdminSecurityState`. |
+| **Timestamped JSON Backups** | `server/data/backups/` | Atomic (`tmp` + `fsync` + `0o600` + `rename`) snapshots managed by `PersistentStore.createBackupSnapshot()` (`server/store/persistentStore.ts`), preserving full operational and security state (`adminAccount`, `envAdminSecurityState`, `smsLogs`, `confirmedSmsDedupeKeys`, `idempotencyRecords`, `refundIdempotencyRecords`, `callbackReplayNonces`, `revokedAdminJtis`). |
 | **Uploaded Fabric Media** | `public/images/` | Optimized local fabric photography (`webp`, `avif`, `png`, `jpg`) + admin-uploaded swatch images via `POST /api/admin/upload-image`. |
 | **Firebase Firestore** | Named DB: `ai-studio-niazclothhousehe-2f3e4db8-6c1d-431a-acbf-143f22a9756b` | User profiles (`/users/{uid}`), FCM subscriptions (`/notificationSubscriptions/{uid}`), push campaigns (`/pushCampaigns/{id}`), patron notifications (`/users/{uid}/notifications/{id}`), and synced patron orders/reviews. |
 | **Browser Client Resilience** | IndexedDB (`cart`, `preferences`, `recentlyViewed`) + `localStorage` (`niaz_offline_order_queue_v1`) | Offline cart preservation and honest offline checkout queuing (replayed idempotently to `POST /api/orders` on reconnect). |
@@ -22,7 +22,7 @@ This document describes how operational data, catalog state, orders, uploaded im
 Signed-in administrators can trigger or list on-disk database snapshots:
 
 - `GET /api/admin/backups` — lists persisted backup files and timestamps.
-- `POST /api/admin/backups/create` — creates an immediate serialized copy of `nch-database.json` under `server/data/backups/`.
+- `POST /api/admin/backups/create` — creates an immediate atomic `0o600` snapshot of `nch-database.json` (including all security/replay/MFA/idempotency collections) under `server/data/backups/`.
 
 ### Off-Host Volume Backup (Recommended Daily Cron / Cloud Snapshot)
 Back up the following paths together cleanly while writes are quiescent or via filesystem snapshot:

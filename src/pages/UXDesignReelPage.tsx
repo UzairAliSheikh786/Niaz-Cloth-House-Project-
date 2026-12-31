@@ -371,7 +371,7 @@ export const UXDesignReelPage: React.FC = () => {
             </div>
 
             {/* Required Bold Gold Banner */}
-            <div className="bg-[#D4AF37] text-[#1F1F1F] px-4 py-3.5 shadow-2xl border border-[#F7F4EE]/40 text-center">
+            <div className="bg-[#D4AF37] text-[#060608] px-4 py-3.5 shadow-2xl border border-[#F7F4EE]/40 text-center">
               <p
                 className="font-sans text-[13px] sm:text-[14px] font-extrabold tracking-[0.06em] uppercase leading-snug"
                 style={{ textWrap: 'balance' }}
@@ -412,7 +412,7 @@ export const UXDesignReelPage: React.FC = () => {
           </div>
 
           {/* Bottom UX Guideline ("Do:") Card */}
-          <div className="bg-[#1F1F1F] border border-[#D4AF37]/45 px-3.5 py-2.5 shadow-lg">
+          <div className="bg-[#0E0E13] border border-[#D4AF37]/45 px-3.5 py-2.5 shadow-lg">
             <p className="text-[10.5px] sm:text-[11px] text-[#F7F4EE] leading-snug">
               <strong className="text-[#D4AF37] uppercase tracking-wider mr-1.5">Do:</strong>
               {currentScene.doPrinciple}
@@ -475,7 +475,7 @@ export const UXDesignReelPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateTo('shop')}
-              className="w-full max-w-[270px] py-3.5 px-5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#1F1F1F] text-xs font-bold tracking-[0.18em] uppercase transition-colors flex items-center justify-center gap-2 shadow-2xl"
+              className="w-full max-w-[270px] py-3.5 px-5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-[0.18em] uppercase transition-colors flex items-center justify-center gap-2 shadow-2xl"
             >
               <span>DISCOVER THE COLLECTION</span>
               <ArrowRight className="w-4 h-4" />
@@ -686,7 +686,7 @@ export const UXDesignReelPage: React.FC = () => {
       {/* Full-Screen 9:16 Theater Presentation Modal */}
       {isTheaterMode && (
         <div
-          className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="9:16 Fullscreen UX Reel"

@@ -320,6 +320,35 @@ export class DomainOrder {
     return true;
   }
 
+  /**
+   * Transitions a Failed order to Confirmed strictly after server-verified gateway payment retry.
+   * Keeps all status mutations inside the DomainOrder state machine with a full audit event.
+   */
+  public confirmVerifiedPaymentRetry(
+    actor: string,
+    note?: string
+  ): boolean {
+    const previousStatus = this._state.getStatusName();
+    if (previousStatus !== 'Failed') {
+      return this.transitionTo('Confirmed', actor, 'webhook', note);
+    }
+    this._state = DomainOrder.resolveState('Confirmed');
+    this._order.status = 'Confirmed';
+    this._order.auditEvents = [
+      ...(this._order.auditEvents || []),
+      {
+        id: `evt-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+        timestamp: new Date().toISOString(),
+        actor,
+        actorRole: 'webhook',
+        fromStatus: 'Failed',
+        toStatus: 'Confirmed',
+        action: note || 'Verified payment retry transitioned Failed to Confirmed',
+      },
+    ];
+    return true;
+  }
+
   public toOrder(): Order {
     return {
       ...this._order,

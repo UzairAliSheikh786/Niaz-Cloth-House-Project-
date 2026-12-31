@@ -296,6 +296,16 @@ export const AdminSettingsBackupsTab: React.FC<AdminSettingsBackupsTabProps> = (
                     <span className="font-mono text-[#F7F4EE]">{val}</span>
                   </div>
                 ))}
+              <p className="pt-2 text-[11px] leading-relaxed text-[#B8B0A2]">
+                Easypaisa uses <strong className="text-[#F7F4EE]">REST API v4</strong>:{' '}
+                <span className="font-mono text-[#E8D5A7]">EASYPAISA_STORE_ID</span>,{' '}
+                <span className="font-mono text-[#E8D5A7]">EASYPAISA_USERNAME</span>, and{' '}
+                <span className="font-mono text-[#E8D5A7]">EASYPAISA_PASSWORD</span> are required (no Hash Key is used).{' '}
+                <span className="font-mono text-[#E8D5A7]">EASYPAISA_ACCOUNT_NUM</span> is optional unless your merchant contract requires it for inquiry,{' '}
+                <span className="font-mono text-[#E8D5A7]">EASYPAISA_WEBHOOK_SECRET</span> is optional for signed callbacks only, and{' '}
+                <span className="font-mono text-[#E8D5A7]">EASYPAISA_REFUND_ENABLED</span> defaults to{' '}
+                <span className="font-mono text-[#E8D5A7]">false</span>.
+              </p>
             </div>
           ) : (
             <p className="text-[#8C8478]">Loading server diagnostics...</p>
