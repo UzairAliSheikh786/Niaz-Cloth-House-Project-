@@ -139,11 +139,11 @@ export const CheckoutModal: React.FC = () => {
     setCheckoutError(null);
 
     if (cart.length === 0) {
-      setCheckoutError('Your shopping bag is empty.');
+      setCheckoutError('Your shopping cart is empty.');
       return;
     }
     if (!consentAgreed) {
-      setCheckoutError('Please confirm delivery data consent before submitting your order.');
+      setCheckoutError('Please agree to share your delivery details before placing your order.');
       return;
     }
     if (formData.fullName.trim().length < 2 || formData.phone.replace(/\D/g, '').length < 7) {
@@ -252,10 +252,10 @@ export const CheckoutModal: React.FC = () => {
             </div>
             <div>
               <h2 id="checkout-modal-title" className="font-serif text-base sm:text-lg font-semibold text-[#F7F4EE]">
-                {completedOrder ? 'Order Confirmation Receipt' : 'Secure Checkout · Niaz Cloth House'}
+                {completedOrder ? 'Order Confirmation' : 'Checkout · Niaz Cloth House'}
               </h2>
               <p className="text-[11px] text-[#B8B0A2]">
-                Server-verified inventory &amp; pricing · Shop # 166-C Paris Bazaar, Rawalpindi
+                Safe checkout · Shop # 166-C Paris Bazaar, Rawalpindi
               </p>
             </div>
           </div>
@@ -386,7 +386,7 @@ export const CheckoutModal: React.FC = () => {
                     )}
                     {isAdvanceOnlineMethod && !isSelectedWalletApiMode && (
                       <p className="text-[11px] text-[#E8D5A7] bg-[#14141A] border border-[#D4AF37]/30 px-2.5 py-2 leading-snug">
-                        Manual wallet transfers have 0% advance discount. Please transfer the exact payable total shown below and enter your TID for verification.
+                        Manual transfers do not include the advance discount. Please send the exact total shown below and enter your transaction ID (TID) so we can confirm your payment.
                       </p>
                     )}
 
@@ -431,8 +431,8 @@ export const CheckoutModal: React.FC = () => {
                         <span>
                           {(paymentMethod === 'EasyPaisa' && capabilities?.easypaisa?.apiConfigured) ||
                           (paymentMethod === 'JazzCash' && capabilities?.jazzcash?.apiConfigured)
-                            ? `Contacting ${paymentMethod}...`
-                            : 'Verifying Stock & Totals...'}
+                            ? `Connecting to ${paymentMethod}...`
+                            : 'Checking Stock & Total...'}
                         </span>
                       </>
                     ) : (
@@ -462,7 +462,7 @@ export const CheckoutModal: React.FC = () => {
 
                   <p className="text-[11px] text-[#8C8478] flex items-center justify-center gap-1.5 text-center">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                    <span>Final prices, promos &amp; stock are verified server-side.</span>
+                    <span>We double-check prices, offers, and stock before confirming every order.</span>
                   </p>
                 </div>
               </div>

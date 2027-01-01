@@ -58,7 +58,7 @@ export const BrandEntranceReveal: React.FC<BrandEntranceRevealProps> = ({
 
   return (
     <aside
-      aria-label="Niaz Cloth House Luxury Boutique Entrance"
+      aria-label="Niaz Cloth House Welcome"
       onClick={handleDismiss}
       onMouseMove={handleMouseMove}
       className={`fixed inset-0 z-50 flex items-center justify-center cursor-pointer select-none overflow-hidden transition-all duration-600 bg-[#060608]/95 backdrop-blur-md ${
@@ -126,7 +126,7 @@ export const BrandEntranceReveal: React.FC<BrandEntranceRevealProps> = ({
 
         {/* Editorial Subtitle */}
         <p className="text-xs sm:text-sm text-[#E8E0D2]/80 max-w-md font-sans leading-relaxed">
-          Master unstitched fabrics, authentic Chinese Boski silk, and curated festive collections from Pakistan's most revered textile houses.
+          Quality unstitched suits, original Chinese Boski silk, and seasonal fabrics from trusted Pakistani brands.
         </p>
 
         {/* Enter Button */}
@@ -139,7 +139,7 @@ export const BrandEntranceReveal: React.FC<BrandEntranceRevealProps> = ({
             }}
             className="px-8 py-3 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-[0.25em] uppercase transition-all duration-300 inline-flex items-center gap-3 shadow-lg hover:shadow-[#D4AF37]/30"
           >
-            <span>Enter Boutique</span>
+            <span>Enter Shop</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

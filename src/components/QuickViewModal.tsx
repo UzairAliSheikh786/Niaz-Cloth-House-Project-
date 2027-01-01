@@ -98,7 +98,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
       selectedDesign: activeDesign?.name || 'Standard Cut',
     });
     setAddedAnimation(true);
-    showToast(`Added ${quantity}x ${product.title} to your bag`);
+    showToast(`Added ${quantity}x ${product.title} to your cart`);
     setTimeout(() => {
       setAddedAnimation(false);
       onClose();
@@ -245,7 +245,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
                   <span className="font-semibold text-[#F7F4EE]">{product.fabric}</span>
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[#8C8478] uppercase tracking-[0.1em] text-[10px] block">Article Code</span>
+                  <span className="text-[#8C8478] uppercase tracking-[0.1em] text-[10px] block">Product Code</span>
                   <span className="font-mono font-semibold text-[#D4AF37] uppercase">{product.id}</span>
                 </div>
               </div>
@@ -349,12 +349,12 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
                 ) : addedAnimation ? (
                   <>
                     <Check className="w-4 h-4" />
-                    <span>Added to Bag</span>
+                    <span>Added to Cart</span>
                   </>
                 ) : (
                   <>
                     <ShoppingBag className="w-4 h-4" />
-                    <span>Add to Bag · {formatPrice(totalPrice)}</span>
+                    <span>Add to Cart · {formatPrice(totalPrice)}</span>
                   </>
                 )}
               </button>

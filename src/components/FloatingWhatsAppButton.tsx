@@ -10,15 +10,15 @@ export const FloatingWhatsAppButton: React.FC = () => {
   if (isCheckoutOpen) return null;
 
   const phoneNumber = '923346565636';
-  let defaultMessage = 'Hello Niaz Cloth House, I am inquiring about your unstitched fabrics collection.';
+  let defaultMessage = 'Hello Niaz Cloth House, I would like to ask about your unstitched suits.';
 
   if (currentPage === 'product-detail' && productId) {
     const currentProduct = products.find((p) => p.id === productId || p.slug === productId);
     if (currentProduct) {
-      defaultMessage = `Hello Niaz Cloth House, I am inquiring about *${currentProduct.title}* (₨ ${currentProduct.price.toLocaleString('en-PK')}). Please share available cuts and international/domestic delivery details.`;
+      defaultMessage = `Hello Niaz Cloth House, I would like to ask about *${currentProduct.title}* (₨ ${currentProduct.price.toLocaleString('en-PK')}). Please share available stock and delivery details.`;
     }
   } else if (currentPage === 'location') {
-    defaultMessage = 'Hello Niaz Cloth House, I am planning to visit your Paris Bazaar shop in Rawalpindi. Please share directions and store timings.';
+    defaultMessage = 'Hello Niaz Cloth House, I plan to visit your Paris Bazaar shop in Rawalpindi. Please share directions and shop timings.';
   }
 
   const whatsappHref = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(defaultMessage)}`;
@@ -43,7 +43,7 @@ export const FloatingWhatsAppButton: React.FC = () => {
               0334-6565636 · Daily 10AM–9PM
             </span>
             <span className="block text-[10px] text-[#8C8478]">
-              Sons of Haji Niaz Ahmed Desk
+              Run by the Sons of Haji Niaz Ahmed
             </span>
           </div>
         </div>

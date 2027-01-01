@@ -66,7 +66,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
     'New Arrival: 6-Pound Pure Chinese Boski Silk'
   );
   const [body, setBody] = useState<string>(
-    'Authentic ivory-cream Chinese Boski silk 4.5m unstitched cuts have arrived at Paris Bazaar. Reserve before allocation closes.'
+    'Ivory-cream Chinese Boski silk (4.5m unstitched) is now back in stock at our Paris Bazaar shop. Order online or visit us.'
   );
   const [seasonTag, setSeasonTag] = useState<string>('All Season Release');
   const [discountPercent, setDiscountPercent] = useState<number>(0);
@@ -180,17 +180,17 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
       }
     }
     if (mode === 'seasonal_sale') {
-      setTitle('Seasonal Archive Sale · Up to 25% Off Signature Cuts');
+      setTitle('Seasonal Sale · Up to 25% Off');
       setBody(
-        'Limited seasonal markdowns across Summer Lawn, Embroidered Chiffon & Winter Khaddar unstitched suits.'
+        'Limited-time discounts on Summer Lawn, Embroidered Chiffon & Winter Khaddar unstitched suits.'
       );
       setSeasonTag('Seasonal Sale 2026');
       setDiscountPercent(25);
       setTargetUrl('/shop?saleOnly=true');
     } else {
-      setTitle('New Arrival: Fresh Unstitched Collection');
+      setTitle('New Arrivals: Fresh Unstitched Suits');
       setBody(
-        'Newly milled Pakistani unstitched fabrics and pure Chinese Boski silk are now live at Niaz Cloth House.'
+        'New Pakistani unstitched suits and pure Chinese Boski silk are now available at Niaz Cloth House.'
       );
       setSeasonTag('New Arrivals');
       setDiscountPercent(0);
@@ -329,12 +329,12 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
       );
 
       showToast(
-        `Queued in-app alert for ${matchedAudience.length} patron(s). Background Web Push requires a server-side FCM HTTP v1 sender.`
+        `Sent alert to ${matchedAudience.length} customer(s) in the app. Background phone alerts need server-side FCM setup.`
       );
       onClearPreset?.();
     } catch (err) {
       console.warn('[FCM] Failed to dispatch campaign:', err);
-      showToast('Failed to dispatch campaign. Verify admin permissions.');
+      showToast('Could not send message. Please check your admin login.');
     } finally {
       setIsDispatching(false);
     }
@@ -382,7 +382,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#0E0E13] border border-white/10 p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-[#B8B0A2] uppercase tracking-wider font-semibold">
-            <span>Opted-In Patrons</span>
+            <span>Subscribed Customers</span>
             <Users className="w-4 h-4 text-[#D4AF37]" />
           </div>
           <p className="text-2xl font-serif font-bold text-[#F7F4EE] tabular-nums">
@@ -434,10 +434,10 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
               <h3 className="font-serif text-lg font-bold text-[#F7F4EE]">
-                Personalized FCM Campaign Composer
+                Send Customer Alerts
               </h3>
               <p className="text-xs text-[#B8B0A2]">
-                Target patrons automatically by fabric weave, department, and season.
+                Send updates to customers based on the fabrics and seasons they like.
               </p>
             </div>
             <div className="flex border border-white/15 bg-[#121216] p-0.5 text-xs font-semibold">
@@ -579,7 +579,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
                 Target Audience Segmentation
               </span>
               <span className="text-xs font-semibold text-[#D4AF37] tabular-nums">
-                Matches {matchedAudience.length} patron(s) · {matchedTokenCount} FCM token(s)
+                Matches {matchedAudience.length} customer(s) · {matchedTokenCount} alert token(s)
               </span>
             </div>
 
@@ -653,7 +653,7 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
           </div>
 
           <p className="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 p-2.5 leading-relaxed">
-            <strong>Delivery Notice:</strong> Campaigns are delivered to each matched patron&apos;s in-app notification feed immediately. Background device push delivery requires configuring a server-side Firebase Cloud Messaging (FCM HTTP v1) sender with a service account.
+            <strong>Note:</strong> Messages appear right away in each matched customer&apos;s app inbox. Background phone notifications require Firebase Cloud Messaging (FCM HTTP v1) setup on the server.
           </p>
 
           <button
@@ -664,8 +664,8 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
             <Send className="w-4 h-4" />
             <span>
               {isDispatching
-                ? 'Saving In-App Alert...'
-                : `Publish In-App Alert (${matchedAudience.length} Patrons)`}
+                ? 'Sending...'
+                : `Send Message (${matchedAudience.length} Customers)`}
             </span>
           </button>
         </form>
@@ -720,12 +720,12 @@ export const AdminFcmCampaignsTab: React.FC<AdminFcmCampaignsTabProps> = ({
           {/* Dispatched Campaign History */}
           <div className="bg-[#0E0E13] border border-white/10 p-5 space-y-3">
             <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
-              Recent Push Campaigns ({campaigns.length})
+              Sent Messages ({campaigns.length})
             </h4>
 
             {campaigns.length === 0 ? (
               <p className="text-xs text-[#8C8478] py-6 text-center border border-dashed border-white/15">
-                No FCM campaigns dispatched yet. Compose your first New Arrival or Seasonal Sale alert.
+                No messages sent yet. Send your first New Arrival or Sale alert above.
               </p>
             ) : (
               <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">

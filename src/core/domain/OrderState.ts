@@ -267,7 +267,7 @@ export class DomainOrder {
   }
 
   public getCustomerName(): string {
-    return this._order.customer?.fullName || 'Valued Patron';
+    return this._order.customer?.fullName || 'Valued Customer';
   }
 
   public getTotal(): number {

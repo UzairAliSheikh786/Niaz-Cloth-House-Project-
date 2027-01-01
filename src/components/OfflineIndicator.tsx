@@ -36,12 +36,12 @@ export const OfflineIndicator: React.FC = () => {
       {!isOnline ? (
         <>
           <WifiOff className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-          <span>Offline Mode · Cached catalog &amp; local orders active</span>
+          <span>No Internet · Saved products &amp; orders are still available</span>
         </>
       ) : (
         <>
           <Wifi className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-          <span>Back Online · Syncing pending updates</span>
+          <span>Back Online · Updating your latest changes</span>
         </>
       )}
     </div>

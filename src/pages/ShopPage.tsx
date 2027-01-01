@@ -158,24 +158,24 @@ export const ShopPage: React.FC = () => {
   };
 
   const getHeaderTitle = () => {
-    if (filterParams.favoritesOnly) return 'Saved Wishlist';
+    if (filterParams.favoritesOnly) return 'Wishlist';
     if (filterParams.collection === 'The Shahi Collection') return 'The Shahi Collection';
     if (filterParams.newArrivalsOnly) return 'New Arrivals';
-    if (filterParams.saleOnly) return 'Seasonal Archive Sale';
+    if (filterParams.saleOnly) return 'Sale';
     if (searchQuery.trim()) return `Search: "${searchQuery}"`;
     if (selectedBrand !== 'All') return `${selectedBrand} Collection`;
-    if (selectedCraft === 'Embroidery') return "Women's Embroidered Collection";
-    if (selectedCraft === 'Printed') return "Women's Printed Lawn Collection";
-    if (selectedFabric !== 'All') return `${selectedFabric} Suiting`;
+    if (selectedCraft === 'Embroidery') return "Women's Embroidered Suits";
+    if (selectedCraft === 'Printed') return "Women's Printed Lawn";
+    if (selectedFabric !== 'All') return `${selectedFabric} Suits`;
     if (selectedGender === 'Women') return "Women's Collection";
     if (selectedGender === 'Men') return "Men's Collection";
-    return 'All Collections';
+    return 'All Products';
   };
 
   const breadcrumbItems = useMemo<BreadcrumbItem[]>(() => {
     const items: BreadcrumbItem[] = [
       { name: 'Home', path: '/', page: 'home' },
-      { name: 'Catalog', path: '/shop', page: 'shop' },
+      { name: 'Shop', path: '/shop', page: 'shop' },
     ];
     if (filterParams.collection) {
       items.push({ name: filterParams.collection, path: '/shop', page: 'shop' });
@@ -212,33 +212,33 @@ export const ShopPage: React.FC = () => {
             {getHeaderTitle()}
           </h1>
           <p className="text-xs text-[#B8B0A2] mb-6 tabular-nums">
-            Showing {filteredProducts.length}{hasMoreProducts ? '+' : ''} of {totalCatalogCount} curated articles
+            Showing {filteredProducts.length}{hasMoreProducts ? '+' : ''} of {totalCatalogCount} products
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-2 max-w-full min-w-0">
             <button type="button" onClick={resetFilters} className={tabClass(!hasActiveFilters)}>
-              All Collections
+              All Products
             </button>
             <button
               type="button"
               onClick={() => navigateTo('shop', { gender: 'Men' })}
               className={tabClass(selectedGender === 'Men' && !filterParams.collection)}
             >
-              Mens
+              Men
             </button>
             <button
               type="button"
               onClick={() => navigateTo('shop', { gender: 'Women' })}
               className={tabClass(selectedGender === 'Women' && selectedCraft === 'All' && !filterParams.collection)}
             >
-              Womens
+              Women
             </button>
             <button
               type="button"
               onClick={() => navigateTo('shop', { collection: 'The Shahi Collection' })}
               className={tabClass(filterParams.collection === 'The Shahi Collection')}
             >
-              The Shahi Edit
+              Shahi Collection
             </button>
             <button
               type="button"
@@ -259,7 +259,7 @@ export const ShopPage: React.FC = () => {
               onClick={() => navigateTo('shop', { newArrivalsOnly: true })}
               className={tabClass(Boolean(filterParams.newArrivalsOnly))}
             >
-              New In
+              New Arrivals
             </button>
             <button
               type="button"
@@ -344,8 +344,8 @@ export const ShopPage: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter catalog (Boski, Lawn, Brand)..."
-                aria-label="Filter catalog items"
+                placeholder="Search Boski, Lawn, Brand..."
+                aria-label="Search products"
                 className="w-full pl-9 pr-8 py-2.5 bg-[#121216] border border-white/15 text-xs text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
               />
               {searchQuery && (
@@ -474,15 +474,15 @@ export const ShopPage: React.FC = () => {
                 onClick={() => toggleSection('craft')}
                 className="w-full flex items-center justify-between gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-[#F7F4EE] mb-3"
               >
-                <span>Collection Craft</span>
+                <span>Work Type</span>
                 {openSections.craft ? <ChevronUp className="w-3.5 h-3.5 text-[#D4AF37]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#D4AF37]" />}
               </button>
               {openSections.craft && (
                 <div className="space-y-2 text-xs text-[#C8C0B2]">
                   {[
-                    { label: 'All Crafts', val: 'All' },
-                    { label: 'Embroidered Collection', val: 'Embroidery' },
-                    { label: 'Printed Collection', val: 'Printed' },
+                    { label: 'All Types', val: 'All' },
+                    { label: 'Embroidered Suits', val: 'Embroidery' },
+                    { label: 'Printed Suits', val: 'Printed' },
                   ].map((c) => (
                     <label key={c.val} className="flex items-center gap-2.5 cursor-pointer hover:text-[#D4AF37]">
                       <input
@@ -648,23 +648,23 @@ export const ShopPage: React.FC = () => {
                     onClick={() => navigateTo('shop')}
                     className="py-3 px-8 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-[11px] font-bold tracking-[0.18em] uppercase transition-colors"
                   >
-                    Explore Our Collection
+                    View Our Collection
                   </button>
                 </div>
               ) : (
                 <div className="text-center py-20 border border-white/10 bg-[#0E0E13] p-6 sm:p-8 min-w-0">
                   <h3 className="font-serif text-2xl text-[#F7F4EE] font-semibold mb-2 break-words">
-                    No Fabrics Found
+                    No Products Found
                   </h3>
                   <p className="text-xs sm:text-sm text-[#B8B0A2] mb-6 max-w-md mx-auto break-words">
-                    No unstitched articles matched your current filters. Reset filters to view the full Paris Bazaar catalog.
+                    No fabrics matched your filters. Clear filters to see all available products.
                   </p>
                   <button
                     type="button"
                     onClick={resetFilters}
                     className="py-3 px-8 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-[11px] font-bold tracking-[0.18em] uppercase transition-colors"
                   >
-                    Reset All Filters
+                    Clear All Filters
                   </button>
                 </div>
               )
@@ -694,7 +694,7 @@ export const ShopPage: React.FC = () => {
                 {hasMoreProducts && (
                   <div className="mt-12 flex flex-col items-center gap-3 min-w-0">
                     <p className="text-[11px] font-sans uppercase tracking-[0.2em] text-[#B8B0A2] tabular-nums text-center">
-                      Loaded {filteredProducts.length} Articles · More Available
+                      Showing {filteredProducts.length} Products · More Available
                     </p>
                     <button
                       type="button"
@@ -702,7 +702,7 @@ export const ShopPage: React.FC = () => {
                       onClick={() => void fetchNextProductPage()}
                       className="max-w-full min-w-0 py-3.5 px-8 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-[11px] font-bold tracking-[0.18em] uppercase transition-colors disabled:opacity-50"
                     >
-                      {isLoadingMoreProducts ? 'Loading Next Articles...' : 'Load More Articles'}
+                      {isLoadingMoreProducts ? 'Loading More...' : 'Load More Products'}
                     </button>
                   </div>
                 )}
@@ -717,10 +717,10 @@ export const ShopPage: React.FC = () => {
             <div className="flex flex-wrap items-end justify-between gap-2 mb-6 min-w-0">
               <div className="min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37] block mb-1">
-                  Your Session
+                  Recently Seen
                 </span>
                 <h3 className="font-serif text-2xl font-semibold text-[#F7F4EE] break-words">
-                  Recently Viewed Fabrics
+                  Recently Viewed Products
                 </h3>
               </div>
               <span className="text-xs text-[#B8B0A2] font-mono tabular-nums shrink-0">
@@ -783,7 +783,7 @@ export const ShopPage: React.FC = () => {
           <div className="fixed inset-y-0 right-0 w-full max-w-[min(20rem,100vw)] bg-[#0B0B0F] border-l border-[#D4AF37]/30 text-[#F7F4EE] shadow-2xl flex flex-col z-50 p-5 sm:p-6 overflow-y-auto overflow-x-hidden">
             <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/10 mb-6 min-w-0">
               <span className="font-serif text-base font-semibold text-[#D4AF37]">
-                Filters &amp; Refinements
+                Filters
               </span>
               <button
                 type="button"
@@ -817,13 +817,13 @@ export const ShopPage: React.FC = () => {
 
             <div className="mb-6">
               <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D4AF37] mb-3">
-                Craft Type
+                Work Type
               </h4>
               <div className="space-y-2.5 text-xs text-[#C8C0B2]">
                 {[
-                  { label: 'All Crafts', val: 'All' },
-                  { label: 'Embroidered Collection', val: 'Embroidery' },
-                  { label: 'Printed Collection', val: 'Printed' },
+                  { label: 'All Types', val: 'All' },
+                  { label: 'Embroidered Suits', val: 'Embroidery' },
+                  { label: 'Printed Suits', val: 'Printed' },
                 ].map((c) => (
                   <label key={c.val} className="flex items-center gap-2.5 cursor-pointer min-h-[32px]">
                     <input
@@ -883,7 +883,7 @@ export const ShopPage: React.FC = () => {
                   onClick={resetFilters}
                   className="w-full min-h-[44px] py-2.5 px-3 bg-transparent border border-white/20 text-[#F7F4EE] text-[11px] font-bold tracking-[0.16em] uppercase hover:border-[#D4AF37] hover:text-[#D4AF37] text-center"
                 >
-                  Reset All Filters
+                  Clear All Filters
                 </button>
               )}
             </div>

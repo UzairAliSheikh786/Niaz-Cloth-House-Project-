@@ -137,11 +137,11 @@ export const CheckoutPage: React.FC = () => {
     setCheckoutError(null);
 
     if (cart.length === 0) {
-      setCheckoutError('Your shopping bag is empty.');
+      setCheckoutError('Your shopping cart is empty.');
       return;
     }
     if (!consentAgreed) {
-      setCheckoutError('Please confirm delivery data consent before submitting your order.');
+      setCheckoutError('Please agree to share your delivery details before placing your order.');
       return;
     }
     if (formData.fullName.trim().length < 2 || formData.phone.replace(/\D/g, '').length < 7) {
@@ -239,7 +239,7 @@ export const CheckoutPage: React.FC = () => {
         <Breadcrumbs
           items={[
             { name: 'Home', path: '/', page: 'home' },
-            { name: 'Shopping Bag', path: '/cart', page: 'cart' },
+            { name: 'Shopping Cart', path: '/cart', page: 'cart' },
             { name: 'Checkout', path: '/checkout' },
           ]}
         />
@@ -256,7 +256,7 @@ export const CheckoutPage: React.FC = () => {
                 {completedOrder ? 'Order Confirmation' : 'Secure Checkout'}
               </h1>
               <p className="text-xs text-[#B8B0A2]">
-                Server-verified pricing &amp; stock · Shop # 166-C Paris Bazaar, Rawalpindi
+                Safe checkout · Shop # 166-C Paris Bazaar, Rawalpindi
               </p>
             </div>
           </div>
@@ -271,7 +271,7 @@ export const CheckoutPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#B8B0A2] hover:text-[#D4AF37]"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>Back to Bag</span>
+              <span>Back to Cart</span>
             </a>
           )}
         </div>
@@ -290,17 +290,17 @@ export const CheckoutPage: React.FC = () => {
                 <ShoppingBag className="w-7 h-7 stroke-[1.75]" />
               </div>
               <h2 className="font-serif text-2xl font-semibold text-[#F7F4EE]">
-                Your bag is empty
+                Your cart is empty
               </h2>
               <p className="text-xs text-[#B8B0A2] max-w-md mx-auto">
-                Add at least one unstitched fabric article to your bag before proceeding to checkout.
+                Add at least one suit to your cart before checking out.
               </p>
               <button
                 type="button"
                 onClick={() => navigateTo('shop')}
                 className="px-7 py-3 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-[11px] font-bold uppercase tracking-[0.18em]"
               >
-                Browse Catalog
+                Shop Now
               </button>
             </div>
           ) : (
@@ -391,7 +391,7 @@ export const CheckoutPage: React.FC = () => {
                     )}
                     {isAdvanceOnlineMethod && !isSelectedWalletApiMode && (
                       <p className="text-[11px] text-[#E8D5A7] bg-[#14141A] border border-[#D4AF37]/30 px-2.5 py-2 leading-snug">
-                        Manual wallet transfers have 0% advance discount. Please transfer the exact payable total shown below and enter your TID for verification.
+                        Manual transfers do not include the advance discount. Please send the exact total shown below and enter your transaction ID (TID) so we can confirm your payment.
                       </p>
                     )}
                     <div className="flex justify-between text-[#B8B0A2]">
@@ -438,8 +438,8 @@ export const CheckoutPage: React.FC = () => {
                         <span>
                           {(paymentMethod === 'EasyPaisa' && capabilities?.easypaisa?.apiConfigured) ||
                           (paymentMethod === 'JazzCash' && capabilities?.jazzcash?.apiConfigured)
-                            ? `Contacting ${paymentMethod}...`
-                            : 'Verifying Stock & Totals...'}
+                            ? `Connecting to ${paymentMethod}...`
+                            : 'Checking Stock & Total...'}
                         </span>
                       </>
                     ) : (
@@ -469,7 +469,7 @@ export const CheckoutPage: React.FC = () => {
 
                   <p className="text-[11px] text-[#8C8478] flex items-center justify-center gap-1.5 text-center">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                    <span>Authoritative server validation prevents duplicate orders &amp; overselling.</span>
+                    <span>We double-check prices and stock before confirming every order.</span>
                   </p>
                 </div>
               </div>

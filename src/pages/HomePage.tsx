@@ -69,26 +69,26 @@ export const HomePage: React.FC = () => {
   const featuredCollections = [
     {
       title: 'The Shahi Collection',
-      subtitle: 'Heirloom embroidered 3-piece ensembles',
+      subtitle: 'Embroidered 3-piece suits',
       image: '/images/gulistan_embroidered_suit.jpg',
       alt: 'The Shahi Collection embroidered Pakistani unstitched suit',
-      cta: 'Explore Shahi',
+      cta: 'View Shahi',
       action: () => navigateTo('shop', { collection: 'The Shahi Collection' }),
     },
     {
       title: 'Pure Chinese Boski',
-      subtitle: '6lb, 8lb & 10lb signature men’s suiting',
+      subtitle: '6lb, 8lb & 10lb men’s suiting',
       image: '/images/khaadi_mens_boski_display_1791657195697.jpg',
       alt: 'Pure Chinese Boski unstitched men’s suiting display',
-      cta: 'Shop Mens Boski',
+      cta: 'Shop Men’s Boski',
       action: () => navigateTo('shop', { gender: 'Men', fabric: 'Boski' }),
     },
     {
-      title: 'Festive Lawn & Chiffon',
-      subtitle: 'Seasonal printed & embroidered silhouettes',
+      title: 'Lawn & Chiffon',
+      subtitle: 'Printed & embroidered 3-piece suits',
       image: '/images/khaadi_editorial_hero_1791657181176.jpg',
-      alt: 'Festive Pakistani lawn and chiffon unstitched fabrics',
-      cta: 'Shop Womens',
+      alt: 'Pakistani lawn and chiffon unstitched fabrics',
+      cta: 'Shop Women’s',
       action: () => navigateTo('shop', { gender: 'Women' }),
     },
   ];
@@ -129,7 +129,7 @@ export const HomePage: React.FC = () => {
                   Dress To <span className="text-[#D4AF37]">Impress</span>
                 </h1>
                 <p className="text-sm sm:text-base text-[#E8E2D6] leading-relaxed max-w-md mb-8 font-sans">
-                  Authentic Pakistani unstitched fabrics, pure Chinese Boski, and curated seasonal ensembles from Paris Bazaar, Moti Bazar.
+                  Genuine Pakistani unstitched fabrics, pure Chinese Boski, and seasonal suits from Paris Bazaar, Moti Bazar.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-4">
@@ -146,7 +146,7 @@ export const HomePage: React.FC = () => {
                     onClick={() => navigateTo('shop', { gender: 'Men' })}
                     className="inline-flex items-center gap-2 px-6 py-3.5 border border-[#D4AF37]/75 bg-[#060608]/60 hover:bg-[#D4AF37] hover:text-[#060608] text-[#F7F4EE] text-[11px] sm:text-xs font-bold tracking-[0.2em] uppercase transition-colors"
                   >
-                    <span>Explore Mens</span>
+                    <span>Shop Men’s</span>
                   </button>
                 </div>
               </div>
@@ -160,10 +160,10 @@ export const HomePage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 border-b border-white/10 pb-5">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#D4AF37] mb-2">
-              Curated Edits
+              Shop by Category
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F7F4EE] tracking-tight">
-              Featured Collections
+              Our Collections
             </h2>
           </div>
           <button
@@ -171,7 +171,7 @@ export const HomePage: React.FC = () => {
             onClick={() => navigateTo('shop')}
             className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#D4AF37] hover:text-[#E5C158] border-b border-[#D4AF37]/50 hover:border-[#E5C158] pb-1 transition-colors self-start sm:self-auto"
           >
-            <span>View Full Catalog ({products.length})</span>
+            <span>View All Products ({products.length})</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -216,7 +216,7 @@ export const HomePage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#D4AF37] mb-2">
-                House Signatures
+                Customer Favorites
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F7F4EE] tracking-tight">
                 Best-Selling Fabrics
@@ -227,7 +227,7 @@ export const HomePage: React.FC = () => {
               onClick={() => navigateTo('shop')}
               className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#D4AF37] hover:text-[#E5C158] border-b border-[#D4AF37]/50 hover:border-[#E5C158] pb-1 transition-colors self-start sm:self-auto"
             >
-              <span>Explore All</span>
+              <span>View All</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -249,7 +249,7 @@ export const HomePage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#D4AF37] mb-2">
-              Latest Mill Cuts
+              Just Arrived
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F7F4EE] tracking-tight">
               New Arrivals
@@ -260,7 +260,7 @@ export const HomePage: React.FC = () => {
             onClick={() => navigateTo('shop', { newArrivalsOnly: true })}
             className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#D4AF37] hover:text-[#E5C158] border-b border-[#D4AF37]/50 hover:border-[#E5C158] pb-1 transition-colors self-start sm:self-auto"
           >
-            <span>Shop New In</span>
+            <span>View New Arrivals</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -284,7 +284,7 @@ export const HomePage: React.FC = () => {
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#14141A] border border-[#D4AF37]/30">
                 <OptimizedImage
                   src="/images/heritage_unstitched_rolls_1791658049901.jpg"
-                  alt="Unstitched heritage fabric rolls at Niaz Cloth House Rawalpindi"
+                  alt="Unstitched fabric rolls at Niaz Cloth House Rawalpindi"
                   width={720}
                   height={540}
                   sizes="(max-width: 1024px) 100vw, 50vw"
@@ -297,24 +297,24 @@ export const HomePage: React.FC = () => {
             <div className="lg:col-span-6 space-y-6 max-w-xl">
               <div className="space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#D4AF37]">
-                  Our Heritage · Est. 1970
+                  Our Story · Est. 1970
                 </p>
                 <h2
                   className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-semibold text-[#F7F4EE] leading-[1.15]"
                   style={{ textWrap: 'balance' }}
                 >
-                  Over Five Decades of Fine Pakistani Cloth
+                  Over 50 Years of Quality Pakistani Cloth
                 </h2>
               </div>
 
               <div className="h-0.5 w-16 bg-[#D4AF37]" />
 
               <p className="text-sm sm:text-[15px] text-[#C8C0B2] leading-relaxed">
-                Founded by <strong className="font-semibold text-[#F7F4EE]">Haji Sh. Niaz Ahmed</strong> in 1970 at Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi. Today managed by his sons, Niaz Cloth House continues its family promise: genuine mill cuts, honest pricing, and attentive service for every household and occasion.
+                Started by <strong className="font-semibold text-[#F7F4EE]">Haji Sh. Niaz Ahmed</strong> in 1970 at Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi. Today run by his sons, Niaz Cloth House stands for genuine fabric, fair prices, and helpful service.
               </p>
 
               <p className="text-sm sm:text-[15px] text-[#C8C0B2] leading-relaxed">
-                Whether selecting pure Chinese Boski for a wedding, breathable Egyptian cotton latha, or festive embroidered 3-piece lawn, every length is inspected personally before dispatch.
+                Whether you are buying pure Chinese Boski for a wedding, soft cotton latha, or embroidered 3-piece lawn, we check every cut by hand before packing it.
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -345,16 +345,16 @@ export const HomePage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#D4AF37]">
-                Complimentary Service
+                Free Shipping
               </p>
               <h2
                 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F7F4EE] leading-tight"
                 style={{ textWrap: 'balance' }}
               >
-                Free Nationwide Delivery Over <span className="text-[#D4AF37]">{formatPrice(freeShippingThreshold)}</span>
+                Free Delivery Across Pakistan Over <span className="text-[#D4AF37]">{formatPrice(freeShippingThreshold)}</span>
               </h2>
               <p className="text-sm text-[#B8B0A2] leading-relaxed max-w-xl">
-                Every order includes Cash on Delivery across Pakistan, optional live WhatsApp video verification of your exact fabric bolt before cutting, and express worldwide dispatch to the UK, USA, UAE, and Canada.
+                We offer Cash on Delivery across Pakistan, optional WhatsApp video check of your fabric before cutting, and worldwide shipping to the UK, USA, UAE, and Canada.
               </p>
             </div>
 
@@ -387,10 +387,10 @@ export const HomePage: React.FC = () => {
           <div className="mb-16 sm:mb-20">
             <div className="text-center max-w-xl mx-auto mb-12">
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#D4AF37] mb-2">
-                Patron Impressions
+                Customer Reviews
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F7F4EE]">
-                From Our Clients
+                What Our Customers Say
               </h2>
             </div>
 
@@ -441,30 +441,30 @@ export const HomePage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-white/10 divide-y sm:divide-y-0 sm:divide-x divide-white/10 bg-[#0E0E13]">
           <div className="p-6 sm:p-7 flex flex-col items-start gap-2.5">
             <ShieldCheck className="w-5 h-5 text-[#D4AF37] stroke-[1.75]" />
-            <h3 className="font-serif text-base font-semibold text-[#F7F4EE]">Original Mill Cuts</h3>
+            <h3 className="font-serif text-base font-semibold text-[#F7F4EE]">Original Fabrics</h3>
             <p className="text-xs text-[#B8B0A2] leading-relaxed">
-              Verified authenticity from trusted Pakistani and imported mills since 1970.
+              Genuine fabrics from trusted Pakistani and imported mills since 1970.
             </p>
           </div>
           <div className="p-6 sm:p-7 flex flex-col items-start gap-2.5">
             <Truck className="w-5 h-5 text-[#D4AF37] stroke-[1.75]" />
-            <h3 className="font-serif text-base font-semibold text-[#F7F4EE]">Nationwide COD</h3>
+            <h3 className="font-serif text-base font-semibold text-[#F7F4EE]">Cash on Delivery</h3>
             <p className="text-xs text-[#B8B0A2] leading-relaxed">
-              Reliable Cash on Delivery across Pakistan with careful protective packaging.
+              Pay when your parcel arrives anywhere in Pakistan, packed with care.
             </p>
           </div>
           <div className="p-6 sm:p-7 flex flex-col items-start gap-2.5">
             <Video className="w-5 h-5 text-[#D4AF37] stroke-[1.75]" />
-            <h3 className="font-serif text-base font-semibold text-[#F7F4EE]">WhatsApp Concierge</h3>
+            <h3 className="font-serif text-base font-semibold text-[#F7F4EE]">WhatsApp Support</h3>
             <p className="text-xs text-[#B8B0A2] leading-relaxed">
-              Direct fabric photos and live video inspection before dispatch on 0334-6565636.
+              Get real photos and a live video of your fabric before we cut it on 0334-6565636.
             </p>
           </div>
           <div className="p-6 sm:p-7 flex flex-col items-start gap-2.5">
             <Globe className="w-5 h-5 text-[#D4AF37] stroke-[1.75]" />
-            <h3 className="font-serif text-base font-semibold text-[#F7F4EE]">Worldwide Dispatch</h3>
+            <h3 className="font-serif text-base font-semibold text-[#F7F4EE]">Worldwide Shipping</h3>
             <p className="text-xs text-[#B8B0A2] leading-relaxed">
-              Express international delivery to the UK, USA, UAE, Canada, and Europe.
+              Fast international shipping to the UK, USA, UAE, Canada, and Europe.
             </p>
           </div>
         </div>

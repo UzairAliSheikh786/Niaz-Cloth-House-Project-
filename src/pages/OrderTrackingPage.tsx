@@ -64,26 +64,26 @@ export const OrderTrackingPage: React.FC = () => {
           className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#B8B0A2] hover:text-[#D4AF37] transition-colors"
         >
           <ArrowLeft className="w-4 h-4 text-[#D4AF37]" />
-          <span>Back to Unstitched Catalog</span>
+          <span>Back to Shop</span>
         </button>
 
         <div className="bg-[#0E0E13] border border-white/10 p-6 sm:p-10 space-y-8">
           <div className="border-b border-white/10 pb-6 space-y-2">
             <span className="text-[11px] uppercase tracking-[0.22em] font-semibold text-[#D4AF37] block">
-              Customer Dispatch Verification
+              Track Order
             </span>
             <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F7F4EE] tracking-tight">
-              Track Your Niaz Cloth House Order
+              Track Your Order
             </h1>
             <p className="text-xs sm:text-sm text-[#B8B0A2] leading-relaxed">
-              To protect your privacy, both your Order Reference ID and matching customer phone number are required before order timeline details are displayed.
+              Enter your Order ID and the phone number you used at checkout to see your order status.
             </p>
           </div>
 
           <form onSubmit={handleTrack} className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end text-xs">
             <div className="sm:col-span-5">
               <label className="block font-semibold uppercase tracking-[0.1em] text-[10px] text-[#C8C0B2] mb-2">
-                Order Reference ID *
+                Order ID *
               </label>
               <div className="relative">
                 <PackageSearch className="w-4 h-4 text-[#8C8478] absolute left-3 top-3" />
@@ -100,7 +100,7 @@ export const OrderTrackingPage: React.FC = () => {
 
             <div className="sm:col-span-4">
               <label className="block font-semibold uppercase tracking-[0.1em] text-[10px] text-[#C8C0B2] mb-2">
-                Order Phone (last 7+ digits) *
+                Phone Number (last 7+ digits) *
               </label>
               <div className="relative">
                 <Phone className="w-4 h-4 text-[#8C8478] absolute left-3 top-3" />
@@ -139,7 +139,7 @@ export const OrderTrackingPage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0B0B0F] p-5 border border-[#D4AF37]/30">
                 <div>
                   <span className="text-[10px] uppercase tracking-[0.16em] text-[#B8B0A2] block">
-                    Verified Order Reference
+                    Order ID
                   </span>
                   <span className="font-mono text-lg font-bold text-[#D4AF37]">{result.id}</span>
                   <span className="block text-[11px] text-[#B8B0A2] mt-0.5">
@@ -183,7 +183,7 @@ export const OrderTrackingPage: React.FC = () => {
               )}
 
               <div className="space-y-2.5 text-xs">
-                <h2 className="font-serif text-base font-semibold text-[#F7F4EE]">Articles in Order</h2>
+                <h2 className="font-serif text-base font-semibold text-[#F7F4EE]">Items in Your Order</h2>
                 {result.items.map((item, idx) => (
                   <div key={idx} className="flex items-center justify-between p-3.5 bg-[#121216] border border-white/10">
                     <div>
@@ -203,7 +203,7 @@ export const OrderTrackingPage: React.FC = () => {
 
               {result.timeline.length > 0 && (
                 <div className="space-y-3">
-                  <h2 className="font-serif text-base font-semibold text-[#F7F4EE]">Order Activity Timeline</h2>
+                  <h2 className="font-serif text-base font-semibold text-[#F7F4EE]">Order Updates</h2>
                   <div className="space-y-3 border-l border-[#D4AF37]/40 pl-4">
                     {result.timeline.map((evt, idx) => (
                       <div key={idx} className="text-xs">
@@ -228,7 +228,7 @@ export const OrderTrackingPage: React.FC = () => {
 
               <div className="flex items-center gap-2 text-[11px] text-[#B8B0A2] pt-4 border-t border-white/10">
                 <ShieldCheck className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                <span>Personal street address and phone numbers are masked from public lookups.</span>
+                <span>For your privacy, your full address and phone number are hidden here.</span>
               </div>
             </div>
           )}

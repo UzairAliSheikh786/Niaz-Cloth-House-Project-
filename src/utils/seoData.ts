@@ -15,8 +15,8 @@ export interface SEOPageMetadata {
 
 export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   home: {
-    title: 'Niaz Cloth House | Authentic Pakistani Unstitched Fabrics Since 1970',
-    description: 'Shop genuine Pakistani unstitched suits and luxury fabrics since 1970. 100% pure Chinese Boski silk, combed cotton Latha, Kamalia Khaddar, and designer lawn at Shop # 166-C Paris Bazaar, Rawalpindi.',
+    title: 'Niaz Cloth House | Quality Pakistani Unstitched Fabrics Since 1970',
+    description: 'Buy genuine Pakistani unstitched suits and fabrics since 1970. 100% pure Chinese Boski silk, combed cotton Latha, Kamalia Khaddar, and lawn at Shop # 166-C Paris Bazaar, Rawalpindi.',
     canonicalPath: '/',
     ogType: 'website',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -35,7 +35,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   'men-summer': {
     title: 'Men’s Summer Unstitched Fabrics | Pure Boski & Wash and Wear Suiting - Niaz Cloth House',
-    description: 'Explore premium men’s summer unstitched fabrics in Pakistan. Single-origin Wash and Wear Suiting (Super 120s/140s) and breathable 6-pound pure Chinese Boski silk. 4.5m cuts on 54" double width.',
+    description: 'Browse men’s summer unstitched fabrics in Pakistan. Wash and Wear suiting (Super 120s/140s) and breathable 6-pound pure Chinese Boski silk. 4.5m cuts on 54" double width.',
     canonicalPath: '/collections/men-summer',
     ogType: 'website',
     ogImage: '/images/product_mens_latha_cotton_1791569254348.jpg',
@@ -56,7 +56,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   'men-winter': {
     title: 'Men’s Winter Unstitched Suiting | Kamalia Khaddar & Heavy Karandi - Niaz Cloth House',
-    description: 'Discover authentic Pakistani winter unstitched fabrics. Pure handloom Kamalia Khaddar, raw silk-cotton Karandi, and heavyweight 10-pound collector Boski silk. Full generous cuts.',
+    description: 'Shop genuine Pakistani winter unstitched fabrics. Handloom Kamalia Khaddar, raw silk-cotton Karandi, and heavyweight 10-pound Boski silk in full generous cuts.',
     canonicalPath: '/collections/men-winter',
     ogType: 'website',
     ogImage: '/images/khaadi_mens_boski_display_1791657195697.jpg',
@@ -77,7 +77,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   'women-summer': {
     title: 'Women’s Summer Lawn & Chiffon | 3-Piece Designer Unstitched Suits - Niaz Cloth House',
-    description: 'Shop luxury 3-piece unstitched summer lawn suits with pure crinkle chiffon and silk dupattas. 80s combed lawn, Swiss voile schiffli, and pastel tone-on-tone embroidery.',
+    description: 'Shop 3-piece unstitched summer lawn suits with pure crinkle chiffon and silk dupattas. 80s combed lawn, Swiss voile schiffli, and soft embroidered designs.',
     canonicalPath: '/collections/women-summer',
     ogType: 'website',
     ogImage: '/images/product_womens_lawn_chiffon_1791569231005.jpg',
@@ -97,7 +97,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   'women-winter': {
     title: 'Women’s Winter Unstitched Suits | Kashmiri Pashmina Shawls & Khaddar - Niaz Cloth House',
-    description: 'Shop premium women’s winter unstitched 3-piece ensembles featuring authentic Kashmiri pashmina wool shawls, heavy Kamalia khaddar, and handloom karandi shirts.',
+    description: 'Shop women’s winter unstitched 3-piece suits with Kashmiri pashmina wool shawls, heavy Kamalia khaddar, and handloom karandi shirts.',
     canonicalPath: '/collections/women-winter',
     ogType: 'website',
     ogImage: '/images/product_womens_lawn_chiffon_1791569231005.jpg',
@@ -117,7 +117,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   shop: {
     title: 'All Unstitched Fabrics Catalog | Men’s & Women’s Pakistani Suits - Niaz Cloth House',
-    description: 'Browse the complete unstitched fabric collection at Niaz Cloth House. Filter by season, pure silk, combed cotton, Kamalia khaddar, thread count, and weave. Genuine quality guaranteed.',
+    description: 'Browse all unstitched fabrics at Niaz Cloth House. Filter by season, silk, cotton, Kamalia khaddar, thread count, and weave. Honest quality guaranteed.',
     canonicalPath: '/shop',
     ogType: 'website',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -136,7 +136,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   location: {
     title: 'Visit Shop # 166-C Paris Bazaar Rawalpindi | Store Hours & Directions - Niaz Cloth House',
-    description: 'Visit Niaz Cloth House at Shop # 166-C Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi. Monday to Sunday 10am-9pm. Authentic Boski silk, Wash and Wear, and unstitched suits.',
+    description: 'Visit Niaz Cloth House at Shop # 166-C Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi. Open Monday to Sunday, 10 AM to 9 PM. Boski silk, Wash and Wear, and unstitched suits.',
     canonicalPath: '/location',
     ogType: 'website',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -155,7 +155,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   privacy: {
     title: 'Privacy Policy & DPDP Act Compliance | Niaz Cloth House',
-    description: 'Read the Niaz Cloth House Privacy Policy. Certified DPDP Act compliant: transparent customer data processing, zero third-party data sales, and SSL-encrypted transactions.',
+    description: 'Read the Niaz Cloth House Privacy Policy. Learn how we handle your order and account information safely, with no third-party data sales and encrypted checkout.',
     canonicalPath: '/privacy-policy',
     ogType: 'article',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -168,7 +168,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   terms: {
     title: 'Terms & Conditions of Sale | Niaz Cloth House',
-    description: 'Review our terms of sale, fabric pre-shrinking guidelines (Tarr-Karna), payment options, and courier dispatch timeline.',
+    description: 'Read our terms of sale, fabric pre-shrinking tips (Tarr-Karna), payment options, and delivery times.',
     canonicalPath: '/terms-and-conditions',
     ogType: 'article',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -194,7 +194,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   refund: {
     title: 'Fabric Order & Delivery Terms | Niaz Cloth House',
-    description: 'Our customer promise: authentic custom-cut Pakistani unstitched fabrics with careful packaging, fast dispatch, and direct WhatsApp assistance.',
+    description: 'Clear information on custom-cut Pakistani unstitched fabric orders, careful packaging, delivery times, and WhatsApp support.',
     canonicalPath: '/refund-policy',
     ogType: 'article',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -206,8 +206,8 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
     ],
   },
   admin: {
-    title: 'Staff Administration & Inventory Portal | Niaz Cloth House',
-    description: 'Authorized store management portal for inventory, stock updates, orders, and security audit logs.',
+    title: 'Admin Dashboard | Niaz Cloth House',
+    description: 'Store admin panel for managing products, stock, orders, and store settings.',
     canonicalPath: '/admin',
     ogType: 'website',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -220,7 +220,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   'track-order': {
     title: 'Track Your Order | Niaz Cloth House',
-    description: 'Securely verify and track your Niaz Cloth House order status, payment reconciliation, and courier dispatch details.',
+    description: 'Check your Niaz Cloth House order status, payment confirmation, and delivery updates.',
     canonicalPath: '/track-order',
     ogType: 'website',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -232,8 +232,8 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
     ],
   },
   'ux-reel': {
-    title: '10 Essential E-Commerce UX States Tutorial Reel | Niaz Cloth House',
-    description: 'Interactive 9:16 UX design tutorial reel demonstrating the 10 essential storefront interface states for Niaz Cloth House, Est. 1970.',
+    title: '10 Essential Online Store UX States | Niaz Cloth House',
+    description: 'Interactive guide showing 10 helpful online shopping states for Niaz Cloth House, Est. 1970.',
     canonicalPath: '/ux-reel',
     ogType: 'article',
     ogImage: '/images/shahi_hero_banner.jpg',
@@ -250,7 +250,7 @@ export const STATIC_ROUTE_SEO: Record<string, SEOPageMetadata> = {
   },
   cart: {
     title: 'Shopping Cart | Niaz Cloth House',
-    description: 'Review your selected unstitched Pakistani fabrics, update quantities, and proceed to secure checkout.',
+    description: 'Check your selected fabrics, update quantities, and go to checkout.',
     canonicalPath: '/cart',
     ogType: 'website',
     ogImage: '/images/hero_niaz_luxury_fabric_1791569218384.jpg',
@@ -318,7 +318,7 @@ export function getProductSEOMetadata(product: Product): SEOPageMetadata {
   const cutSummary = `${product.cutDetails.length} on ${product.cutDetails.width}`;
   const priceFormatted = `PKR ${product.price.toLocaleString()}`;
 
-  const description = `${product.title} - Authentic unstitched Pakistani suiting in ${product.fabric}. Genuine ${cutSummary}. Available for ${priceFormatted}. 100% pure fabric guaranteed. Worldwide shipping.`;
+  const description = `${product.title} - Unstitched Pakistani suit in ${product.fabric}. ${cutSummary}. Price: ${priceFormatted}. 100% genuine fabric with worldwide shipping.`;
 
   return {
     title: `${product.title} | ${product.fabric} Unstitched Suit - Niaz Cloth House`,

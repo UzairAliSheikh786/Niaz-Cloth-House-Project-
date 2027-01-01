@@ -159,13 +159,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       case 'auth/weak-password':
         return 'Password must be at least 6 characters with a combination of letters and numbers.';
       case 'auth/too-many-requests':
-        return 'Too many unsuccessful attempts. Access has been temporarily throttled for security. Please try again in 5 minutes.';
+        return 'Too many wrong attempts. Please wait 5 minutes and try again.';
       case 'auth/popup-closed-by-user':
-        return 'Google sign-in popup was closed before completing verification.';
+        return 'Google sign-in window was closed before finishing.';
       case 'auth/network-request-failed':
-        return 'Network connection issue. Please verify your internet connection and retry.';
+        return 'Internet connection problem. Please check your connection and try again.';
       default:
-        return error?.message || 'Authentication request could not be processed. Please check your credentials.';
+        return error?.message || 'Could not log in right now. Please check your email and password.';
     }
   };
 

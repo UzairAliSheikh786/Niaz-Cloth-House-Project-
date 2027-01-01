@@ -63,7 +63,7 @@ export class ClearanceDiscountPricingStrategy extends AbstractPricingStrategy {
   private readonly clearanceMarkdown: number;
 
   constructor(clearanceMarkdown: number = 25) {
-    super(`Atelier Clearance (${clearanceMarkdown}% Off)`);
+    super(`Clearance Sale (${clearanceMarkdown}% Off)`);
     this.clearanceMarkdown = clearanceMarkdown;
   }
 

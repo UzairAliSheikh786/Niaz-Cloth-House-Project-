@@ -60,7 +60,7 @@ export const CartPage: React.FC = () => {
         <Breadcrumbs
           items={[
             { name: 'Home', path: '/', page: 'home' },
-            { name: 'Shopping Bag', path: '/cart' },
+            { name: 'Shopping Cart', path: '/cart' },
           ]}
         />
       </div>
@@ -69,10 +69,10 @@ export const CartPage: React.FC = () => {
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
           <div>
             <p className="text-[11px] uppercase tracking-[0.22em] text-[#D4AF37] font-bold">
-              Niaz Cloth House · Unstitched Selection
+              Niaz Cloth House · Unstitched Fabrics
             </p>
             <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F7F4EE] mt-1">
-              Shopping Bag ({cartCount})
+              Shopping Cart ({cartCount})
             </h1>
           </div>
           <div className="flex items-center gap-4">
@@ -93,7 +93,7 @@ export const CartPage: React.FC = () => {
                 onClick={clearCart}
                 className="text-[11px] uppercase tracking-[0.14em] text-red-300 hover:bg-red-950/60 font-semibold border border-red-500/30 px-3 py-1.5"
               >
-                Clear Bag
+                Clear Cart
               </button>
             )}
           </div>
@@ -106,10 +106,10 @@ export const CartPage: React.FC = () => {
             </div>
             <div className="space-y-2">
               <h2 className="font-serif text-2xl font-semibold text-[#F7F4EE]">
-                Your shopping bag is empty
+                Your shopping cart is empty
               </h2>
               <p className="text-xs sm:text-sm text-[#B8B0A2] max-w-md mx-auto leading-relaxed">
-                Explore authentic Chinese Boski silk, Egyptian cotton Latha, Kamalia Khaddar, and embroidered 3-piece ensembles.
+                Browse original Chinese Boski silk, Egyptian cotton Latha, Kamalia Khaddar, and embroidered 3-piece suits.
               </p>
             </div>
             <button
@@ -117,7 +117,7 @@ export const CartPage: React.FC = () => {
               onClick={() => navigateTo('shop')}
               className="px-8 py-3.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-[11px] font-bold uppercase tracking-[0.18em] transition-colors"
             >
-              Explore Collections
+              Start Shopping
             </button>
           </div>
         ) : (
@@ -131,11 +131,11 @@ export const CartPage: React.FC = () => {
                     <Truck className="w-4 h-4 text-[#D4AF37]" />
                     {isFreeShippingUnlocked ? (
                       <span className="text-emerald-300 inline-flex items-center gap-1 font-semibold">
-                        <Check className="w-3.5 h-3.5" /> Free Nationwide Delivery Unlocked
+                        <Check className="w-3.5 h-3.5" /> Free Delivery Across Pakistan Unlocked
                       </span>
                     ) : (
                       <span>
-                        Add <strong className="text-[#D4AF37] font-mono">{formatPrice(amountNeeded)}</strong> more for free domestic shipping
+                        Add <strong className="text-[#D4AF37] font-mono">{formatPrice(amountNeeded)}</strong> more for free delivery in Pakistan
                       </span>
                     )}
                   </div>
@@ -224,7 +224,12 @@ export const CartPage: React.FC = () => {
 
                         <button
                           type="button"
-                          onClick={() => removeFromCart(item.product.id)}
+                          onClick={() =>
+                            removeFromCart(item.product.id, {
+                              selectedColor: item.selectedColor,
+                              selectedDesign: item.selectedDesign,
+                            })
+                          }
                           className="p-2 text-[#B8B0A2] hover:text-red-300 hover:bg-red-950/60 transition-colors shrink-0"
                           aria-label={`Remove ${item.product.title} from cart`}
                           title="Remove item"
@@ -238,7 +243,12 @@ export const CartPage: React.FC = () => {
                           <div className="flex items-center border border-white/20 bg-[#121216]">
                             <button
                               type="button"
-                              onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)}
+                              onClick={() =>
+                                updateCartQuantity(item.product.id, item.quantity - 1, {
+                                  selectedColor: item.selectedColor,
+                                  selectedDesign: item.selectedDesign,
+                                })
+                              }
                               className="w-9 h-9 flex items-center justify-center hover:bg-[#1C1C24] text-[#F7F4EE] transition-colors"
                               aria-label="Decrease quantity"
                             >
@@ -253,7 +263,12 @@ export const CartPage: React.FC = () => {
                             <button
                               type="button"
                               disabled={isAtStockCap}
-                              onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)}
+                              onClick={() =>
+                                updateCartQuantity(item.product.id, item.quantity + 1, {
+                                  selectedColor: item.selectedColor,
+                                  selectedDesign: item.selectedDesign,
+                                })
+                              }
                               className="w-9 h-9 flex items-center justify-center hover:bg-[#1C1C24] text-[#F7F4EE] transition-colors disabled:opacity-40"
                               aria-label="Increase quantity"
                             >
@@ -299,7 +314,7 @@ export const CartPage: React.FC = () => {
                     </span>
                   </div>
                   <div className="flex justify-between items-baseline">
-                    <span className="text-[#B8B0A2]">Domestic Delivery</span>
+                    <span className="text-[#B8B0A2]">Delivery (Pakistan)</span>
                     <span className="font-mono font-semibold">
                       {isFreeShippingUnlocked ? (
                         <span className="text-emerald-300">FREE</span>
@@ -346,7 +361,7 @@ export const CartPage: React.FC = () => {
 
                 <p className="text-[11px] text-[#8C8478] flex items-center justify-center gap-1.5 text-center pt-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                  <span>Final prices &amp; stock are verified server-side at checkout.</span>
+                  <span>Prices and stock are confirmed when you place your order.</span>
                 </p>
               </div>
             </aside>

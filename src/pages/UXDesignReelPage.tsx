@@ -103,7 +103,7 @@ const REEL_SCENES: ReelSceneMeta[] = [
     title: 'No Search Results',
     screenLabel: 'Website Search Page',
     durationSec: 4.0,
-    doPrinciple: 'Help customers correct spelling mistakes and discover relevant products.',
+    doPrinciple: 'Help customers fix spelling mistakes and find the right products.',
   },
   {
     id: 'state-07',
@@ -157,7 +157,7 @@ const REEL_SCENES: ReelSceneMeta[] = [
     title: 'Closing Brand Reveal',
     screenLabel: 'Niaz Cloth House Homepage',
     durationSec: 5.0,
-    doPrinciple: 'Close with brand heritage and a direct path into the unstitched fabric collection.',
+    doPrinciple: 'Close with our story and a clear link to view our collection.',
   },
 ];
 
@@ -326,7 +326,7 @@ export const UXDesignReelPage: React.FC = () => {
           {/* Top Brand Tag */}
           <div className="relative z-20 px-5 pt-14 text-center">
             <span className="text-[10px] uppercase tracking-[0.26em] text-[#E8D5A7] font-semibold block">
-              Pakistani Heritage Fabrics · Est. 1970
+              Original Pakistani Fabrics · Est. 1970
             </span>
             <h2 className="font-serif text-2xl sm:text-3xl text-[#D4AF37] tracking-[0.14em] uppercase mt-1">
               NIAZ CLOTH HOUSE
@@ -426,7 +426,7 @@ export const UXDesignReelPage: React.FC = () => {
         <div className="absolute inset-0 z-10 flex flex-col justify-between">
           <img
             src="/images/shahi_hero_banner.jpg"
-            alt="Niaz Cloth House Heritage Collection"
+            alt="Niaz Cloth House Collection"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover animate-nch-camera"
           />
@@ -477,7 +477,7 @@ export const UXDesignReelPage: React.FC = () => {
               onClick={() => navigateTo('shop')}
               className="w-full max-w-[270px] py-3.5 px-5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-[0.18em] uppercase transition-colors flex items-center justify-center gap-2 shadow-2xl"
             >
-              <span>DISCOVER THE COLLECTION</span>
+              <span>VIEW OUR COLLECTION</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -675,7 +675,7 @@ export const UXDesignReelPage: React.FC = () => {
                 onClick={() => navigateTo('shop')}
                 className="px-5 py-2.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-widest uppercase transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
               >
-                <span>Discover The Collection</span>
+                <span>View Our Collection</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

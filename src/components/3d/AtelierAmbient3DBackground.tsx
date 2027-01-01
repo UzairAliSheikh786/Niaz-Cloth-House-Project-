@@ -39,8 +39,8 @@ const PRESET_CONFIGS: Record<AmbientLightingPreset, PresetConfig> = {
   },
   studio: {
     id: 'studio',
-    name: 'Atelier Heritage',
-    subtitle: '4000K Neutral Studio · Pure Boski Gold',
+    name: 'Classic Gold',
+    subtitle: '4000K Neutral Light · Pure Boski Gold',
     colorTemp: '4000K',
     keyColor: 0xD4AF37,
     keyIntensity: 1.3,
@@ -54,8 +54,8 @@ const PRESET_CONFIGS: Record<AmbientLightingPreset, PresetConfig> = {
   },
   evening: {
     id: 'evening',
-    name: 'Evening Atelier',
-    subtitle: '2800K Warm Ambient · Champagne Lustre',
+    name: 'Evening Dark',
+    subtitle: '2800K Warm Light · Soft Gold Shine',
     colorTemp: '2800K',
     keyColor: 0xEADBB6,
     keyIntensity: 1.4,

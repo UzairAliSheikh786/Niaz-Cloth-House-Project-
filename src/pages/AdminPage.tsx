@@ -217,11 +217,11 @@ export const AdminPage: React.FC = () => {
       onTimeout: async () => {
         setInactivityRemainingSeconds(null);
         setInactivityNotice(
-          'Your administrative session timed out after 30 minutes of inactivity. Please sign in again.'
+          'You were logged out after 30 minutes of inactivity. Please log in again.'
         );
         await logoutAdminSession();
         setCurrentAdmin(null);
-        showToast('Admin session expired after 30 minutes of inactivity.');
+        showToast('Session expired after 30 minutes of inactivity.');
       },
       onActivity: () => setInactivityRemainingSeconds(null),
     });
@@ -237,13 +237,13 @@ export const AdminPage: React.FC = () => {
   const handleLogout = async () => {
     await logoutAdminSession();
     setCurrentAdmin(null);
-    showToast('Administrator signed out securely.');
+    showToast('Logged out successfully.');
   };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPwInput.length < 10) {
-      showToast('New administrator password must be at least 10 characters.');
+      showToast('New password must be at least 10 characters.');
       return;
     }
     setIsUpdatingPassword(true);
@@ -265,7 +265,7 @@ export const AdminPage: React.FC = () => {
       <div className="w-full bg-[#0B0B0F] min-h-[75vh] flex flex-col items-center justify-center p-6 text-center">
         <div className="w-8 h-8 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin mb-4" />
         <span className="text-xs uppercase tracking-widest text-[#D4AF37] font-semibold">
-          Verifying Store Session
+          Checking Login...
         </span>
       </div>
     );
@@ -285,16 +285,16 @@ export const AdminPage: React.FC = () => {
   }
 
   const tabs: Array<{ id: AdminTab; label: string; icon: React.ReactNode }> = [
-    { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'inventory', label: `Catalog (${products.length})`, icon: <Package className="w-4 h-4" /> },
-    { id: 'stock-ledger', label: 'Stock Ledger', icon: <ClipboardList className="w-4 h-4" /> },
+    { id: 'overview', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'inventory', label: `Manage Products (${products.length})`, icon: <Package className="w-4 h-4" /> },
+    { id: 'stock-ledger', label: 'Stock', icon: <ClipboardList className="w-4 h-4" /> },
     { id: 'suppliers', label: `Suppliers (${suppliers.length})`, icon: <Building2 className="w-4 h-4" /> },
-    { id: 'orders', label: `Orders (${orders.length})`, icon: <Truck className="w-4 h-4" /> },
-    { id: 'payments', label: 'Payments & Refunds', icon: <CreditCard className="w-4 h-4" /> },
-    { id: 'pricing', label: 'Pricing & Banners', icon: <Percent className="w-4 h-4" /> },
-    { id: 'users', label: 'Customers & Reviews', icon: <Users className="w-4 h-4" /> },
-    { id: 'push', label: 'Push Alerts (FCM)', icon: <BellRing className="w-4 h-4" /> },
-    { id: 'settings', label: 'Settings & Backups', icon: <Settings className="w-4 h-4" /> },
+    { id: 'orders', label: `Manage Orders (${orders.length})`, icon: <Truck className="w-4 h-4" /> },
+    { id: 'payments', label: 'Payments', icon: <CreditCard className="w-4 h-4" /> },
+    { id: 'pricing', label: 'Prices & Banners', icon: <Percent className="w-4 h-4" /> },
+    { id: 'users', label: 'Manage Customers', icon: <Users className="w-4 h-4" /> },
+    { id: 'push', label: 'Messages', icon: <BellRing className="w-4 h-4" /> },
+    { id: 'settings', label: 'Website Settings', icon: <Settings className="w-4 h-4" /> },
   ];
 
   return (
@@ -314,7 +314,7 @@ export const AdminPage: React.FC = () => {
               }}
               className="px-3 py-1 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] font-bold"
             >
-              Stay Signed In
+              Stay Logged In
             </button>
           </div>
         )}
@@ -326,10 +326,10 @@ export const AdminPage: React.FC = () => {
               Paris Bazaar · Rawalpindi · Est. 1970
             </span>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#F7F4EE] mt-0.5">
-              Niaz Cloth House · Retail Operations
+              Niaz Cloth House · Admin Panel
             </h1>
             <p className="text-xs text-[#B8B0A2] mt-0.5">
-              Signed in as <strong className="text-[#F7F4EE]">{currentAdmin.fullName}</strong> (@{currentAdmin.username} · {currentAdmin.role})
+              Logged in as <strong className="text-[#F7F4EE]">{currentAdmin.fullName}</strong> (@{currentAdmin.username} · {currentAdmin.role})
             </p>
           </div>
 
@@ -361,7 +361,7 @@ export const AdminPage: React.FC = () => {
               className="px-3.5 py-2 bg-[#060608] hover:bg-[#14141A] border border-[#D4AF37]/40 text-[#D4AF37] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               <LogOut className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>Sign Out</span>
+              <span>Log Out</span>
             </button>
           </div>
         </div>
@@ -507,9 +507,9 @@ export const AdminPage: React.FC = () => {
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data?.error || 'Failed to delete review.');
-                showToast('Review removed from catalog.');
+                showToast('Review deleted.');
               } catch (err: unknown) {
-                showToast(err instanceof Error ? err.message : 'Review deletion failed.');
+                showToast(err instanceof Error ? err.message : 'Could not delete review.');
               }
             }}
           />
@@ -553,7 +553,7 @@ export const AdminPage: React.FC = () => {
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-serif text-lg font-bold text-[#F7F4EE]">
-                Change Administrator Password
+                Change Admin Password
               </h3>
               <button
                 type="button"

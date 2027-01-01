@@ -128,7 +128,7 @@ function rawDocToSummary(id: string, data: Record<string, any>): ProductSummary 
     ...(data.brand ? { brand: String(data.brand) } : {}),
     ...(data.craftType ? { craftType: data.craftType } : {}),
     fabric: data.fabric || 'Cotton',
-    collection: String(data.collection || 'Heritage Archive'),
+    collection: String(data.collection || 'Classic Collection'),
     ...(data.season ? { season: data.season } : {}),
     price: Number(data.price || 0),
     ...(typeof data.originalPrice === 'number' ? { originalPrice: data.originalPrice } : {}),

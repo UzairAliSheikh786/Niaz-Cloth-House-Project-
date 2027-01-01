@@ -99,155 +99,6 @@ service cloud.firestore {
         && (!('lastActiveAt' in data) || (data.lastActiveAt is string && data.lastActiveAt.size() <= 64));
     }
 
-    function isValidCustomerPaymentDetails(details) {
-      return details is map
-        && details.keys().hasOnly(['transactionId', 'senderNumber', 'paymentStatus'])
-        && (!('transactionId' in details) || (details.transactionId is string && details.transactionId.size() <= 80))
-        && (!('senderNumber' in details) || (details.senderNumber is string && details.senderNumber.size() <= 32))
-        && (!('paymentStatus' in details) || details.paymentStatus in ['COD (Pending Collection)', 'Pending Verification']);
-    }
-
-    function isValidAdminPaymentDetails(details) {
-      return details is map
-        && details.keys().hasOnly([
-          'transactionId',
-          'senderNumber',
-          'paymentStatus',
-          'paidAt',
-          'cancelledAt',
-          'expiresAt',
-          'failureReason',
-          'gatewayProvider',
-          'gatewayEnvironment',
-          'merchantTxnRef',
-          'gatewayReference',
-          'gatewayResponseCode',
-          'gatewayResponseMessage',
-          'mismatchFlag',
-          'mismatchReason',
-          'expectedAmountPkr',
-          'verifiedAmountReceivedPkr',
-          'balanceDuePkr',
-          'overpaymentPkr',
-          'overpaymentFlag',
-          'smsNotification'
-        ])
-        && (!('transactionId' in details) || (details.transactionId is string && details.transactionId.size() <= 120))
-        && (!('senderNumber' in details) || (details.senderNumber is string && details.senderNumber.size() <= 32))
-        && (!('paymentStatus' in details) || details.paymentStatus in [
-          'Pending Verification',
-          'COD (Pending Collection)',
-          'Paid',
-          'Partially Paid',
-          'Overpaid',
-          'Failed',
-          'Cancelled',
-          'Expired',
-          'Refunded',
-          'Partially Refunded'
-        ])
-        && (!('mismatchFlag' in details) || details.mismatchFlag is bool)
-        && (!('overpaymentFlag' in details) || details.overpaymentFlag is bool)
-        && (!('mismatchReason' in details) || (details.mismatchReason is string && details.mismatchReason.size() <= 500))
-        && (!('expectedAmountPkr' in details) || (details.expectedAmountPkr is number && details.expectedAmountPkr >= 0))
-        && (!('verifiedAmountReceivedPkr' in details) || (details.verifiedAmountReceivedPkr is number && details.verifiedAmountReceivedPkr >= 0))
-        && (!('balanceDuePkr' in details) || (details.balanceDuePkr is number && details.balanceDuePkr >= 0))
-        && (!('overpaymentPkr' in details) || (details.overpaymentPkr is number && details.overpaymentPkr >= 0));
-    }
-
-    function isValidBaseOrderFields(data, orderId) {
-      return data.keys().hasAll(['id', 'customer', 'items', 'subtotal', 'shipping', 'total', 'status', 'paymentMethod'])
-        && data.id is string && data.id == orderId && isValidId(data.id)
-        && (!('userId' in data) || (data.userId is string && data.userId.size() <= 128))
-        && data.customer is map
-        && data.items is list && data.items.size() > 0 && data.items.size() <= 50
-        && data.subtotal is number && data.subtotal > 0
-        && data.shipping is number && data.shipping >= 0
-        && data.total is number && data.total > 0
-        && data.status in ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Failed', 'Returned']
-        && data.paymentMethod in [
-          'Cash on Delivery',
-          'Online Payment Gateway (Debit/Credit Card)',
-          'EasyPaisa',
-          'JazzCash',
-          'Direct Bank Transfer',
-          'WhatsApp Direct'
-        ]
-        && (!('discountTotal' in data) || (data.discountTotal is number && data.discountTotal >= 0))
-        && (!('date' in data) || (data.date is string && data.date.size() <= 64))
-        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64))
-        && (!('currency' in data) || data.currency in ['PKR', 'USD']);
-    }
-
-    function isValidCustomerOrderRecord(data, orderId) {
-      return isValidBaseOrderFields(data, orderId)
-        && data.keys().hasOnly([
-          'id',
-          'userId',
-          'date',
-          'customer',
-          'items',
-          'subtotal',
-          'discountTotal',
-          'promotionTitle',
-          'shipping',
-          'total',
-          'currency',
-          'fxRateApplied',
-          'status',
-          'paymentMethod',
-          'paymentDetails',
-          'idempotencyKey',
-          'auditEvents',
-          'offlineQueued',
-          'createdAt'
-        ])
-        && data.status == 'Pending'
-        && (!('paymentDetails' in data) || isValidCustomerPaymentDetails(data.paymentDetails));
-    }
-
-    function isValidAdminOrderRecord(data, orderId) {
-      return isValidBaseOrderFields(data, orderId)
-        && data.keys().hasOnly([
-          'id',
-          'userId',
-          'date',
-          'customer',
-          'items',
-          'subtotal',
-          'discountTotal',
-          'promoDiscountAmount',
-          'advanceDiscountPercent',
-          'advanceDiscountAmount',
-          'advanceDiscountRateSnapshot',
-          'promotionTitle',
-          'shipping',
-          'total',
-          'expectedAmountPkr',
-          'verifiedAmountReceivedPkr',
-          'balanceDuePkr',
-          'overpaymentPkr',
-          'currency',
-          'fxRateApplied',
-          'status',
-          'paymentMethod',
-          'paymentDetails',
-          'idempotencyKey',
-          'auditEvents',
-          'offlineQueued',
-          'createdAt'
-        ])
-        && (!('promoDiscountAmount' in data) || (data.promoDiscountAmount is number && data.promoDiscountAmount >= 0))
-        && (!('advanceDiscountPercent' in data) || data.advanceDiscountPercent in [0, 3, 5])
-        && (!('advanceDiscountAmount' in data) || (data.advanceDiscountAmount is number && data.advanceDiscountAmount >= 0))
-        && (!('advanceDiscountRateSnapshot' in data) || data.advanceDiscountRateSnapshot in [0, 3, 5])
-        && (!('expectedAmountPkr' in data) || (data.expectedAmountPkr is number && data.expectedAmountPkr >= 0))
-        && (!('verifiedAmountReceivedPkr' in data) || (data.verifiedAmountReceivedPkr is number && data.verifiedAmountReceivedPkr >= 0))
-        && (!('balanceDuePkr' in data) || (data.balanceDuePkr is number && data.balanceDuePkr >= 0))
-        && (!('overpaymentPkr' in data) || (data.overpaymentPkr is number && data.overpaymentPkr >= 0))
-        && (!('paymentDetails' in data) || isValidAdminPaymentDetails(data.paymentDetails));
-    }
-
     function isValidReview(data, reviewId) {
       return data.keys().hasAll(['id', 'authorName', 'rating', 'comment', 'createdAt'])
         && data.keys().hasOnly(['id', 'productId', 'authorUid', 'authorName', 'city', 'rating', 'title', 'comment', 'verified', 'verifiedBuyer', 'createdAt'])
@@ -588,21 +439,12 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(campaignId);
     }
 
-    // Orders Collection: Anti-Tampering, Strict Nested paymentDetails Allowlists & Ownership
+    // Orders Collection: Read-only for owner/admin; all client writes denied.
+    // All order creation, updates, and deletions must run through trusted server APIs.
     match /orders/{orderId} {
-      allow create: if isValidId(orderId)
-                    && (
-                      (isAdmin() && isValidAdminOrderRecord(incoming(), orderId)) ||
-                      (
-                        isSignedIn()
-                        && incoming().userId == request.auth.uid
-                        && isValidCustomerOrderRecord(incoming(), orderId)
-                      )
-                    );
       allow get: if isValidId(orderId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
       allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
-      allow update: if isAdmin() && isValidId(orderId) && isValidAdminOrderRecord(incoming(), orderId);
-      allow delete: if isAdmin() && isValidId(orderId);
+      allow create, update, delete: if false;
     }
 
     // Customer Reviews Collection

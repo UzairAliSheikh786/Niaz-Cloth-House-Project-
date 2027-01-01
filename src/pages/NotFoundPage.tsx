@@ -70,7 +70,7 @@ export const NotFoundPage: React.FC = () => {
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
             <strong className="block text-xs font-semibold text-[#F7F4EE]">Return to Home</strong>
-            <span className="text-[11px] text-[#B8B0A2] block mt-0.5">Explore our flagship store overview</span>
+            <span className="text-[11px] text-[#B8B0A2] block mt-0.5">Go back to the main store page</span>
           </button>
 
           <button
@@ -94,12 +94,12 @@ export const NotFoundPage: React.FC = () => {
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
             <strong className="block text-xs font-semibold text-[#F7F4EE]">Paris Bazaar Store</strong>
-            <span className="text-[11px] text-[#B8B0A2] block mt-0.5">Shop # 166-C Rawalpindi timings &amp; map</span>
+            <span className="text-[11px] text-[#B8B0A2] block mt-0.5">Shop # 166-C Rawalpindi hours &amp; map</span>
           </button>
         </div>
 
         <p className="text-[11px] text-[#8C8478]">
-          Need assistance finding a specific fabric cut? Contact our customer desk at <strong className="font-mono text-[#D4AF37]">0334-6565636</strong>.
+          Need help finding a fabric? Call or WhatsApp us on <strong className="font-mono text-[#D4AF37]">0334-6565636</strong>.
         </p>
       </div>
     </div>

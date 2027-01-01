@@ -81,10 +81,10 @@ export const CartDrawer: React.FC = () => {
               </div>
               <div>
                 <h2 id="cart-drawer-title" className="font-serif text-base font-semibold text-[#F7F4EE]">
-                  Shopping Bag
+                  Shopping Cart
                 </h2>
                 <p className="text-[10px] tracking-[0.18em] text-[#D4AF37] font-bold uppercase">
-                  {cart.reduce((c, i) => c + i.quantity, 0)} {cart.reduce((c, i) => c + i.quantity, 0) === 1 ? 'Article' : 'Articles'} Selected
+                  {cart.reduce((c, i) => c + i.quantity, 0)} {cart.reduce((c, i) => c + i.quantity, 0) === 1 ? 'Item' : 'Items'}
                 </p>
               </div>
             </div>
@@ -105,11 +105,11 @@ export const CartDrawer: React.FC = () => {
                 <Truck className="w-3.5 h-3.5 text-[#D4AF37]" />
                 {isFreeShippingUnlocked ? (
                   <span className="text-emerald-300 font-semibold flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" /> Free Nationwide Delivery Unlocked
+                    <Check className="w-3.5 h-3.5" /> Free Delivery in Pakistan Unlocked
                   </span>
                 ) : (
                   <span>
-                    Add <strong className="text-[#D4AF37] font-mono">{formatPrice(amountNeeded)}</strong> for Free Shipping
+                    Add <strong className="text-[#D4AF37] font-mono">{formatPrice(amountNeeded)}</strong> for Free Delivery
                   </span>
                 )}
               </div>
@@ -132,10 +132,10 @@ export const CartDrawer: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-serif text-xl font-semibold text-[#F7F4EE]">
-                    Your Bag is Empty
+                    Your Cart is Empty
                   </h3>
                   <p className="text-xs text-[#B8B0A2] mt-1 max-w-xs mx-auto leading-relaxed">
-                    Explore our unstitched women&apos;s embroidered lawn, designer prints, and men&apos;s pure Boski silk.
+                    View our unstitched women&apos;s embroidered lawn, printed suits, and men&apos;s pure Boski silk.
                   </p>
                 </div>
                 <button
@@ -146,7 +146,7 @@ export const CartDrawer: React.FC = () => {
                   }}
                   className="px-7 py-3 bg-[#D4AF37] text-[#060608] hover:bg-[#E5C158] text-[11px] font-bold tracking-[0.18em] uppercase transition-colors"
                 >
-                  Explore Catalog
+                  Start Shopping
                 </button>
               </div>
             ) : (
@@ -175,7 +175,12 @@ export const CartDrawer: React.FC = () => {
                         </span>
                         <button
                           type="button"
-                          onClick={() => removeFromCart(item.product.id)}
+                          onClick={() =>
+                            removeFromCart(item.product.id, {
+                              selectedColor: item.selectedColor,
+                              selectedDesign: item.selectedDesign,
+                            })
+                          }
                           className="text-[#B8B0A2] hover:text-red-300 transition-colors p-1 shrink-0"
                           title="Remove article"
                           aria-label={`Remove ${item.product.title}`}
@@ -205,7 +210,12 @@ export const CartDrawer: React.FC = () => {
                       <div className="flex items-center border border-white/20 bg-[#121216] shrink-0">
                         <button
                           type="button"
-                          onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)}
+                          onClick={() =>
+                            updateCartQuantity(item.product.id, item.quantity - 1, {
+                              selectedColor: item.selectedColor,
+                              selectedDesign: item.selectedDesign,
+                            })
+                          }
                           className="w-7 h-7 flex items-center justify-center hover:bg-[#1C1C24] text-[#F7F4EE] transition-colors"
                           aria-label="Decrease quantity"
                         >
@@ -216,7 +226,12 @@ export const CartDrawer: React.FC = () => {
                         </span>
                         <button
                           type="button"
-                          onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)}
+                          onClick={() =>
+                            updateCartQuantity(item.product.id, item.quantity + 1, {
+                              selectedColor: item.selectedColor,
+                              selectedDesign: item.selectedDesign,
+                            })
+                          }
                           className="w-7 h-7 flex items-center justify-center hover:bg-[#1C1C24] text-[#F7F4EE] transition-colors"
                           aria-label="Increase quantity"
                         >
@@ -284,7 +299,7 @@ export const CartDrawer: React.FC = () => {
                   onClick={handleViewCart}
                   className="w-full min-h-[42px] py-2.5 px-4 border border-[#D4AF37]/50 bg-[#0E0E13] hover:border-[#D4AF37] text-[#F7F4EE] text-[11px] font-bold tracking-[0.16em] uppercase transition-colors flex items-center justify-center gap-2"
                 >
-                  <span>View Full Bag</span>
+                  <span>View Shopping Cart</span>
                 </button>
 
                 <button
@@ -299,7 +314,7 @@ export const CartDrawer: React.FC = () => {
 
               <p className="text-[10px] text-center text-[#8C8478] pt-1 flex items-center justify-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-                <span>Original Mills Fabric Guarantee · Paris Bazaar, Rawalpindi</span>
+                <span>Original Quality Fabrics · Paris Bazaar, Rawalpindi</span>
               </p>
             </div>
           )}

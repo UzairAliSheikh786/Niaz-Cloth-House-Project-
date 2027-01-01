@@ -152,7 +152,7 @@ export class GoogleMapsNavigationAgent extends AbstractNavigationAgent {
       trafficCondition: 'Clear',
       travelMode: mode,
       steps: [
-        `Begin journey from ${trimmedOrigin} towards Rawalpindi city center.`,
+        `Start from ${trimmedOrigin} towards Rawalpindi city center.`,
         `Navigate along Murree Road / Mall Road towards Committee Chowk.`,
         `From Committee Chowk Metro station, proceed 300 meters into Paris Bazaar.`,
         `Arrive at Shop # 166-C Niaz Cloth House on the main Paris Bazaar lane.`,

@@ -129,7 +129,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
             </p>
             <div className="mt-3 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] font-semibold text-[#E8D5A7] bg-[#14141A] px-2.5 py-1 border border-[#D4AF37]/30">
               <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-              <span>Patron Feedback Archive</span>
+              <span>Customer Reviews</span>
             </div>
           </div>
 
@@ -284,7 +284,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
               <textarea
                 required
                 rows={4}
-                placeholder="Tell fellow patrons about the fabric handfeel, wash results, color stability, drape, or stitching experience..."
+                placeholder="Tell other customers about the fabric feel, colors, washing, and stitching..."
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
                 className="w-full px-3 py-2.5 text-xs bg-[#121216] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:border-[#D4AF37] focus:outline-none leading-relaxed"
@@ -405,8 +405,8 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
           <div className="p-8 text-center bg-[#0E0E13] border border-white/10 text-xs text-[#B8B0A2]">
             {isLoadingReviews
               ? 'Loading customer reviews...'
-              : `No customer reviews found matching ${
-                  selectedStarFilter === 'all' ? 'this article' : `${selectedStarFilter} star rating`
+              : `No reviews found for ${
+                  selectedStarFilter === 'all' ? 'this product' : `${selectedStarFilter} stars`
                 }.`}
           </div>
         )}

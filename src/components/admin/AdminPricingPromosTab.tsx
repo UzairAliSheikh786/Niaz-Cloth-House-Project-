@@ -43,7 +43,7 @@ export const AdminPricingPromosTab: React.FC<AdminPricingPromosTabProps> = ({
       originalPrice: basePrice,
       price: discountedPrice,
     });
-    showToast(`Applied ${pct}% approved markdown on ${item.title}`);
+    showToast(`Applied ${pct}% discount to ${item.title}`);
   };
 
   const handleClearDiscount = async (item: Product) => {
@@ -71,7 +71,7 @@ export const AdminPricingPromosTab: React.FC<AdminPricingPromosTabProps> = ({
     };
     await onUpdateSettings({ promotions: [...existing, nextPromo] });
     setNewPromoTitle('');
-    showToast(`Created promotion "${nextPromo.title}"`);
+    showToast(`Added offer "${nextPromo.title}"`);
   };
 
   return (
@@ -81,13 +81,13 @@ export const AdminPricingPromosTab: React.FC<AdminPricingPromosTabProps> = ({
         <div className="flex items-center gap-2 border-b border-white/10 pb-2.5">
           <Sparkles className="w-4 h-4 text-[#D4AF37]" />
           <h3 className="font-serif text-base font-bold text-[#F7F4EE]">
-            Storefront Banners &amp; Announcement Bar
+            Website Banners &amp; Top Bar
           </h3>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="block font-semibold text-[#B8B0A2]">Top Announcement Ribbon</label>
+            <label className="block font-semibold text-[#B8B0A2]">Top Bar Message</label>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -106,7 +106,7 @@ export const AdminPricingPromosTab: React.FC<AdminPricingPromosTabProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block font-semibold text-[#B8B0A2]">Hero Collection Headline</label>
+            <label className="block font-semibold text-[#B8B0A2]">Homepage Main Heading</label>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -131,19 +131,19 @@ export const AdminPricingPromosTab: React.FC<AdminPricingPromosTabProps> = ({
         <form onSubmit={handleCreatePromo} className="lg:col-span-5 bg-[#0E0E13] border border-white/10 p-5 space-y-3 text-xs">
           <div className="flex items-center gap-2 border-b border-white/10 pb-2.5">
             <Tag className="w-4 h-4 text-[#D4AF37]" />
-            <h4 className="font-serif text-base font-bold text-[#F7F4EE]">Seasonal Campaign Discount</h4>
+            <h4 className="font-serif text-base font-bold text-[#F7F4EE]">Store-Wide Sale Offer</h4>
           </div>
           <p className="text-[11px] text-[#B8B0A2]">
-            Active campaigns are evaluated authoritatively on the server during checkout calculation.
+            Active offers are applied automatically at checkout.
           </p>
           <div>
-            <label className="block font-semibold text-[#B8B0A2] mb-1">Campaign Title *</label>
+            <label className="block font-semibold text-[#B8B0A2] mb-1">Offer Name *</label>
             <input
               type="text"
               required
               value={newPromoTitle}
               onChange={(e) => setNewPromoTitle(e.target.value)}
-              placeholder="e.g. Eid Al-Adha Heritage Week"
+              placeholder="e.g. Eid Sale Week"
               className="w-full px-3 py-2 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
             />
           </div>
@@ -174,17 +174,17 @@ export const AdminPricingPromosTab: React.FC<AdminPricingPromosTabProps> = ({
             className="w-full py-2.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Activate Promotion</span>
+            <span>Start Offer</span>
           </button>
         </form>
 
         <div className="lg:col-span-7 bg-[#0E0E13] border border-white/10 p-5 space-y-3 text-xs">
           <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
-            Configured Promotions ({storeSettings.promotions?.length || 0})
+            Saved Offers ({storeSettings.promotions?.length || 0})
           </h4>
           {!storeSettings.promotions || storeSettings.promotions.length === 0 ? (
             <p className="text-[#B8B0A2] py-6 text-center bg-[#121216] border border-white/10">
-              No active promotional campaigns. Store runs strictly at regular catalog mill prices.
+              No active offers right now. Products are selling at regular prices.
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -240,14 +240,14 @@ export const AdminPricingPromosTab: React.FC<AdminPricingPromosTabProps> = ({
           <div className="flex items-center gap-2">
             <Percent className="w-4 h-4 text-[#D4AF37]" />
             <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
-              Per-Article Sale Markdowns
+              Product Sale Prices
             </h4>
           </div>
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter fabrics..."
+            placeholder="Search products..."
             className="px-3 py-1.5 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder-[#8C8478] focus:outline-none focus:border-[#D4AF37] sm:w-64"
           />
         </div>

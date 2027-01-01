@@ -26,13 +26,13 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     badge: 'Paris Bazaar · Since 1970',
     title: 'Welcome to Niaz Cloth House',
-    subtitle: 'The Premier Sanctuary of Authentic Pakistani Unstitched Textiles',
+    subtitle: 'Original Pakistani Unstitched Fabrics',
     description:
-      'Founded in 1970 by Haji Sh. Niaz Ahmed in Rawalpindi’s historic textile hub and stewarded today by his sons, our house has maintained an unyielding pledge for over five decades: zero pre-stitched compromises, certified pure yarns, and genuine weight grades.',
+      'Started in 1970 by Haji Sh. Niaz Ahmed in Rawalpindi’s Paris Bazaar and run today by his sons. For over 50 years we have only sold genuine unstitched fabrics with trusted quality and weight.',
     highlights: [
-      { title: 'Paris Bazaar Heritage', detail: 'Historic Shop #166-C / #170, Moti Bazaar, Rawalpindi' },
-      { title: 'Family Stewardship', detail: 'Preserving authentic unstitched standards with name proudly unchanged' },
-      { title: 'Direct Yardage Cuts', detail: 'Tailor-ready bolts inspected by master clothiers' },
+      { title: 'Paris Bazaar Shop', detail: 'Shop #166-C / #170, Moti Bazaar, Rawalpindi' },
+      { title: 'Family-Run Business', detail: 'Keeping our original name and fabric standards strong' },
+      { title: 'Fresh Suit Cuts', detail: 'Checked by hand before cutting every order' },
     ],
     tag: 'Step 1 of 4',
   },
@@ -63,15 +63,15 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     tag: 'Step 3 of 4',
   },
   {
-    badge: 'Seamless Service',
-    title: 'Nationwide COD & AI Concierge',
-    subtitle: 'Direct Ordering via Web, WhatsApp, or Interactive Concierge',
+    badge: 'Easy Ordering',
+    title: 'Cash on Delivery & Help Chat',
+    subtitle: 'Order Online, on WhatsApp, or Ask Our Team',
     description:
-      'Experience modern convenience backed by traditional shop hospitality. Enjoy Cash on Delivery across Pakistan, fast dispatch from Rawalpindi, and real-time guidance from our AI Fabric Concierge.',
+      'Simple online shopping backed by our real Rawalpindi shop. Pay Cash on Delivery anywhere in Pakistan, get fast shipping, or ask questions anytime in our chat.',
     highlights: [
-      { title: 'Cash on Delivery (COD)', detail: 'Free nationwide parcel delivery across all major cities and towns' },
-      { title: 'WhatsApp Direct (0334-6565636)', detail: 'Instant order confirmations and parcel tracking updates' },
-      { title: 'AI Concierge & Video Runway', detail: 'Interactive advice on suit yardage, care tips, and drape previews' },
+      { title: 'Cash on Delivery (COD)', detail: 'Free delivery across Pakistan on qualifying orders' },
+      { title: 'WhatsApp Support (0334-6565636)', detail: 'Quick order updates and tracking help' },
+      { title: 'Fabric Help Chat', detail: 'Easy answers on suit length, washing care, and fabrics' },
     ],
     tag: 'Step 4 of 4',
   },
@@ -219,7 +219,7 @@ export const OnboardingTutorial: React.FC = () => {
                 onClick={handleNext}
                 className="py-2 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold tracking-wide transition-colors flex items-center gap-1.5 shadow-2xs"
               >
-                <span>{currentStep === ONBOARDING_STEPS.length - 1 ? 'Explore Catalog' : 'Next'}</span>
+                <span>{currentStep === ONBOARDING_STEPS.length - 1 ? 'Start Shopping' : 'Next'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

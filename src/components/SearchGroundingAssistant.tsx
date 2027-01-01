@@ -71,14 +71,14 @@ export const SearchGroundingAssistant: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-serif text-sm font-semibold text-[#F7F4EE]">
-                Live Fabric Intelligence &amp; Market Search
+                Fabric Search &amp; Care Guide
               </h3>
               <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-300 text-[9px] font-mono font-semibold border border-emerald-500/30">
                 Google Search
               </span>
             </div>
             <p className="text-[11px] text-[#B8B0A2] font-sans mt-0.5">
-              Real-time Pakistani textile care, Chinese Boski silk grades, and seasonal suiting research.
+              Quick answers about Pakistani fabric care, Boski weights, and seasonal suits.
             </p>
           </div>
         </div>
@@ -90,7 +90,7 @@ export const SearchGroundingAssistant: React.FC = () => {
 
       <div className="space-y-1.5">
         <span className="text-[10px] uppercase font-semibold text-[#8C8478] tracking-[0.14em] block">
-          Frequent Fabric Research Queries:
+          Common Questions:
         </span>
         <div className="flex flex-wrap gap-1.5">
           {sampleSearchQueries.map((q, idx) => (
@@ -145,7 +145,7 @@ export const SearchGroundingAssistant: React.FC = () => {
           <div className="flex items-center justify-between text-xs pb-1.5 border-b border-white/10">
             <span className="font-semibold text-[#F7F4EE] flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Grounded Google Search Results</span>
+              <span>Search Results</span>
             </span>
             <span className="text-[10px] font-mono text-[#8C8478]">Live Web Sources</span>
           </div>

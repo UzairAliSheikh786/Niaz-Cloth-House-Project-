@@ -16,7 +16,7 @@ export const FABRIC_ALERT_OPTIONS: FabricAlertOption[] = [
   { id: 'Wash & Wear', label: 'Executive Wash & Wear', department: 'Men', season: 'All Season' },
   { id: 'Cotton', label: 'Combed Egyptian & Latha Cotton', department: 'Men', season: 'Summer' },
   { id: 'Khaddar', label: 'Kamalia Winter Khaddar', department: 'Both', season: 'Winter' },
-  { id: 'Lelan', label: 'Heritage Lelan Suiting', department: 'Men', season: 'Winter' },
+  { id: 'Lelan', label: 'Classic Lelan Suits', department: 'Men', season: 'Winter' },
   { id: 'Luxury Lawn', label: 'Swiss & Designer 3-Piece Lawn', department: 'Women', season: 'Summer' },
   { id: 'Embroidered Chiffon', label: 'Embroidered Chiffon & Bridal', department: 'Women', season: 'All Season' },
   { id: 'Silk Jacquard', label: 'Festive Silk Jacquard', department: 'Women', season: 'All Season' },
@@ -233,7 +233,7 @@ export function evaluateCampaignMatch(
     matchedFabrics.length > 0
       ? `For your ${matchedFabrics[0]} watchlist — `
       : matchedGenders.length > 0
-      ? `Curated for your ${matchedGenders[0]}'s wardrobe — `
+      ? `Picked for you — `
       : '';
 
   const personalizedBody =

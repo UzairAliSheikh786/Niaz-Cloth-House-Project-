@@ -131,7 +131,7 @@ export const PushNotificationPanel: React.FC = () => {
                   }
                   className="px-3 py-1.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <span>Explore Now</span>
+                  <span>View Now</span>
                   <ExternalLink className="w-3 h-3" />
                 </button>
                 <button
@@ -171,10 +171,10 @@ export const PushNotificationPanel: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <h2 className="font-serif text-base tracking-[0.1em] uppercase text-[#F7F4EE] truncate">
-                    Fabric Alerts &amp; Push
+                    Product Alerts
                   </h2>
                   <p className="text-[11px] text-[#B8B0A2] truncate">
-                    Personalized Drops &amp; Restock Alerts
+                    New Arrivals &amp; Restock Updates
                   </p>
                 </div>
               </div>
@@ -233,7 +233,7 @@ export const PushNotificationPanel: React.FC = () => {
                             Never miss a Pure Boski restock or Eid Lawn release
                           </p>
                           <p className="text-[#B8B0A2] leading-relaxed">
-                            Enable push alerts tailored to your preferred fabrics and seasonal sales.
+                            Turn on alerts for the fabrics and sales you want to know about.
                           </p>
                         </div>
                       </div>
@@ -275,9 +275,9 @@ export const PushNotificationPanel: React.FC = () => {
                       <div className="w-12 h-12 mx-auto border border-[#D4AF37]/40 bg-[#121216] flex items-center justify-center">
                         <Sparkles className="w-5 h-5 text-[#D4AF37]" />
                       </div>
-                      <h3 className="font-serif text-lg text-[#F7F4EE]">No Personalized Alerts Yet</h3>
+                      <h3 className="font-serif text-lg text-[#F7F4EE]">No Alerts Yet</h3>
                       <p className="text-xs text-[#B8B0A2] max-w-xs mx-auto leading-relaxed">
-                        Customize your favorite Pakistani weaves (Boski, Khaddar, Luxury Lawn) and enable push notifications for new drops and seasonal sales.
+                        Pick your favorite fabrics (Boski, Khaddar, Lawn) and turn on alerts for new stock and sales.
                       </p>
                       <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
                         <button
@@ -452,7 +452,7 @@ export const PushNotificationPanel: React.FC = () => {
                       <div className="text-xs text-[#B8B0A2] min-w-0">
                         <p className="font-semibold text-[#F7F4EE]">Sync Across Devices</p>
                         <p className="text-[11px] text-[#8C8478]">
-                          Sign in to save your fabric watchlist &amp; FCM token to your account.
+                          Log in to save your alert preferences across devices.
                         </p>
                       </div>
                       <button
@@ -460,7 +460,7 @@ export const PushNotificationPanel: React.FC = () => {
                         onClick={() => openAuthModal('login')}
                         className="px-3 py-1.5 border border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#060608] text-[10px] font-bold uppercase tracking-wider shrink-0 transition-colors"
                       >
-                        Sign In
+                        Log In
                       </button>
                     </div>
                   ) : !user.emailVerified ? (
@@ -495,7 +495,7 @@ export const PushNotificationPanel: React.FC = () => {
                       <div>
                         <span className="block text-xs font-semibold text-[#F7F4EE]">New Fabric Arrivals</span>
                         <span className="block text-[11px] text-[#B8B0A2] mt-0.5">
-                          Fresh mill bolts, Pure Boski restocks &amp; Shahi releases
+                          New suits, Pure Boski restocks &amp; Shahi Collection
                         </span>
                       </div>
                       <input
@@ -510,9 +510,9 @@ export const PushNotificationPanel: React.FC = () => {
 
                     <label className="flex items-start justify-between gap-3 p-3 border border-white/10 bg-[#0E0E13] cursor-pointer hover:border-[#D4AF37]/60">
                       <div>
-                        <span className="block text-xs font-semibold text-[#F7F4EE]">Seasonal Sales &amp; Eid Edits</span>
+                        <span className="block text-xs font-semibold text-[#F7F4EE]">Seasonal Sales &amp; Eid Offers</span>
                         <span className="block text-[11px] text-[#B8B0A2] mt-0.5">
-                          Summer Lawn archive markdowns &amp; Winter Khaddar offers
+                          Summer Lawn &amp; Winter Khaddar sale updates
                         </span>
                       </div>
                       <input

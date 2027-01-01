@@ -84,13 +84,13 @@ export const LegalPage: React.FC<LegalPageProps> = ({ initialTab = 'privacy' }) 
             <div>
               <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300 mb-2">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Verified Legal Framework · DPDP Act Compliant</span>
+                <span>Verified Policies · Privacy Protected</span>
               </div>
               <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F7F4EE] tracking-tight">
-                Customer Trust &amp; Legal Governance
+                Store Policies &amp; Privacy
               </h1>
               <p className="text-xs sm:text-sm text-[#B8B0A2] font-sans mt-1.5 max-w-2xl leading-relaxed">
-                Niaz Cloth House (Established 1970, Shop # 166-C, Paris Bazaar, Rawalpindi). Transparent, consumer-first legal agreements, data protection disclosures, and customer service commitments.
+                Niaz Cloth House (Est. 1970, Shop # 166-C, Paris Bazaar, Rawalpindi). Clear information about your privacy, orders, payments, and delivery.
               </p>
             </div>
 
@@ -210,10 +210,10 @@ export const LegalPage: React.FC<LegalPageProps> = ({ initialTab = 'privacy' }) 
 
             <section className="space-y-3 text-xs sm:text-sm text-[#C8C0B2] leading-relaxed">
               <h3 className="font-serif text-lg font-semibold text-[#F7F4EE] border-b border-white/10 pb-1.5">
-                1. Data Fiduciary &amp; Identity
+                1. Who We Are
               </h3>
               <p>
-                For the purposes of the <strong className="text-[#F7F4EE]">Digital Personal Data Protection (DPDP) Act</strong>, the <strong className="text-[#F7F4EE]">General Data Protection Regulation (GDPR)</strong>, and Pakistani electronic commerce regulations, the Data Fiduciary (Controller) is:
+                Under the <strong className="text-[#F7F4EE]">Digital Personal Data Protection (DPDP) Act</strong>, the <strong className="text-[#F7F4EE]">GDPR</strong>, and Pakistani e-commerce laws, the business responsible for your data is:
               </p>
               <div className="p-4 bg-[#121216] border border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-sans">
                 <div>
@@ -237,23 +237,23 @@ export const LegalPage: React.FC<LegalPageProps> = ({ initialTab = 'privacy' }) 
 
             <section className="space-y-3 text-xs sm:text-sm text-[#C8C0B2] leading-relaxed">
               <h3 className="font-serif text-lg font-semibold text-[#F7F4EE] border-b border-white/10 pb-1.5">
-                2. Categories of Personal Data Collected (Data Minimization Principle)
+                2. Information We Collect
               </h3>
               <p>
-                In strict adherence to the principle of <em>Data Minimization</em>, we exclusively collect personal details that you voluntarily submit for legitimate transactional purposes:
+                We only collect the basic details needed to complete and deliver your order:
               </p>
               <ul className="list-disc list-inside space-y-1.5 pl-2">
                 <li>
-                  <strong className="text-[#F7F4EE]">Customer Identity &amp; Delivery Information:</strong> Full name, physical courier delivery address, postal code, and city within Pakistan.
+                  <strong className="text-[#F7F4EE]">Name &amp; Delivery Address:</strong> Your full name, street address, postal code, and city.
                 </li>
                 <li>
-                  <strong className="text-[#F7F4EE]">Direct Contact Coordinates:</strong> Mobile phone number (used for courier delivery dispatch calls and Cash-on-Delivery confirmation) and WhatsApp number (for order status alerts and inquiry responses).
+                  <strong className="text-[#F7F4EE]">Contact Details:</strong> Mobile number (for courier delivery calls and COD confirmation) and WhatsApp number (for order updates and support).
                 </li>
                 <li>
-                  <strong className="text-[#F7F4EE]">Transaction &amp; Ledger Records:</strong> Unstitched fabric article codes, order value in PKR, payment mode (Cash-on-Delivery, EasyPaisa, or JazzCash), and courier dispatch tracking numbers.
+                  <strong className="text-[#F7F4EE]">Order &amp; Payment Records:</strong> Items ordered, total amount in PKR, payment method (Cash on Delivery, EasyPaisa, or JazzCash), and tracking numbers.
                 </li>
                 <li>
-                  <strong className="text-[#F7F4EE]">Technical Session Data:</strong> Ephemeral session tokens, shopping bag state, and cookie consent preferences stored locally in your browser.
+                  <strong className="text-[#F7F4EE]">Basic Browser Storage:</strong> Shopping cart items, session info, and cookie preferences saved in your browser.
                 </li>
               </ul>
               <div className="p-3.5 bg-[#0B0B0F] border border-[#D4AF37]/30 text-[#F7F4EE] text-xs">
@@ -309,13 +309,13 @@ export const LegalPage: React.FC<LegalPageProps> = ({ initialTab = 'privacy' }) 
 
             <section className="space-y-3 text-xs sm:text-sm text-[#C8C0B2] leading-relaxed">
               <h3 className="font-serif text-lg font-semibold text-[#F7F4EE] border-b border-white/10 pb-1.5">
-                5. Data Retention &amp; Cryptographic Security
+                5. How Long We Keep Data &amp; Security
               </h3>
-              <p>We enforce technical and organizational safeguards:</p>
+              <p>We keep your information safe with the following safeguards:</p>
               <ul className="list-disc list-inside space-y-1 pl-2 text-xs">
-                <li><strong className="text-[#F7F4EE]">SSL/TLS Encryption:</strong> All browser-to-server data transmissions are protected via 256-bit TLS encryption.</li>
-                <li><strong className="text-[#F7F4EE]">Retention Schedule:</strong> Order records are archived for a maximum of 24 months to satisfy tax compliance, after which they are permanently expunged.</li>
-                <li><strong className="text-[#F7F4EE]">Restricted Staff Access:</strong> Only authenticated staff members at Shop # 166-C, Paris Bazaar with verified role credentials can view dispatch manifests.</li>
+                <li><strong className="text-[#F7F4EE]">SSL/TLS Encryption:</strong> All data sent between your browser and our server is encrypted.</li>
+                <li><strong className="text-[#F7F4EE]">Retention Period:</strong> Order records are kept for up to 24 months for tax compliance, then permanently deleted.</li>
+                <li><strong className="text-[#F7F4EE]">Staff Access Only:</strong> Only authorized staff at Shop # 166-C, Paris Bazaar can view order and shipping details.</li>
               </ul>
             </section>
 
@@ -380,10 +380,10 @@ export const LegalPage: React.FC<LegalPageProps> = ({ initialTab = 'privacy' }) 
 
             <div className="p-5 bg-[#0B0B0F] border border-[#D4AF37]/30 text-xs space-y-1.5 leading-relaxed text-[#C8C0B2]">
               <strong className="text-[#D4AF37] block font-semibold uppercase tracking-[0.14em] text-[11px]">
-                Notice of Unstitched Fabric Nature (Not Tailor Made)
+                Important: All Fabrics Are Unstitched
               </strong>
               <p>
-                Niaz Cloth House specializes exclusively in pure, unstitched textile cuts. Our garments are supplied in standard raw bolts (generous 4.5m / 54-inch wide cuts for gentlemen and 3-piece complete fabrics for ladies). We do not provide tailoring or stitching services.
+                Niaz Cloth House sells unstitched fabrics only (standard 4.5m / 54-inch wide cuts for men and 3-piece unstitched suits for women). We do not offer tailoring or stitching services.
               </p>
             </div>
 
@@ -588,8 +588,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({ initialTab = 'privacy' }) 
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <strong className="block text-sm font-serif text-[#F7F4EE]">Authentic Yardage Guarantee</strong>
-                  <p className="text-[#B8B0A2] mt-0.5">Every bolt cut is measured precisely with authentic unstitched yardage.</p>
+                  <strong className="block text-sm font-serif text-[#F7F4EE]">Accurate Length</strong>
+                  <p className="text-[#B8B0A2] mt-0.5">Every cut is measured accurately from the roll before packing.</p>
                 </div>
               </div>
 
@@ -598,8 +598,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({ initialTab = 'privacy' }) 
                   <Truck className="w-5 h-5" />
                 </div>
                 <div>
-                  <strong className="block text-sm font-serif text-[#F7F4EE]">Nationwide Courier Delivery</strong>
-                  <p className="text-[#B8B0A2] mt-0.5">Dispatched across 200+ Pakistani cities with live courier tracking.</p>
+                  <strong className="block text-sm font-serif text-[#F7F4EE]">Delivery Across Pakistan</strong>
+                  <p className="text-[#B8B0A2] mt-0.5">Sent to 200+ cities across Pakistan with courier tracking.</p>
                 </div>
               </div>
 
@@ -608,8 +608,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({ initialTab = 'privacy' }) 
                   <Phone className="w-5 h-5" />
                 </div>
                 <div>
-                  <strong className="block text-sm font-serif text-[#F7F4EE]">Direct Desk Support</strong>
-                  <p className="text-[#B8B0A2] mt-0.5">Assistance via official WhatsApp (0334-6565636) for any delivery inquiries.</p>
+                  <strong className="block text-sm font-serif text-[#F7F4EE]">Customer Support</strong>
+                  <p className="text-[#B8B0A2] mt-0.5">Message us on WhatsApp (0334-6565636) for any order or delivery question.</p>
                 </div>
               </div>
             </div>
@@ -646,9 +646,9 @@ export const LegalPage: React.FC<LegalPageProps> = ({ initialTab = 'privacy' }) 
                 <div className="p-4 bg-[#121216] border border-white/10 flex items-start gap-3">
                   <span className="w-6 h-6 bg-[#D4AF37] text-[#060608] flex items-center justify-center font-bold text-xs shrink-0">1</span>
                   <div>
-                    <strong className="text-[#F7F4EE] block font-semibold">Immediate WhatsApp Notification (Within 24 Hours)</strong>
+                    <strong className="text-[#F7F4EE] block font-semibold">Message Us on WhatsApp (Within 24 Hours)</strong>
                     <p className="text-[#B8B0A2] mt-0.5">
-                      In the rare event that your courier parcel arrives damaged or with an incorrect suit dispatched, message our Paris Bazaar desk at <strong className="text-[#F7F4EE]">0334-6565636</strong> within <strong className="text-[#F7F4EE]">24 hours</strong> of delivery with unboxing photos.
+                      If your parcel arrives damaged or with the wrong suit, message us at <strong className="text-[#F7F4EE]">0334-6565636</strong> within <strong className="text-[#F7F4EE]">24 hours</strong> of delivery with clear photos.
                     </p>
                   </div>
                 </div>
@@ -656,9 +656,9 @@ export const LegalPage: React.FC<LegalPageProps> = ({ initialTab = 'privacy' }) 
                 <div className="p-4 bg-[#121216] border border-white/10 flex items-start gap-3">
                   <span className="w-6 h-6 bg-[#D4AF37] text-[#060608] flex items-center justify-center font-bold text-xs shrink-0">2</span>
                   <div>
-                    <strong className="text-[#F7F4EE] block font-semibold">Prompt Exchange Dispatch</strong>
+                    <strong className="text-[#F7F4EE] block font-semibold">Free Replacement</strong>
                     <p className="text-[#B8B0A2] mt-0.5">
-                      Our dispatch team will immediately review your inquiry and arrange a complimentary replacement dispatch at zero additional courier cost to you.
+                      Our team will check your photos right away and send a replacement at no extra delivery cost.
                     </p>
                   </div>
                 </div>

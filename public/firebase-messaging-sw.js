@@ -29,11 +29,11 @@ if (typeof firebase !== 'undefined' && firebase.apps) {
     const notificationTitle =
       payload?.notification?.title ||
       payload?.data?.title ||
-      'Niaz Cloth House · New Fabric Alert';
+      'Niaz Cloth House · New Arrivals';
     const notificationBody =
       payload?.notification?.body ||
       payload?.data?.body ||
-      'Explore newly arrived authentic Pakistani fabrics & seasonal edits.';
+      'See our new Pakistani unstitched fabrics and seasonal offers.';
     const targetUrl = payload?.data?.url || payload?.fcmOptions?.link || '/shop?newArrivalsOnly=true';
     const imageUrl = payload?.notification?.image || payload?.data?.imageUrl || undefined;
 
@@ -54,7 +54,7 @@ if (typeof firebase !== 'undefined' && firebase.apps) {
       actions: [
         {
           action: 'explore',
-          title: 'Explore Collection',
+          title: 'View Collection',
         },
       ],
     };

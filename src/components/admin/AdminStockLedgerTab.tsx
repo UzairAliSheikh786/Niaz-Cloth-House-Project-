@@ -55,7 +55,7 @@ export const AdminStockLedgerTab: React.FC<AdminStockLedgerTabProps> = ({
       await onRefreshData();
       showToast(`Stock updated (${delta > 0 ? `+${delta}` : delta})`);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Stock adjustment failed');
+      showToast(err instanceof Error ? err.message : 'Could not update stock');
     } finally {
       setAdjustingId(null);
     }
@@ -75,9 +75,9 @@ export const AdminStockLedgerTab: React.FC<AdminStockLedgerTabProps> = ({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Inventory CSV ledger downloaded');
+      showToast('Stock CSV file downloaded');
     } catch {
-      showToast('Failed to export inventory CSV');
+      showToast('Could not export stock CSV');
     }
   };
 
@@ -91,12 +91,12 @@ export const AdminStockLedgerTab: React.FC<AdminStockLedgerTabProps> = ({
         body: JSON.stringify({ csvText: csvInput }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'CSV import failed');
-      showToast(`Bulk CSV import updated ${data.updatedCount ?? 0} SKU(s)`);
+      if (!res.ok) throw new Error(data.error || 'CSV update failed');
+      showToast(`CSV updated ${data.updatedCount ?? 0} product(s)`);
       setCsvInput('');
       await onRefreshData();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'CSV import failed');
+      showToast(err instanceof Error ? err.message : 'CSV update failed');
     } finally {
       setIsImportingCsv(false);
     }
@@ -108,10 +108,10 @@ export const AdminStockLedgerTab: React.FC<AdminStockLedgerTabProps> = ({
       <div className="bg-[#0E0E13] border border-white/10 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h3 className="font-serif text-lg font-bold text-[#F7F4EE]">
-            Stock Ledger &amp; Movement Audit
+            Stock &amp; History
           </h3>
           <p className="text-xs text-[#B8B0A2]">
-            Authoritative SKU stock counts, quick +/- adjustments, CSV ledger export/import, and real deduction/restock logs.
+            Check current stock, make quick +/- changes, export or upload CSV files, and view past stock changes.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -141,14 +141,14 @@ export const AdminStockLedgerTab: React.FC<AdminStockLedgerTabProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter SKUs by title, SKU code, or fabric..."
+            placeholder="Search by name, SKU, or fabric..."
             className="px-3 py-2 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
           />
           <input
             type="text"
             value={adjustmentNote}
             onChange={(e) => setAdjustmentNote(e.target.value)}
-            placeholder="Adjustment reason note (logged with change)"
+            placeholder="Reason for change (saved in history)"
             className="px-3 py-2 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
           />
         </div>
@@ -158,11 +158,11 @@ export const AdminStockLedgerTab: React.FC<AdminStockLedgerTabProps> = ({
             <thead className="bg-[#121216] border-b border-white/10 text-[10px] uppercase tracking-wider text-[#B8B0A2]">
               <tr>
                 <th className="py-2.5 px-3">SKU</th>
-                <th className="py-2.5 px-3">Fabric Article</th>
-                <th className="py-2.5 px-3">Available</th>
-                <th className="py-2.5 px-3">Threshold</th>
+                <th className="py-2.5 px-3">Product</th>
+                <th className="py-2.5 px-3">In Stock</th>
+                <th className="py-2.5 px-3">Low Alert At</th>
                 <th className="py-2.5 px-3">Cost / Price</th>
-                <th className="py-2.5 px-3 text-right">Quick Adjust</th>
+                <th className="py-2.5 px-3 text-right">Update Stock</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
@@ -241,10 +241,10 @@ export const AdminStockLedgerTab: React.FC<AdminStockLedgerTabProps> = ({
         <form onSubmit={handleImportCsv} className="lg:col-span-5 bg-[#0E0E13] border border-white/10 p-5 space-y-3">
           <div className="flex items-center gap-2 border-b border-white/10 pb-2.5">
             <Upload className="w-4 h-4 text-[#D4AF37]" />
-            <h4 className="font-serif text-base font-bold text-[#F7F4EE]">Bulk CSV Stock Update</h4>
+            <h4 className="font-serif text-base font-bold text-[#F7F4EE]">Update Stock with CSV</h4>
           </div>
           <p className="text-[11px] text-[#B8B0A2] leading-relaxed">
-            Paste CSV rows formatted as <code className="font-mono bg-[#14141A] border border-white/10 text-[#D4AF37] px-1">sku,stockQuantity,price</code> (header optional) to update inventory levels in bulk.
+            Paste CSV lines formatted as <code className="font-mono bg-[#14141A] border border-white/10 text-[#D4AF37] px-1">sku,stockQuantity,price</code> (header optional) to update multiple products at once.
           </p>
           <textarea
             rows={5}
@@ -258,7 +258,7 @@ export const AdminStockLedgerTab: React.FC<AdminStockLedgerTabProps> = ({
             disabled={isImportingCsv || !csvInput.trim()}
             className="w-full py-2.5 bg-[#D4AF37] hover:bg-[#E5C158] disabled:opacity-50 text-[#060608] text-xs font-bold uppercase tracking-wider transition-colors"
           >
-            {isImportingCsv ? 'Importing CSV...' : 'Apply Bulk CSV Updates'}
+            {isImportingCsv ? 'Updating...' : 'Save CSV Changes'}
           </button>
         </form>
 
@@ -266,12 +266,12 @@ export const AdminStockLedgerTab: React.FC<AdminStockLedgerTabProps> = ({
           <div className="flex items-center gap-2 border-b border-white/10 pb-2.5">
             <History className="w-4 h-4 text-[#D4AF37]" />
             <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
-              Recent Stock Movements ({movements.length})
+              Recent Stock Changes ({movements.length})
             </h4>
           </div>
           {movements.length === 0 ? (
             <p className="text-xs text-[#8C8478] py-6 text-center">
-              No stock movements recorded yet. Orders, restocks, and manual counts appear here automatically.
+              No stock changes yet. Orders, restocks, and manual updates show up here automatically.
             </p>
           ) : (
             <div className="max-h-64 overflow-y-auto divide-y divide-white/10 text-xs">

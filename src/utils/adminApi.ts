@@ -14,6 +14,23 @@ export interface AdminStatusResponse {
   configured: boolean;
   needsSetup: boolean;
   envLocked: boolean;
+  mfaEnabled?: boolean;
+}
+
+export interface AdminMfaLoginOptions {
+  mfaCode?: string;
+  recoveryCode?: string;
+}
+
+export class AdminMfaRequiredError extends Error {
+  public readonly mfaRequired = true as const;
+  public readonly status: number;
+
+  constructor(message: string, status = 401) {
+    super(message);
+    this.name = 'AdminMfaRequiredError';
+    this.status = status;
+  }
 }
 
 export interface AdminVerifyResponse {
@@ -106,14 +123,34 @@ export async function verifyAdminSession(): Promise<AdminVerifyResponse> {
 
 export async function loginAdminSession(
   username: string,
-  password: string
+  password: string,
+  mfaOptions?: AdminMfaLoginOptions
 ): Promise<{ user: AdminSessionUser; csrfToken: string }> {
+  const payload: Record<string, string> = {
+    username: username.trim(),
+    password,
+  };
+  const cleanMfaCode = mfaOptions?.mfaCode ? mfaOptions.mfaCode.replace(/\s+/g, '') : '';
+  const cleanRecoveryCode = mfaOptions?.recoveryCode ? mfaOptions.recoveryCode.trim() : '';
+  // Send at most one second-factor credential per request.
+  if (cleanMfaCode) {
+    payload.mfaCode = cleanMfaCode;
+  } else if (cleanRecoveryCode) {
+    payload.recoveryCode = cleanRecoveryCode;
+  }
+
   const res = await adminFetch('/api/admin/login', {
     method: 'POST',
-    body: JSON.stringify({ username: username.trim(), password }),
+    body: JSON.stringify(payload),
   });
   const data = await res.json();
   if (!res.ok || !data.success) {
+    if (data?.mfaRequired === true) {
+      throw new AdminMfaRequiredError(
+        data.error || 'Multi-factor authentication code is required.',
+        res.status
+      );
+    }
     throw new Error(data.error || 'Invalid administrator username or password.');
   }
   setInMemoryAdminTokens(data.token || null, data.csrfToken || null);

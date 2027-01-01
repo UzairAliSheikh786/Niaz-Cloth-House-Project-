@@ -109,14 +109,14 @@ export const MapsGroundingAssistant: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-serif text-base font-semibold text-[#F7F4EE]">
-                Live Google Maps Route &amp; Transit Guide
+                Directions &amp; Parking Help
               </h3>
               <span className="px-2 py-0.5 bg-[#121216] text-[#D4AF37] text-[10px] font-mono font-semibold border border-[#D4AF37]/30">
-                Gemini Helium · Maps Grounded
+                Google Maps
               </span>
             </div>
             <p className="text-xs text-[#B8B0A2] font-sans mt-0.5">
-              Verified directions to Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi.
+              Easy directions to Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi.
             </p>
           </div>
         </div>
@@ -193,7 +193,7 @@ export const MapsGroundingAssistant: React.FC = () => {
           <div className="flex items-center justify-between text-xs pb-1.5 border-b border-white/10">
             <span className="font-semibold text-[#F7F4EE] flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>Grounded Google Maps Insights</span>
+              <span>Google Maps Directions</span>
             </span>
             <span className="text-[10px] font-mono text-[#8C8478]">Google Maps</span>
           </div>

@@ -57,14 +57,14 @@ export const Interactive3DStorefronts: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <p className="text-xs font-semibold tracking-[0.22em] uppercase text-[#D4AF37] mb-1.5">
-              Curated Departments
+              Our Departments
             </p>
             <h2 className="font-serif text-2xl sm:text-4xl text-[#F7F4EE] font-bold tracking-tight">
-              The Couture Showcases
+              Shop by Department
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-[#B8B0A2] max-w-md leading-relaxed">
-            Direct from certified mills and master weavers to your wardrobe. Select a department to explore fabrics in detail.
+            Direct from trusted textile mills to your home. Choose a section to view fabrics in detail.
           </p>
         </div>
 
@@ -113,7 +113,7 @@ export const Interactive3DStorefronts: React.FC = () => {
 
             <div className="relative z-10 p-5 sm:p-8 space-y-3 min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#D4AF37]">
-                <span>Women&apos;s Couture</span>
+                <span>Women&apos;s Wear</span>
                 <span aria-hidden="true">·</span>
                 <span>3-Piece Unstitched</span>
               </div>
@@ -123,7 +123,7 @@ export const Interactive3DStorefronts: React.FC = () => {
               </h3>
 
               <p className="text-xs sm:text-sm text-[#B8B0A2] max-w-md leading-relaxed">
-                Embroidered silk, zari chiffon, and seasonal lawn ensembles by Johara, Bin Saeed, and Tawakkal.
+                Embroidered silk, zari chiffon, and seasonal lawn suits by Johara, Bin Saeed, and Tawakkal.
               </p>
 
               <div className="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
@@ -186,7 +186,7 @@ export const Interactive3DStorefronts: React.FC = () => {
 
             <div className="relative z-10 p-5 sm:p-8 space-y-3 min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#D4AF37]">
-                <span>Men&apos;s Sartorial</span>
+                <span>Men&apos;s Suits</span>
                 <span aria-hidden="true">·</span>
                 <span>4.5m Double Width</span>
               </div>
@@ -196,7 +196,7 @@ export const Interactive3DStorefronts: React.FC = () => {
               </h3>
 
               <p className="text-xs sm:text-sm text-[#B8B0A2] max-w-md leading-relaxed">
-                Authentic 8-pound Chinese Boski silk, wrinkle-resistant Wash &amp; Wear, combed cotton, and Kamalia Khaddar.
+                Original 8-pound Chinese Boski silk, wrinkle-free Wash &amp; Wear, combed cotton, and Kamalia Khaddar.
               </p>
 
               <div className="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">

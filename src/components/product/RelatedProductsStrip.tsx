@@ -26,13 +26,13 @@ export const RelatedProductsStrip: React.FC<RelatedProductsStripProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
             <div>
               <p className="text-[10px] uppercase tracking-[0.2em] text-[#D4AF37] font-bold mb-1">
-                From The Archive
+                More to Explore
               </p>
               <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#F7F4EE]">
-                Related Varieties
+                You May Also Like
               </h2>
               <p className="text-xs text-[#B8B0A2] font-sans mt-0.5">
-                Complementary {gender.toLowerCase()}&apos;s fabrics from our 1970 catalog
+                Similar {gender.toLowerCase()}&apos;s fabrics from our shop
               </p>
             </div>
             <button
@@ -40,7 +40,7 @@ export const RelatedProductsStrip: React.FC<RelatedProductsStripProps> = ({
               onClick={onViewAll}
               className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#D4AF37] hover:text-[#E5C158] border-b border-[#D4AF37]/50 pb-0.5 self-start sm:self-auto"
             >
-              View Full Collection
+              View All Products
             </button>
           </div>
 
@@ -57,10 +57,10 @@ export const RelatedProductsStrip: React.FC<RelatedProductsStripProps> = ({
           <div className="flex items-center justify-between gap-3 mb-6">
             <div>
               <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#F7F4EE]">
-                Recently Inspected Fabrics
+                Recently Viewed
               </h2>
               <p className="text-xs text-[#B8B0A2] font-sans mt-0.5">
-                Continue comparing unstitched cuts from your session
+                Products you looked at earlier
               </p>
             </div>
           </div>

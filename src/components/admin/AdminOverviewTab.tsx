@@ -75,7 +75,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#0E0E13] border border-white/10 p-5 space-y-2 shadow-xl">
           <div className="flex items-center justify-between text-xs text-[#B8B0A2] uppercase tracking-wider font-semibold">
-            <span>Net Active Revenue</span>
+            <span>Total Sales</span>
             <DollarSign className="w-4 h-4 text-[#D4AF37]" />
           </div>
           <p className="text-2xl font-serif font-bold text-[#F7F4EE] tabular-nums">
@@ -89,7 +89,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 
         <div className="bg-[#0E0E13] border border-white/10 p-5 space-y-2 shadow-xl">
           <div className="flex items-center justify-between text-xs text-[#B8B0A2] uppercase tracking-wider font-semibold">
-            <span>Inventory Retail Value</span>
+            <span>Stock Value</span>
             <Boxes className="w-4 h-4 text-[#D4AF37]" />
           </div>
           <p className="text-2xl font-serif font-bold text-[#F7F4EE] tabular-nums">
@@ -103,27 +103,27 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 
         <div className="bg-[#0E0E13] border border-white/10 p-5 space-y-2 shadow-xl">
           <div className="flex items-center justify-between text-xs text-[#B8B0A2] uppercase tracking-wider font-semibold">
-            <span>Projected Gross Margin</span>
+            <span>Expected Profit</span>
             <TrendingUp className="w-4 h-4 text-emerald-400" />
           </div>
           <p className="text-2xl font-serif font-bold text-emerald-300 tabular-nums">
             {formatPKR(grossMargin)}
           </p>
           <p className="text-[11px] text-[#8C8478]">
-            Wholesale Cost Basis: <strong className="text-[#F7F4EE]">{formatPKR(costValuation)}</strong>
+            Total Cost: <strong className="text-[#F7F4EE]">{formatPKR(costValuation)}</strong>
           </p>
         </div>
 
         <div className="bg-[#0E0E13] border border-white/10 p-5 space-y-2 shadow-xl">
           <div className="flex items-center justify-between text-xs text-[#B8B0A2] uppercase tracking-wider font-semibold">
-            <span>Fulfillment Queue</span>
+            <span>Pending Orders</span>
             <Truck className="w-4 h-4 text-[#D4AF37]" />
           </div>
           <p className="text-2xl font-serif font-bold text-[#F7F4EE] tabular-nums">
-            {pendingDispatchCount} <span className="text-sm font-sans font-normal text-[#B8B0A2]">awaiting dispatch</span>
+            {pendingDispatchCount} <span className="text-sm font-sans font-normal text-[#B8B0A2]">to ship</span>
           </p>
           <p className="text-[11px] text-[#8C8478]">
-            {deliveredCount} completed deliveries · {lowStockItems.length} low-stock alerts
+            {deliveredCount} delivered · {lowStockItems.length} low stock
           </p>
         </div>
       </div>
@@ -135,7 +135,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-400" />
               <h3 className="font-serif text-base font-bold text-[#F7F4EE]">
-                Low Stock &amp; Replenishment Alerts ({lowStockItems.length})
+                Low Stock Alerts ({lowStockItems.length})
               </h3>
             </div>
             <button
@@ -143,7 +143,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               onClick={() => onNavigateTab('stock-ledger')}
               className="text-xs font-semibold text-[#D4AF37] hover:underline inline-flex items-center gap-1"
             >
-              <span>Adjust in Stock Ledger</span>
+              <span>Update Stock</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -151,7 +151,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           {lowStockItems.length === 0 && outOfStockItems.length === 0 ? (
             <div className="p-6 text-center bg-[#121216] border border-white/10 text-xs text-[#B8B0A2]">
               <CheckCircle2 className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
-              All active fabric bolts are safely above their reorder thresholds.
+              All active products are well stocked.
             </div>
           ) : (
             <div className="divide-y divide-white/10 max-h-72 overflow-y-auto text-xs">
@@ -184,8 +184,8 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         {/* Store Operations Quick Controls */}
         <div className="lg:col-span-5 bg-[#0E0E13] border border-white/10 p-5 space-y-4">
           <div className="border-b border-white/10 pb-3">
-            <h3 className="font-serif text-base font-bold text-[#F7F4EE]">Store Operations Quick Links</h3>
-            <p className="text-xs text-[#B8B0A2]">Jump directly to core retail workflows</p>
+            <h3 className="font-serif text-base font-bold text-[#F7F4EE]">Quick Actions</h3>
+            <p className="text-xs text-[#B8B0A2]">Common daily tasks</p>
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 text-xs">
@@ -197,8 +197,8 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               <div className="flex items-center gap-2.5">
                 <Share2 className="w-4 h-4 text-[#25D366]" />
                 <div>
-                  <strong className="block text-[#F7F4EE]">Sync Inventory to WhatsApp Catalog</strong>
-                  <span className="text-[11px] text-[#B8B0A2]">Generate Meta CSV feed or batch messages</span>
+                  <strong className="block text-[#F7F4EE]">Share Products to WhatsApp Catalog</strong>
+                  <span className="text-[11px] text-[#B8B0A2]">Download CSV file or share product messages</span>
                 </div>
               </div>
               <ArrowRight className="w-4 h-4 text-[#25D366]" />
@@ -212,8 +212,8 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               <div className="flex items-center gap-2.5">
                 <Truck className="w-4 h-4 text-[#D4AF37]" />
                 <div>
-                  <strong className="block text-[#F7F4EE]">Process Dispatch &amp; Order State Machine</strong>
-                  <span className="text-[11px] text-[#B8B0A2]">{orders.length} total recorded orders</span>
+                  <strong className="block text-[#F7F4EE]">Update Order Status</strong>
+                  <span className="text-[11px] text-[#B8B0A2]">{orders.length} total orders</span>
                 </div>
               </div>
               <ArrowRight className="w-4 h-4 text-[#8C8478]" />
@@ -227,8 +227,8 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               <div className="flex items-center gap-2.5">
                 <Package className="w-4 h-4 text-[#D4AF37]" />
                 <div>
-                  <strong className="block text-[#F7F4EE]">Manage Fabric Catalog &amp; Photo Uploads</strong>
-                  <span className="text-[11px] text-[#B8B0A2]">{products.length} listed SKUs</span>
+                  <strong className="block text-[#F7F4EE]">Manage Products &amp; Photos</strong>
+                  <span className="text-[11px] text-[#B8B0A2]">{products.length} products listed</span>
                 </div>
               </div>
               <ArrowRight className="w-4 h-4 text-[#8C8478]" />
@@ -242,8 +242,8 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               <div className="flex items-center gap-2.5">
                 <Database className="w-4 h-4 text-[#D4AF37]" />
                 <div>
-                  <strong className="block text-[#F7F4EE]">Payment Ledger &amp; Wallet Reconciliation</strong>
-                  <span className="text-[11px] text-[#B8B0A2]">Verify EasyPaisa, JazzCash &amp; issue refunds</span>
+                  <strong className="block text-[#F7F4EE]">Payments &amp; Refunds</strong>
+                  <span className="text-[11px] text-[#B8B0A2]">Check EasyPaisa, JazzCash &amp; refund requests</span>
                 </div>
               </div>
               <ArrowRight className="w-4 h-4 text-[#8C8478]" />

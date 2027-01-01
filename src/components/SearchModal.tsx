@@ -77,7 +77,7 @@ export const SearchModal: React.FC = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full text-sm sm:text-base bg-transparent border-none focus:outline-none placeholder:text-[#8C8478] text-[#F7F4EE] font-medium"
-            aria-label="Search catalog"
+            aria-label="Search products"
           />
           {query && (
             <button

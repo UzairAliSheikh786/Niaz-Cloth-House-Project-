@@ -120,7 +120,7 @@ export class StoreAdminUser extends AbstractUser {
  */
 export class PatronUser extends AbstractUser {
   public getRole(): string {
-    return 'Registered Patron';
+    return 'Registered Customer';
   }
 
   public canManageInventory(): boolean {

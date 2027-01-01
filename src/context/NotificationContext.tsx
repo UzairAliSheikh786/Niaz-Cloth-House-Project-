@@ -595,9 +595,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       userId: user?.uid || 'guest',
       campaignId: 'welcome-fcm',
       type: 'new_arrival',
-      title: 'Personalized Fabric Alerts Active',
-      body: `You will be notified first for ${nextSub.preferredFabrics.slice(0, 2).join(' & ') || 'new unstitched'} drops and seasonal sales.`,
-      matchedReasons: ['Push Enabled', ...nextSub.preferredFabrics.slice(0, 2)],
+      title: 'Fabric Alerts Turned On',
+      body: `We will let you know first about new ${nextSub.preferredFabrics.slice(0, 2).join(' & ') || 'fabric'} arrivals and seasonal sales.`,
+      matchedReasons: ['Alerts On', ...nextSub.preferredFabrics.slice(0, 2)],
       targetUrl: '/shop?newArrivalsOnly=true',
       productId: '',
       imageUrl: '/images/shahi_hero_banner.jpg',
@@ -610,8 +610,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     void showDeviceNotification(welcomeAlert);
     showToast(
       tokenRes.token
-        ? 'Firebase Cloud Messaging connected for personalized fabric alerts!'
-        : 'Personalized fabric & sale alerts enabled on this device!'
+        ? 'Fabric & sale alerts turned on for this device!'
+        : 'Fabric & sale alerts turned on for this device!'
     );
     return true;
   }, [user?.uid, persistLocalPrefs, persistSubscriptionToFirestore, showDeviceNotification, showToast]);
@@ -751,9 +751,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       campaignId: 'preview-sample',
       type: isSale ? 'seasonal_sale' : 'new_arrival',
       title: isSale
-        ? `Seasonal Privilege: 15% Off ${matchingProduct?.fabric || preferredFabric}`
+        ? `Seasonal Sale: 15% Off ${matchingProduct?.fabric || preferredFabric}`
         : `New Arrival: ${matchingProduct?.title || `Pure ${preferredFabric} Collection`}`,
-      body: `Tailored to your ${preferredFabric} preference — ${matchingProduct?.cutDetails.length || 'Unstitched Cut'} now available at Niaz Cloth House.`,
+      body: `Based on your ${preferredFabric} interest — ${matchingProduct?.cutDetails.length || 'Unstitched Cut'} is now available at Niaz Cloth House.`,
       matchedReasons: [`Fabric: ${preferredFabric}`, isSale ? 'Seasonal Sale Alert' : 'New Arrival Alert'],
       targetUrl: matchingProduct ? `/product/${matchingProduct.slug}` : '/shop?newArrivalsOnly=true',
       productId: matchingProduct?.id || '',

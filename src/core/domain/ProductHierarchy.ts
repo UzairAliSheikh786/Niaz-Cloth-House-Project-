@@ -186,7 +186,7 @@ export abstract class AbstractProduct {
  */
 export class SuitingFabricProduct extends AbstractProduct {
   public getCategoryClassification(): string {
-    return `${this.getGender()}'s Formal Atelier Suiting`;
+    return `${this.getGender()}'s Formal Suits`;
   }
 
   public getTailoringAllowanceDays(): number {

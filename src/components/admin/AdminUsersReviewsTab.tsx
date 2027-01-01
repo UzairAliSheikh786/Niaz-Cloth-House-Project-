@@ -97,7 +97,7 @@ export const AdminUsersReviewsTab: React.FC<AdminUsersReviewsTabProps> = ({
       <div className="bg-[#0E0E13] border border-white/10 p-5 space-y-4 text-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
           <h3 className="font-serif text-base font-bold text-[#F7F4EE]">
-            Customer Directory ({checkoutClients.length})
+            Customers ({checkoutClients.length})
           </h3>
           <div className="relative sm:w-64">
             <Search className="w-3.5 h-3.5 text-[#8C8478] absolute left-2.5 top-2.5" />
@@ -105,14 +105,14 @@ export const AdminUsersReviewsTab: React.FC<AdminUsersReviewsTabProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search patrons..."
+              placeholder="Search customers..."
               className="w-full pl-8 pr-3 py-1.5 bg-[#14141A] border border-white/15 text-[#F7F4EE] placeholder-[#8C8478] focus:outline-none focus:border-[#D4AF37]"
             />
           </div>
         </div>
 
         {checkoutClients.length === 0 ? (
-          <p className="text-[#8C8478] py-6 text-center">No customer orders recorded yet.</p>
+          <p className="text-[#8C8478] py-6 text-center">No customers yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left min-w-[580px]">
@@ -197,10 +197,10 @@ export const AdminUsersReviewsTab: React.FC<AdminUsersReviewsTabProps> = ({
 
         <div className="bg-[#0E0E13] border border-white/10 p-5 space-y-3">
           <h4 className="font-serif text-base font-bold text-[#F7F4EE] border-b border-white/10 pb-2">
-            Newsletter Subscribers ({subscribers.length})
+            Email List ({subscribers.length})
           </h4>
           {subscribers.length === 0 ? (
-            <p className="text-[#8C8478] py-4">No newsletter subscribers yet.</p>
+            <p className="text-[#8C8478] py-4">No email subscribers yet.</p>
           ) : (
             <div className="divide-y divide-white/10 max-h-64 overflow-y-auto">
               {subscribers.map((sub) => (

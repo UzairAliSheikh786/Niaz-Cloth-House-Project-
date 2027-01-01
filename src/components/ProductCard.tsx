@@ -166,10 +166,10 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
           ) : addedFeedback ? (
             <>
               <Check className="w-3.5 h-3.5 shrink-0" />
-              <span className="min-w-0 break-words">Added to Bag</span>
+              <span className="min-w-0 break-words">Added to Cart</span>
             </>
           ) : (
-            <span className="min-w-0 break-words">Add to Bag</span>
+            <span className="min-w-0 break-words">Add to Cart</span>
           )}
         </button>
       </div>

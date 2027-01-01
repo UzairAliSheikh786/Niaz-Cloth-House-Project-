@@ -57,9 +57,9 @@ export const AdminSuppliersTab: React.FC<AdminSuppliersTabProps> = ({
       if (!res.ok) throw new Error(data.error || 'Failed to add supplier');
       setSupplierForm({ name: '', city: 'Faisalabad', phone: '', specialtyFabrics: '', leadTimeDays: 5 });
       await onRefreshData();
-      showToast(`Added mill supplier "${data.supplier?.name || 'Supplier'}"`);
+      showToast(`Added supplier "${data.supplier?.name || 'Supplier'}"`);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Unable to add supplier');
+      showToast(err instanceof Error ? err.message : 'Could not add supplier');
     }
   };
 
@@ -68,7 +68,7 @@ export const AdminSuppliersTab: React.FC<AdminSuppliersTabProps> = ({
     const targetSupplier = poSupplierId || suppliers[0]?.id;
     const targetProduct = poProductId || products[0]?.id;
     if (!targetSupplier || !targetProduct) {
-      showToast('Select both a supplier and a fabric SKU.');
+      showToast('Select both a supplier and a product.');
       return;
     }
     try {
@@ -99,9 +99,9 @@ export const AdminSuppliersTab: React.FC<AdminSuppliersTabProps> = ({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to receive PO');
       await onRefreshData();
-      showToast(`Received Purchase Order ${poId} & incremented catalog stock!`);
+      showToast(`Marked order ${poId} received and updated stock!`);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Unable to receive PO');
+      showToast(err instanceof Error ? err.message : 'Could not receive order');
     } finally {
       setBusyId(null);
     }
@@ -114,7 +114,7 @@ export const AdminSuppliersTab: React.FC<AdminSuppliersTabProps> = ({
         <form onSubmit={handleAddSupplier} className="lg:col-span-5 bg-[#0E0E13] border border-white/10 p-5 space-y-3 text-xs">
           <div className="flex items-center gap-2 border-b border-white/10 pb-2.5">
             <Building2 className="w-4 h-4 text-[#D4AF37]" />
-            <h3 className="font-serif text-base font-bold text-[#F7F4EE]">Register Mill / Wholesale Supplier</h3>
+            <h3 className="font-serif text-base font-bold text-[#F7F4EE]">Add Supplier</h3>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
@@ -163,7 +163,7 @@ export const AdminSuppliersTab: React.FC<AdminSuppliersTabProps> = ({
             className="w-full py-2.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Save Mill Supplier</span>
+            <span>Save Supplier</span>
           </button>
         </form>
 
@@ -171,7 +171,7 @@ export const AdminSuppliersTab: React.FC<AdminSuppliersTabProps> = ({
         <form onSubmit={handleCreatePO} className="lg:col-span-7 bg-[#0E0E13] border border-white/10 p-5 space-y-3 text-xs">
           <div className="flex items-center gap-2 border-b border-white/10 pb-2.5">
             <ClipboardList className="w-4 h-4 text-[#D4AF37]" />
-            <h3 className="font-serif text-base font-bold text-[#F7F4EE]">Create Mill Purchase Order</h3>
+            <h3 className="font-serif text-base font-bold text-[#F7F4EE]">Create Purchase Order</h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -189,7 +189,7 @@ export const AdminSuppliersTab: React.FC<AdminSuppliersTabProps> = ({
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-[#B8B0A2] mb-1">Catalog SKU to Replenish</label>
+              <label className="block font-semibold text-[#B8B0A2] mb-1">Product to Restock</label>
               <select
                 value={poProductId || products[0]?.id || ''}
                 onChange={(e) => setPoProductId(e.target.value)}
@@ -247,7 +247,7 @@ export const AdminSuppliersTab: React.FC<AdminSuppliersTabProps> = ({
       {/* Suppliers Directory */}
       <div className="bg-[#0E0E13] border border-white/10 p-5 space-y-3">
         <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
-          Approved Textile Mills &amp; Suppliers ({suppliers.length})
+          Suppliers ({suppliers.length})
         </h4>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           {suppliers.map((sup) => (

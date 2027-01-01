@@ -191,7 +191,7 @@ export class WhatsAppDirectGateway extends AbstractPaymentGateway {
     return {
       success: true,
       status: 'Pending Verification',
-      instructions: `Order ${input.orderId} (PKR ${input.amount.toLocaleString()}) reserved pending confirmation with our Paris Bazaar concierge on ${this.officialContactNumber}.`,
+      instructions: `Order ${input.orderId} (PKR ${input.amount.toLocaleString()}) reserved pending confirmation with our Paris Bazaar shop on ${this.officialContactNumber}.`,
     };
   }
 

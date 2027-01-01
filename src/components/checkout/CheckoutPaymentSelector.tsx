@@ -185,8 +185,8 @@ export const CheckoutPaymentSelector: React.FC<CheckoutPaymentSelectorProps> = (
     },
     {
       id: 'WhatsApp Direct',
-      title: 'WhatsApp Direct Concierge',
-      subtitle: 'Register order & coordinate cloth cut / payment with Paris Bazaar staff (0334-6565636)',
+      title: 'Order on WhatsApp',
+      subtitle: 'Place your order and confirm payment with our shop on WhatsApp (0334-6565636)',
       icon: <MessageCircle className="w-4 h-4 text-[#25D366]" />,
     },
     {
@@ -420,11 +420,11 @@ export const CheckoutPaymentSelector: React.FC<CheckoutPaymentSelectorProps> = (
 
           {paymentMethod === 'Direct Bank Transfer' ? (
             <p className="text-[11px] text-[#C8C0B2] leading-relaxed">
-              Pay via <strong className="text-[#F7F4EE]">Raast ID: {epAccountNumber}</strong> ({epAccountTitle}) or ask our Paris Bazaar desk on WhatsApp (<strong className="text-[#D4AF37]">0334-6565636</strong>) for the Meezan / HBL account IBAN. Orders remain <em>Pending Verification</em> until confirmed by our accounts ledger.
+              Pay via <strong className="text-[#F7F4EE]">Raast ID: {epAccountNumber}</strong> ({epAccountTitle}) or message us on WhatsApp (<strong className="text-[#D4AF37]">0334-6565636</strong>) for our Meezan / HBL bank details. Your order stays <em>Pending</em> until we confirm your payment.
             </p>
           ) : (
             <p className="text-[11px] text-[#C8C0B2] leading-relaxed">
-              Automated {paymentMethod} merchant API credentials are not active yet on this server. Send your order total to <strong className="text-[#F7F4EE]">{activeWalletNumber}</strong> ({activeWalletTitle}) and enter the Transaction ID (TID) below for staff verification.
+              Send your order total to <strong className="text-[#F7F4EE]">{activeWalletNumber}</strong> ({activeWalletTitle}) and enter your Transaction ID (TID) below so our team can confirm it.
             </p>
           )}
 

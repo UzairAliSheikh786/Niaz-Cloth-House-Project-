@@ -111,14 +111,14 @@ export const InteractiveStoreMapModal: React.FC<InteractiveStoreMapModalProps> =
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 id="map-agent-title" className="font-serif text-lg font-semibold tracking-wide text-[#F7F4EE]">
-                  Store Navigation &amp; Real-Time Route Agent
+                  Shop Directions &amp; Map
                 </h2>
                 <span className="px-2 py-0.5 bg-[#121216] text-[#D4AF37] border border-[#D4AF37]/40 text-[10px] font-mono uppercase tracking-wider font-semibold">
                   Google Maps Connected
                 </span>
               </div>
               <p className="text-xs text-[#B8B0A2] mt-0.5">
-                Directions, metro connections, and verified parking for Shop # 166-C, Paris Bazaar, Rawalpindi.
+                Directions, Metro Bus stops, and parking near Shop # 166-C, Paris Bazaar, Rawalpindi.
               </p>
             </div>
           </div>
@@ -201,7 +201,7 @@ export const InteractiveStoreMapModal: React.FC<InteractiveStoreMapModalProps> =
           <div className="lg:col-span-5 p-4 sm:p-6 flex flex-col justify-between overflow-y-auto space-y-5 bg-[#0E0E13]">
             <div className="space-y-3">
               <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C8C0B2]">
-                1. Select or Enter Your Departure Point:
+                1. Choose Your Starting Point:
               </label>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -358,7 +358,7 @@ export const InteractiveStoreMapModal: React.FC<InteractiveStoreMapModalProps> =
                 className="w-full py-2.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold uppercase tracking-[0.14em] transition-colors flex items-center justify-center gap-2"
               >
                 <Navigation className="w-4 h-4" />
-                <span>Start Turn-by-Turn Navigation</span>
+                <span>Open Directions</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}

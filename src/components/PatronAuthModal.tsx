@@ -19,7 +19,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useShop } from '../context/ShopContext';
 import { useNavigation } from '../context/NavigationContext';
-import { loginAdminSession } from '../utils/adminApi';
+import { AdminMfaRequiredError, loginAdminSession } from '../utils/adminApi';
 
 export const PatronAuthModal: React.FC = () => {
   const {
@@ -60,6 +60,10 @@ export const PatronAuthModal: React.FC = () => {
   const [adminShowPassword, setAdminShowPassword] = useState(false);
   const [adminIsLoading, setAdminIsLoading] = useState(false);
   const [adminError, setAdminError] = useState('');
+  const [adminMfaRequired, setAdminMfaRequired] = useState(false);
+  const [adminUseRecoveryCode, setAdminUseRecoveryCode] = useState(false);
+  const [adminMfaCode, setAdminMfaCode] = useState('');
+  const [adminRecoveryCode, setAdminRecoveryCode] = useState('');
 
   const [editPhone, setEditPhone] = useState(userProfile?.phone || '');
   const [editCity, setEditCity] = useState(userProfile?.city || 'Rawalpindi');
@@ -74,6 +78,10 @@ export const PatronAuthModal: React.FC = () => {
     setErrorMessage('');
     setSuccessMessage('');
     setAdminError('');
+    setAdminMfaRequired(false);
+    setAdminUseRecoveryCode(false);
+    setAdminMfaCode('');
+    setAdminRecoveryCode('');
   }, [authModalView, isAuthModalOpen]);
 
   if (!isAuthModalOpen) return null;
@@ -139,17 +147,51 @@ export const PatronAuthModal: React.FC = () => {
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAdminError('');
+
+    if (adminMfaRequired) {
+      if (adminUseRecoveryCode) {
+        if (adminRecoveryCode.replace(/[^a-zA-Z0-9]/g, '').length < 8) {
+          setAdminError('Please enter a valid single-use recovery code.');
+          return;
+        }
+      } else if (!/^\d{6}$/.test(adminMfaCode.replace(/\s+/g, ''))) {
+        setAdminError('Please enter the 6-digit code from your authenticator app.');
+        return;
+      }
+    }
+
     setAdminIsLoading(true);
 
     try {
-      const data = await loginAdminSession(adminUsername.trim(), adminPassword);
+      const data = adminMfaRequired
+        ? await loginAdminSession(
+            adminUsername.trim(),
+            adminPassword,
+            adminUseRecoveryCode
+              ? { recoveryCode: adminRecoveryCode.trim() }
+              : { mfaCode: adminMfaCode.replace(/\s+/g, '') }
+          )
+        : await loginAdminSession(adminUsername.trim(), adminPassword);
+      setAdminPassword('');
+      setAdminMfaCode('');
+      setAdminRecoveryCode('');
+      setAdminMfaRequired(false);
+      setAdminUseRecoveryCode(false);
       closeAuthModal();
       showToast(`Welcome back, ${data.user?.fullName || 'Admin'}! Staff portal unlocked.`);
       navigateTo('admin');
     } catch (err: unknown) {
-      setAdminError(
-        err instanceof Error ? err.message : 'Authentication failed. Please verify credentials.'
-      );
+      if (err instanceof AdminMfaRequiredError) {
+        const wasAlreadyOnMfaStep = adminMfaRequired;
+        setAdminMfaRequired(true);
+        setAdminMfaCode('');
+        setAdminRecoveryCode('');
+        setAdminError(wasAlreadyOnMfaStep ? err.message : '');
+      } else {
+        setAdminError(
+          err instanceof Error ? err.message : 'Authentication failed. Please verify credentials.'
+        );
+      }
     } finally {
       setAdminIsLoading(false);
     }
@@ -168,7 +210,7 @@ export const PatronAuthModal: React.FC = () => {
     setIsLoading(true);
     try {
       await sendPasswordReset(email);
-      setSuccessMessage('Password reset link has been dispatched to your email. Please check your inbox and spam folder.');
+      setSuccessMessage('We sent a password reset link to your email. Please check your inbox and spam folder.');
     } catch (err: any) {
       setErrorMessage(mapAuthError(err));
     } finally {
@@ -236,15 +278,15 @@ export const PatronAuthModal: React.FC = () => {
             <div>
               <h3 id="auth-modal-title" className="font-serif text-base sm:text-lg font-semibold text-[#F7F4EE] tracking-wide">
                 {authModalView === 'profile'
-                  ? 'My Customer Account & Profile'
+                  ? 'My Profile'
                   : authModalView === 'forgot'
                   ? 'Reset Password'
-                  : 'Account & Staff Access Portal'}
+                  : 'My Account & Staff Login'}
               </h3>
               <p className="text-[11px] text-[#B8B0A2]">
                 {authModalView === 'profile' || authModalView === 'forgot'
                   ? 'Niaz Cloth House · Paris Bazaar, Rawalpindi'
-                  : 'Select your portal: Customer Account or Store Admin Panel'}
+                  : 'Sign in as a customer or open the Admin Panel'}
               </p>
             </div>
           </div>
@@ -277,7 +319,7 @@ export const PatronAuthModal: React.FC = () => {
           <div className="p-6 bg-[#0E0E13]">
             <form onSubmit={handleForgotPassword} className="space-y-4">
               <p className="text-xs text-[#B8B0A2] leading-relaxed">
-                Enter your registered customer email address and we will dispatch a password reset link to your email.
+                Enter your email address and we will send you a link to reset your password.
               </p>
 
               <div>
@@ -311,7 +353,7 @@ export const PatronAuthModal: React.FC = () => {
                   onClick={() => openAuthModal('login')}
                   className="text-[#D4AF37] font-semibold hover:underline"
                 >
-                  ← Back to Portal Selection
+                  ← Back to Login
                 </button>
               </div>
             </form>
@@ -376,7 +418,7 @@ export const PatronAuthModal: React.FC = () => {
 
             <form onSubmit={handleSaveProfile} className="space-y-3 pt-1 text-xs">
               <span className="font-semibold text-[#D4AF37] block uppercase tracking-[0.14em] text-[10px]">
-                Delivery Information (Saved for Checkout)
+                Saved Address &amp; Contact (Used at Checkout)
               </span>
 
               <div>
@@ -434,7 +476,7 @@ export const PatronAuthModal: React.FC = () => {
                 className="w-full py-2.5 px-3 bg-[#121216] border border-white/15 hover:border-[#D4AF37] text-xs font-semibold text-[#F7F4EE] flex items-center justify-center gap-2 transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out</span>
+                <span>Log Out</span>
               </button>
 
               {!isDeletingConfirm ? (
@@ -444,12 +486,12 @@ export const PatronAuthModal: React.FC = () => {
                   className="w-full py-1.5 text-[11px] text-red-300 hover:underline transition-colors flex items-center justify-center gap-1.5"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete Account &amp; Purge Data (GDPR Right to Erasure)</span>
+                  <span>Delete My Account</span>
                 </button>
               ) : (
                 <div className="p-3 bg-red-500/15 border border-red-500/30 text-xs text-red-300 space-y-2">
                   <p className="font-semibold">
-                    Are you sure you want to permanently erase your account and all associated order tokens? This action cannot be undone.
+                    Are you sure you want to permanently delete your account? This cannot be undone.
                   </p>
                   <div className="flex items-center gap-2">
                     <button
@@ -486,7 +528,7 @@ export const PatronAuthModal: React.FC = () => {
                       <ShoppingBag className="w-4 h-4" />
                     </div>
                     <h4 className="font-serif text-sm sm:text-base font-semibold text-[#F7F4EE]">
-                      As a Customer / User
+                      Customer Account
                     </h4>
                   </div>
                   <span className="text-[10px] uppercase font-semibold tracking-[0.12em] px-2 py-0.5 bg-[#121216] border border-[#D4AF37]/30 text-[#D4AF37]">
@@ -495,7 +537,7 @@ export const PatronAuthModal: React.FC = () => {
                 </div>
 
                 <p className="text-xs text-[#B8B0A2] mt-2 leading-relaxed font-sans">
-                  Browse pure unstitched fabrics, save delivery details, and track your courier orders.
+                  Save your delivery details, view your wishlist, and track your orders.
                 </p>
 
                 <div className="flex border border-white/15 bg-[#0B0B0F] mt-4 p-0.5">
@@ -730,61 +772,160 @@ export const PatronAuthModal: React.FC = () => {
                 )}
 
                 <form onSubmit={handleAdminLogin} className="space-y-3.5 mt-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#C8C0B2] mb-1">
-                      Admin Username / Staff Email *
-                    </label>
-                    <div className="relative">
-                      <UserIcon className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
-                      <input
-                        type="text"
-                        required
-                        value={adminUsername}
-                        onChange={(e) => setAdminUsername(e.target.value)}
-                        placeholder="admin"
-                        className="w-full text-xs py-2 pl-9 pr-3 bg-[#121216] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37] font-mono"
-                      />
-                    </div>
-                  </div>
+                  {adminMfaRequired ? (
+                    <>
+                      <div className="p-2.5 bg-[#121216] border border-[#D4AF37]/40 text-xs text-[#F7F4EE] flex items-start gap-2">
+                        <ShieldCheck className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
+                        <p className="leading-snug text-[#C8C0B2]">
+                          {adminUseRecoveryCode
+                            ? 'Enter one of your single-use recovery codes.'
+                            : 'Enter the 6-digit verification code from your authenticator app.'}
+                        </p>
+                      </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-[#C8C0B2] mb-1">
-                      Admin Password *
-                    </label>
-                    <div className="relative">
-                      <KeyRound className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
-                      <input
-                        type={adminShowPassword ? 'text' : 'password'}
-                        required
-                        value={adminPassword}
-                        onChange={(e) => setAdminPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full text-xs py-2 pl-9 pr-9 bg-[#121216] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37] font-mono"
-                      />
+                      {adminUseRecoveryCode ? (
+                        <div>
+                          <label htmlFor="modal-admin-recovery-code" className="block text-xs font-semibold text-[#C8C0B2] mb-1">
+                            Single-Use Recovery Code *
+                          </label>
+                          <input
+                            id="modal-admin-recovery-code"
+                            type="text"
+                            required
+                            autoFocus
+                            autoComplete="off"
+                            value={adminRecoveryCode}
+                            onChange={(e) => setAdminRecoveryCode(e.target.value.toUpperCase())}
+                            placeholder="XXXX-XXXX-XXXX"
+                            className="w-full text-xs py-2 px-3 bg-[#121216] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37] font-mono tracking-widest uppercase"
+                          />
+                        </div>
+                      ) : (
+                        <div>
+                          <label htmlFor="modal-admin-mfa-code" className="block text-xs font-semibold text-[#C8C0B2] mb-1">
+                            6-Digit Authenticator Code *
+                          </label>
+                          <input
+                            id="modal-admin-mfa-code"
+                            type="text"
+                            inputMode="numeric"
+                            required
+                            autoFocus
+                            maxLength={8}
+                            autoComplete="one-time-code"
+                            value={adminMfaCode}
+                            onChange={(e) => setAdminMfaCode(e.target.value.replace(/[^\d\s]/g, ''))}
+                            placeholder="000000"
+                            className="w-full text-sm py-2 px-3 bg-[#121216] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37] font-mono tracking-[0.35em] text-center"
+                          />
+                        </div>
+                      )}
+
                       <button
-                        type="button"
-                        onClick={() => setAdminShowPassword(!adminShowPassword)}
-                        className="absolute right-3 top-2.5 text-[#8C8478] hover:text-[#F7F4EE]"
+                        type="submit"
+                        disabled={adminIsLoading}
+                        className="w-full py-2.5 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                       >
-                        {adminShowPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        {adminIsLoading ? (
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <>
+                            <ShieldCheck className="w-4 h-4" />
+                            <span>Verify &amp; Open Admin Panel →</span>
+                          </>
+                        )}
                       </button>
-                    </div>
-                  </div>
 
-                  <button
-                    type="submit"
-                    disabled={adminIsLoading}
-                    className="w-full py-2.5 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-                  >
-                    {adminIsLoading ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <>
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>Sign In as Admin &amp; Open Panel →</span>
-                      </>
-                    )}
-                  </button>
+                      <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAdminUseRecoveryCode((prev) => !prev);
+                            setAdminMfaCode('');
+                            setAdminRecoveryCode('');
+                            setAdminError('');
+                          }}
+                          className="font-semibold text-[#D4AF37] hover:text-[#E5C158] hover:underline"
+                        >
+                          {adminUseRecoveryCode ? 'Use authenticator code' : 'Use recovery code'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAdminMfaRequired(false);
+                            setAdminUseRecoveryCode(false);
+                            setAdminMfaCode('');
+                            setAdminRecoveryCode('');
+                            setAdminError('');
+                          }}
+                          className="text-[#B8B0A2] hover:text-[#F7F4EE]"
+                        >
+                          Back
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <label htmlFor="modal-admin-username" className="block text-xs font-semibold text-[#C8C0B2] mb-1">
+                          Admin Username / Staff Email *
+                        </label>
+                        <div className="relative">
+                          <UserIcon className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
+                          <input
+                            id="modal-admin-username"
+                            type="text"
+                            required
+                            value={adminUsername}
+                            onChange={(e) => setAdminUsername(e.target.value)}
+                            placeholder="admin"
+                            className="w-full text-xs py-2 pl-9 pr-3 bg-[#121216] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37] font-mono"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="modal-admin-password" className="block text-xs font-semibold text-[#C8C0B2] mb-1">
+                          Admin Password *
+                        </label>
+                        <div className="relative">
+                          <KeyRound className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C8478]" />
+                          <input
+                            id="modal-admin-password"
+                            type={adminShowPassword ? 'text' : 'password'}
+                            required
+                            value={adminPassword}
+                            onChange={(e) => setAdminPassword(e.target.value)}
+                            placeholder="••••••••"
+                            className="w-full text-xs py-2 pl-9 pr-9 bg-[#121216] border border-white/15 text-[#F7F4EE] placeholder:text-[#8C8478] focus:outline-none focus:border-[#D4AF37] font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setAdminShowPassword(!adminShowPassword)}
+                            aria-label={adminShowPassword ? 'Hide password' : 'Show password'}
+                            className="absolute right-3 top-2.5 text-[#8C8478] hover:text-[#F7F4EE]"
+                          >
+                            {adminShowPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={adminIsLoading}
+                        className="w-full py-2.5 px-4 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                      >
+                        {adminIsLoading ? (
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <>
+                            <ShieldCheck className="w-4 h-4" />
+                            <span>Sign In as Admin &amp; Open Panel →</span>
+                          </>
+                        )}
+                      </button>
+                    </>
+                  )}
                 </form>
               </div>
             </div>

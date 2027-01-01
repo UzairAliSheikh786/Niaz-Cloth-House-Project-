@@ -270,7 +270,7 @@ export const CheckoutShippingForm: React.FC<CheckoutShippingFormProps> = ({
         />
         <span className="text-[#C8C0B2] leading-relaxed">
           <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37] inline mr-1" />
-          I consent to Niaz Cloth House using my delivery details strictly to fulfill and track my order in accordance with the{' '}
+          I agree that Niaz Cloth House can use my delivery details to send and track my order, as explained in the{' '}
           <button
             type="button"
             onClick={() => navigateTo('privacy')}

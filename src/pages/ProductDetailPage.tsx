@@ -228,9 +228,9 @@ export const ProductDetailPage: React.FC = () => {
     const message = [
       `Hello Niaz Cloth House,`,
       ``,
-      `I would like to order this unstitched fabric from your catalog:`,
+      `I would like to order this unstitched suit from your website:`,
       `*Product:* ${product.title}`,
-      `*Article Code:* ${product.id.toUpperCase()}`,
+      `*Product Code:* ${product.id.toUpperCase()}`,
       `*Fabric:* ${product.fabric}`,
       `*Selected Color / Shade:* ${selectedColor}`,
       `*Selected Cut Style:* ${activeDesign?.name || 'Standard Cut'}`,
@@ -278,7 +278,7 @@ export const ProductDetailPage: React.FC = () => {
 
   const breadcrumbItems = [
     { name: 'Home', path: '/', page: 'home' as const },
-    { name: 'Unstitched Suiting', path: '/shop', page: 'shop' as const },
+    { name: 'Unstitched Suits', path: '/shop', page: 'shop' as const },
     { name: returnLabel, path: returnPath, page: returnRoute as any },
     { name: product.title, path: `/product/${product.slug}` },
   ];
@@ -302,7 +302,7 @@ export const ProductDetailPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#B8B0A2] hover:text-[#D4AF37] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#D4AF37]" />
-            <span>Return to {returnLabel}</span>
+            <span>Back to {returnLabel}</span>
           </a>
 
           <div className="flex items-center gap-4">
@@ -431,7 +431,7 @@ export const ProductDetailPage: React.FC = () => {
                   ) : (
                     <span className="text-emerald-300 inline-flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5" />
-                      <span>In Stock — Ready to Dispatch</span>
+                      <span>In Stock — Ready to Ship</span>
                     </span>
                   )
                 ) : (
@@ -448,7 +448,7 @@ export const ProductDetailPage: React.FC = () => {
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-1.5 font-bold uppercase tracking-[0.14em] text-[#F7F4EE]">
                         <Palette className="w-3.5 h-3.5 text-[#D4AF37]" />
-                        <span>Suit Colour / Shade</span>
+                        <span>Color / Shade</span>
                       </div>
                       <span className="font-semibold text-[#D4AF37]">{selectedColor}</span>
                     </div>
@@ -488,9 +488,9 @@ export const ProductDetailPage: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F7F4EE] min-w-0">
                       <Layers className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                      <span>3-Piece Suit Breakdown</span>
+                      <span>What&apos;s Included (3-Piece)</span>
                     </div>
-                    <span className="text-[11px] text-[#B8B0A2]">Unstitched Fabric Cuts</span>
+                    <span className="text-[11px] text-[#B8B0A2]">Unstitched Fabric</span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1 bg-[#0E0E13] border border-white/10 p-1 text-[11px] font-sans font-semibold">
@@ -532,8 +532,8 @@ export const ProductDetailPage: React.FC = () => {
                         <p className="text-[11px] text-[#B8B0A2] mt-1.5 leading-relaxed">
                           {shirtCut.detail ? `${shirtCut.detail}. ` : ''}
                           {product.craftType === 'Embroidery'
-                            ? 'Delicate resham needlework on front shirt panel, with matching back and full sleeves cut.'
-                            : 'High-definition floral & geometric design on combed textile, featuring separate front, back, and sleeves.'}
+                            ? 'Neat thread embroidery on the front shirt piece, with matching back and full sleeves.'
+                            : 'Clear floral and patterned print on soft cotton lawn, with separate front, back, and sleeves.'}
                         </p>
                       </div>
                     )}
@@ -552,10 +552,10 @@ export const ProductDetailPage: React.FC = () => {
                         <p className="text-[11px] text-[#B8B0A2] mt-1.5 leading-relaxed">
                           {dupattaCut.detail ? `${dupattaCut.detail}. ` : ''}
                           {product.fabric.includes('Chiffon')
-                            ? 'Pure crinkle chiffon with 4-sided finished borders and airy fall.'
+                            ? 'Lightweight crinkle chiffon with finished borders and easy drape.'
                             : product.fabric.includes('Silk')
-                            ? 'Luxury silk dupatta with coordinated borders and natural sheen.'
-                            : 'Lightweight matched shawl/dupatta with coordinated border motifs.'}
+                            ? 'Soft silk dupatta with matching borders and natural shine.'
+                            : 'Lightweight matching dupatta with printed borders.'}
                         </p>
                       </div>
                     )}
@@ -573,7 +573,7 @@ export const ProductDetailPage: React.FC = () => {
                         </div>
                         <p className="text-[11px] text-[#B8B0A2] mt-1.5 leading-relaxed">
                           {trouserCut.detail ? `${trouserCut.detail}. ` : ''}
-                          Solid dyed matched cambric, silk, or cotton trouser cut suitable for shalwar, culottes, or straight trousers.
+                          Plain dyed matching fabric for shalwar, trousers, or straight pants.
                         </p>
                       </div>
                     )}
@@ -587,7 +587,7 @@ export const ProductDetailPage: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1.5 font-bold uppercase tracking-[0.14em] text-[#F7F4EE]">
                         <Palette className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                        <span>Fabric Colour &amp; Shade</span>
+                        <span>Color / Shade</span>
                       </div>
                       <span className="font-semibold text-[#D4AF37] text-xs">{selectedColor}</span>
                     </div>
@@ -635,7 +635,7 @@ export const ProductDetailPage: React.FC = () => {
                           Selected Shade: {selectedColor}
                         </strong>
                         <span className="text-[11px] text-[#8C8478]">
-                          Vat-dyed reactive fastness across washes.
+                          Color-fast dye that holds up well after washing.
                         </span>
                       </div>
                     </div>
@@ -646,7 +646,7 @@ export const ProductDetailPage: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
                     <div className="flex items-center gap-1.5 font-bold uppercase tracking-[0.14em] text-[#F7F4EE] min-w-0">
                       <Ruler className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                      <span>Men&apos;s Suiting Cut &amp; Yardage</span>
+                      <span>Fabric Length &amp; Measurements</span>
                     </div>
                     <span className="font-mono text-xs font-bold text-[#D4AF37] shrink-0">
                       {product.cutDetails.length}
@@ -675,7 +675,7 @@ export const ProductDetailPage: React.FC = () => {
                     <div className="min-w-0">
                       <span className="text-[#B8B0A2] block">Thread Quality:</span>
                       <strong className="text-[#F7F4EE] font-semibold break-words block">
-                        {product.threadCount || 'High Count Master Grade'}
+                        {product.threadCount || 'High Quality Weave'}
                       </strong>
                     </div>
                   </div>
@@ -779,7 +779,7 @@ export const ProductDetailPage: React.FC = () => {
                     className="w-full min-h-[48px] py-3.5 px-5 bg-[#D4AF37] hover:bg-[#E5C158] disabled:opacity-45 disabled:cursor-not-allowed text-[#060608] text-[11px] font-bold tracking-[0.16em] uppercase transition-colors flex items-center justify-center gap-2"
                   >
                     <ShoppingBag className="w-4 h-4" />
-                    <span>{isAvailable ? `Add to Bag · ${formatPrice(totalPrice)}` : 'Sold Out'}</span>
+                    <span>{isAvailable ? `Add to Cart · ${formatPrice(totalPrice)}` : 'Out of Stock'}</span>
                   </button>
 
                   <button
@@ -805,9 +805,9 @@ export const ProductDetailPage: React.FC = () => {
               <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#B8B0A2]">
                 <div className="flex items-center gap-1.5">
                   <Truck className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                  <span>Nationwide Express COD Dispatch</span>
+                  <span>Cash on Delivery Across Pakistan</span>
                 </div>
-                <span>Free Shipping over {formatPrice(storeSettings?.freeShippingThreshold ?? 5000)}</span>
+                <span>Free Delivery over {formatPrice(storeSettings?.freeShippingThreshold ?? 5000)}</span>
               </div>
             </div>
           </div>
@@ -818,9 +818,9 @@ export const ProductDetailPage: React.FC = () => {
           <div className="flex flex-wrap border-b border-white/10 gap-x-6 gap-y-2.5 pb-0.5">
             {(
               [
-                { id: 'care', label: 'Fabric Details & Care' },
-                { id: 'guide', label: 'Suiting Cut & Dimensions' },
-                { id: 'heritage', label: 'Niaz Guarantee' },
+                { id: 'care', label: 'Fabric & Care' },
+                { id: 'guide', label: 'Size & Measurements' },
+                { id: 'heritage', label: 'Quality Promise' },
                 { id: 'reviews', label: `Customer Reviews (${stats.totalReviews})` },
               ] as const
             ).map((tab) => (

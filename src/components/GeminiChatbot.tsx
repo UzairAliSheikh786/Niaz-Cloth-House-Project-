@@ -59,7 +59,7 @@ export const GeminiChatbot: React.FC = () => {
     {
       id: 'msg-welcome',
       role: 'model',
-      text: 'Welcome to Niaz Cloth House (Shop # 166-C, Paris Bazaar, Rawalpindi · Est. 1970). Ask me about unstitched suit lengths, 6lb/8lb/10lb Chinese Boski silk, pre-shrinkage care, or current catalog prices.',
+      text: 'Welcome to Niaz Cloth House (Shop # 166-C, Paris Bazaar, Rawalpindi · Est. 1970). Ask me about suit lengths, 6lb/8lb/10lb Chinese Boski silk, washing care, or prices.',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       modelUsed: 'gemini-helium',
     },
@@ -114,7 +114,7 @@ export const GeminiChatbot: React.FC = () => {
         const errMessage =
           typeof data?.error === 'string'
             ? data.error
-            : `Concierge service returned status ${response.status}.`;
+            : `Help chat returned an error (${response.status}).`;
         setMessages((prev) => [
           ...prev,
           {
@@ -130,7 +130,7 @@ export const GeminiChatbot: React.FC = () => {
 
       const replyText = String(data.reply || data.text || '').trim();
       if (!replyText) {
-        throw new Error('Empty concierge response.');
+        throw new Error('No reply received. Please try again.');
       }
 
       const sources: ChatSource[] = Array.isArray(data.sources)
@@ -154,7 +154,7 @@ export const GeminiChatbot: React.FC = () => {
         {
           id: `err-${Date.now()}`,
           role: 'model',
-          text: 'Unable to connect to the live Fabric Concierge right now. Please reach our Paris Bazaar desk directly on WhatsApp (0334-6565636).',
+          text: 'Could not connect to the help chat right now. Please message our shop directly on WhatsApp (0334-6565636).',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           isError: true,
         },
@@ -169,7 +169,7 @@ export const GeminiChatbot: React.FC = () => {
       {
         id: `welcome-${Date.now()}`,
         role: 'model',
-        text: 'Conversation cleared. How may I assist you with Niaz Cloth House fabrics today?',
+        text: 'Chat cleared. How can I help you with Niaz Cloth House fabrics today?',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         modelUsed: selectedModel,
       },
@@ -180,17 +180,17 @@ export const GeminiChatbot: React.FC = () => {
 
   return (
     <>
-      {/* Floating Concierge Launcher Button */}
+      {/* Floating Helper Launcher Button */}
       <div className="fixed bottom-5 right-36 sm:bottom-6 sm:right-40 z-40 select-none print:hidden">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          aria-label="Open Fabric Concierge Chat"
+          aria-label="Open Fabric Help Chat"
           className="group flex items-center gap-2 bg-[#0B0B0F] hover:bg-[#D4AF37] text-[#F7F4EE] hover:text-[#060608] px-3.5 py-2.5 shadow-lg transition-colors border border-[#D4AF37]/60 hover:border-[#D4AF37] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
         >
           <Sparkles className="w-4 h-4 text-[#D4AF37] group-hover:text-[#060608]" />
           <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-[0.12em]">
-            Fabric Concierge
+            Fabric Help
           </span>
         </button>
       </div>
@@ -199,7 +199,7 @@ export const GeminiChatbot: React.FC = () => {
       {isOpen && (
         <div
           role="dialog"
-          aria-label="Niaz Fabric Concierge"
+          aria-label="Niaz Fabric Help"
           className="fixed bottom-20 right-4 sm:bottom-22 sm:right-6 w-[92vw] sm:w-[440px] max-h-[82vh] sm:max-h-[660px] bg-[#0E0E13] border border-[#D4AF37]/50 shadow-2xl flex flex-col z-50 overflow-hidden"
         >
           {/* Header */}
@@ -211,7 +211,7 @@ export const GeminiChatbot: React.FC = () => {
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h3 className="font-serif text-sm font-semibold text-[#F7F4EE]">Niaz Fabric Concierge</h3>
+                    <h3 className="font-serif text-sm font-semibold text-[#F7F4EE]">Fabric Help Chat</h3>
                     <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 bg-[#D4AF37] text-[#060608]">
                       AI
                     </span>
@@ -237,8 +237,8 @@ export const GeminiChatbot: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  title="Close concierge"
-                  aria-label="Close concierge"
+                  title="Close chat"
+                  aria-label="Close chat"
                   className="p-1.5 text-[#B8B0A2] hover:text-[#D4AF37] transition-colors"
                 >
                   <X className="w-4 h-4" />
@@ -257,7 +257,7 @@ export const GeminiChatbot: React.FC = () => {
                 }`}
               >
                 <Bot className="w-3.5 h-3.5" />
-                <span>Multi-Turn Chat</span>
+                <span>Chat</span>
               </button>
               <button
                 type="button"

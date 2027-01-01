@@ -201,7 +201,7 @@ export const CheckoutOrderReceipt: React.FC<CheckoutOrderReceiptProps> = ({
     ? `Payment ${payStatus}`
     : isOnlineWallet
     ? 'Awaiting Wallet Authorization'
-    : 'Order Registered Successfully';
+    : 'Order Confirmed';
 
   const providerTxRef =
     order.paymentDetails?.gatewayReference ||
@@ -248,16 +248,16 @@ export const CheckoutOrderReceipt: React.FC<CheckoutOrderReceiptProps> = ({
 
         <p className="text-xs text-[#B8B0A2] max-w-md mx-auto leading-relaxed print:text-neutral-700">
           {isOfflineQueued
-            ? 'Your internet connection was unavailable. This request has been saved locally and will submit automatically when you reconnect.'
+            ? 'Your internet was off. This order is saved on your device and will be sent automatically once you are back online.'
             : isPaid
-            ? 'Your payment has been verified directly with the payment gateway. Save or print this itemized receipt for dispatch tracking.'
+            ? 'Your payment is confirmed. Save or print this receipt to track your order.'
             : isFailed
-            ? order.paymentDetails?.failureReason || 'The transaction did not complete. Your stock reservation is held briefly so you can safely retry below.'
+            ? order.paymentDetails?.failureReason || 'The payment did not go through. Your items are held briefly so you can try again below.'
             : isOnlineWallet
-            ? `Approve the official ${order.paymentMethod} request sent to your phone, then click "Check Payment Status" below. Never enter your MPIN or OTP on this website.`
+            ? `Approve the ${order.paymentMethod} request on your phone, then click "Check Payment Status" below. Never enter your MPIN or OTP on this website.`
             : isCod
-            ? 'Thank you for ordering from Niaz Cloth House. Your Cash on Delivery order is currently Unpaid and will be collected in PKR upon delivery.'
-            : 'Thank you for ordering from Niaz Cloth House, Shop # 166-C Paris Bazaar, Rawalpindi. Save your Order Reference ID below to track dispatch status anytime.'}
+            ? 'Thank you for ordering from Niaz Cloth House. You will pay in cash (PKR) when your parcel arrives.'
+            : 'Thank you for ordering from Niaz Cloth House, Shop # 166-C Paris Bazaar, Rawalpindi. Save your Order ID below to track your order anytime.'}
         </p>
       </div>
 
@@ -581,7 +581,7 @@ export const CheckoutOrderReceipt: React.FC<CheckoutOrderReceiptProps> = ({
           className="min-h-[44px] py-3 px-4 bg-[#25D366] hover:bg-[#1FB857] text-[#060608] font-bold uppercase tracking-[0.14em] flex items-center justify-center gap-2 transition-colors"
         >
           <MessageCircle className="w-4 h-4" />
-          <span>WhatsApp Desk</span>
+          <span>WhatsApp Support</span>
         </a>
 
         <button
@@ -596,7 +596,7 @@ export const CheckoutOrderReceipt: React.FC<CheckoutOrderReceiptProps> = ({
 
       <div className="flex items-center justify-center gap-2 text-[11px] text-[#B8B0A2] print:hidden">
         <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-        <span>Phone verification ({order.customer.phone}) is required to inspect order status publicly.</span>
+        <span>Enter your phone number ({order.customer.phone}) on the Track Order page to check status.</span>
       </div>
     </div>
   );

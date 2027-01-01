@@ -447,7 +447,7 @@ export const Fabric3DInspectorModal: React.FC<Fabric3DInspectorModalProps> = ({
   const handleAddToCart = () => {
     if (product) {
       addToCart(product, 1);
-      showToast(`${product.title} added to bag from 3D Atelier!`);
+      showToast(`${product.title} added to cart!`);
     }
   };
 
@@ -457,7 +457,7 @@ export const Fabric3DInspectorModal: React.FC<Fabric3DInspectorModalProps> = ({
       : formatPKR(product.price)
     : 'PKR';
   const waMessage = encodeURIComponent(
-    `Hello Niaz Cloth House! I just inspected *${product?.title || 'Unstitched Fabric'}* in your 3D Atelier.\nPrice: ${waPriceText}\nPlease share live video demonstration from Paris Bazaar.`
+    `Hello Niaz Cloth House! I just viewed *${product?.title || 'Unstitched Fabric'}* in the 3D view.\nPrice: ${waPriceText}\nPlease share a short video from your Paris Bazaar shop.`
   );
 
   return (
@@ -589,11 +589,11 @@ export const Fabric3DInspectorModal: React.FC<Fabric3DInspectorModalProps> = ({
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold text-[#D4AF37]">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Paris Bazaar 1970 Heritage Quality</span>
+              <span>Original Paris Bazaar Quality</span>
             </div>
 
             <h3 id="modal-3d-title" className="font-serif text-xl sm:text-2xl text-white font-normal leading-snug">
-              {product?.title || 'Royal Unstitched Drape'}
+              {product?.title || 'Unstitched Fabric'}
             </h3>
 
             {product && (
@@ -604,23 +604,23 @@ export const Fabric3DInspectorModal: React.FC<Fabric3DInspectorModalProps> = ({
 
             <div className="space-y-2 text-xs text-neutral-300 font-sans border-t border-b border-white/10 py-3">
               <div className="flex justify-between">
-                <span className="text-neutral-400">Fabric Composition:</span>
+                <span className="text-neutral-400">Fabric:</span>
                 <span className="font-semibold text-white">{product?.fabric || 'Pure Silk Blend'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">Craft Type:</span>
-                <span className="font-semibold text-white">{product?.craftType || 'Artisanal Woven'}</span>
+                <span className="text-neutral-400">Weave Type:</span>
+                <span className="font-semibold text-white">{product?.craftType || 'Woven'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-neutral-400">Standard Cut:</span>
                 <span className="font-semibold text-white">{product?.cutDetails?.length || '4.50 Meters'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">Cloth Physics:</span>
-                <span className="text-emerald-400 font-semibold">Real-Time Spring Drape</span>
+                <span className="text-neutral-400">Movement View:</span>
+                <span className="text-emerald-400 font-semibold">Live Fabric Flow</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">Inspection Seal:</span>
+                <span className="text-neutral-400">Quality Check:</span>
                 <span className="text-emerald-400 font-bold flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" /> Verified Original
                 </span>
@@ -628,7 +628,7 @@ export const Fabric3DInspectorModal: React.FC<Fabric3DInspectorModalProps> = ({
             </div>
 
             <p className="text-[11px] text-neutral-400 leading-relaxed">
-              Rotate the bolt to observe inertial drape drag and natural fabric ripples across the woven fibers. 100% genuine Pakistani mill unstitched quality.
+              Turn the fabric roll to see how the cloth folds and moves. 100% original Pakistani mill unstitched quality.
             </p>
           </div>
 

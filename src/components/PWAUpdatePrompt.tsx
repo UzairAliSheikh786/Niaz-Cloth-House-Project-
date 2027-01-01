@@ -43,7 +43,7 @@ export const PWAUpdatePrompt: React.FC = () => {
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <p className="text-xs font-serif font-semibold tracking-wide text-[#F7F4EE] uppercase">
-              New Collection Update Ready
+              App Update Ready
             </p>
             <button
               type="button"
@@ -56,7 +56,7 @@ export const PWAUpdatePrompt: React.FC = () => {
           </div>
 
           <p className="text-[11px] text-[#B8B0A2] mt-1 leading-relaxed">
-            A newer version of Niaz Cloth House is ready. Refresh to apply updates—your bag, wishlist, and login stay saved.
+            A newer version of Niaz Cloth House is ready. Refresh to update—your cart, wishlist, and login stay saved.
           </p>
 
           <div className="flex items-center gap-2 mt-3">

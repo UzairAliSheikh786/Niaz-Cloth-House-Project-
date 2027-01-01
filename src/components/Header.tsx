@@ -137,7 +137,7 @@ export const Header: React.FC = () => {
     <header className="w-full sticky top-0 z-40">
       {/* Slim Top Announcement Bar */}
       <div className="w-full bg-[#060608] border-b border-[#D4AF37]/25 text-[#E8D5A7] text-[10px] sm:text-[11px] py-1.5 px-4 text-center tracking-[0.16em] uppercase">
-        Complimentary Nationwide Delivery Over <span className="text-[#D4AF37] font-semibold">{freeShippingLabel}</span> · Est. 1970 Rawalpindi
+        Free Delivery Across Pakistan Over <span className="text-[#D4AF37] font-semibold">{freeShippingLabel}</span> · Est. 1970 Rawalpindi
       </div>
 
       {/* Main Solid Obsidian Navigation Bar */}
@@ -174,14 +174,14 @@ export const Header: React.FC = () => {
                   onClick={() => navigateTo('shop')}
                   className={navLinkClass(isNavActive('all'))}
                 >
-                  All Collections
+                  All Products
                 </button>
                 <button
                   type="button"
                   onClick={() => navigateTo('shop', { newArrivalsOnly: true })}
                   className={navLinkClass(isNavActive('new-in'))}
                 >
-                  New In
+                  New Arrivals
                 </button>
               </div>
 
@@ -194,14 +194,14 @@ export const Header: React.FC = () => {
                   onClick={() => navigateTo('shop', { gender: 'Men' })}
                   className={navLinkClass(isNavActive('mens'))}
                 >
-                  Mens
+                  Men
                 </button>
                 <button
                   type="button"
                   onClick={() => navigateTo('shop', { gender: 'Women' })}
                   className={navLinkClass(isNavActive('womens'))}
                 >
-                  Womens
+                  Women
                 </button>
               </div>
 
@@ -214,7 +214,7 @@ export const Header: React.FC = () => {
                   onClick={() => navigateTo('shop', { collection: 'The Shahi Collection' })}
                   className={navLinkClass(isNavActive('luxury'))}
                 >
-                  Shahi Edit
+                  Shahi Collection
                 </button>
                 <button
                   type="button"
@@ -241,7 +241,7 @@ export const Header: React.FC = () => {
                   onClick={() => navigateTo('location')}
                   className={navLinkClass(isNavActive('location'))}
                 >
-                  Store
+                  Our Shop
                 </button>
               </div>
             </nav>
@@ -267,7 +267,7 @@ export const Header: React.FC = () => {
                 onClick={() => navigateTo('shop', { favoritesOnly: true })}
                 className="w-9 h-9 text-[#F7F4EE]/85 hover:text-[#D4AF37] relative transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] shrink-0"
                 aria-label={`Wishlist (${wishlist.length} items)`}
-                title="Saved Fabrics"
+                title="Wishlist"
               >
                 <Heart className="w-[18px] h-[18px]" />
                 {wishlist.length > 0 && (
@@ -312,9 +312,19 @@ export const Header: React.FC = () => {
                 {user && userDropdownOpen && (
                   <div className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-2rem)] bg-[#0E0E13] border border-[#D4AF37]/35 shadow-xl py-1.5 z-50 text-xs text-[#F7F4EE]">
                     <div className="px-4 py-2 border-b border-white/10">
-                      <p className="font-semibold text-[#F7F4EE] truncate">{user.displayName || 'Patron'}</p>
+                      <p className="font-semibold text-[#F7F4EE] truncate">{user.displayName || 'Customer'}</p>
                       <p className="text-[11px] text-[#B8B0A2] truncate">{user.email}</p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        openAuthModal('profile');
+                        setUserDropdownOpen(false);
+                      }}
+                      className="w-full text-left px-4 py-2.5 hover:bg-[#1C1C24] font-medium text-[#F7F4EE]"
+                    >
+                      My Profile
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -323,7 +333,7 @@ export const Header: React.FC = () => {
                       }}
                       className="w-full text-left px-4 py-2.5 hover:bg-[#1C1C24] font-medium text-[#F7F4EE]"
                     >
-                      Track My Order
+                      Track Order
                     </button>
                     <button
                       type="button"
@@ -333,7 +343,7 @@ export const Header: React.FC = () => {
                       }}
                       className="w-full text-left px-4 py-2.5 hover:bg-[#1C1C24] font-semibold text-[#D4AF37]"
                     >
-                      Store Management Portal
+                      Admin Panel
                     </button>
                     <button
                       type="button"
@@ -344,21 +354,21 @@ export const Header: React.FC = () => {
                       className="w-full text-left px-4 py-2.5 hover:bg-red-950/60 text-red-300 flex items-center gap-2"
                     >
                       <LogOut className="w-3.5 h-3.5 shrink-0" />
-                      <span>Sign Out</span>
+                      <span>Log Out</span>
                     </button>
                   </div>
                 )}
               </div>
 
-              {/* Shopping Bag Button (Bold Gold Primary) */}
+              {/* Shopping Cart Button (Bold Gold Primary) */}
               <button
                 type="button"
                 onClick={() => setIsCartOpen(true)}
                 className="flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] transition-colors text-[11px] uppercase tracking-[0.12em] font-bold whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C158]"
-                aria-label={`Open shopping bag with ${cartCount} items`}
+                aria-label={`Open shopping cart with ${cartCount} items`}
               >
                 <ShoppingCart className="w-3.5 h-3.5 shrink-0 text-[#060608]" />
-                <span className="hidden min-[440px]:inline">Bag</span>
+                <span className="hidden min-[440px]:inline">Cart</span>
                 <span className="tabular-nums">({cartCount})</span>
               </button>
 
@@ -436,7 +446,7 @@ export const Header: React.FC = () => {
               {/* Grouped Navigation Pairs */}
               <div className="space-y-2">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  Browse &amp; Essentials
+                  Shop Menu
                 </p>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -448,7 +458,7 @@ export const Header: React.FC = () => {
                     }}
                     className={mobileGroupLinkClass(isNavActive('all'))}
                   >
-                    All Collections
+                    All Products
                   </button>
                   <button
                     type="button"
@@ -458,7 +468,7 @@ export const Header: React.FC = () => {
                     }}
                     className={mobileGroupLinkClass(isNavActive('new-in'))}
                   >
-                    New In
+                    New Arrivals
                   </button>
                 </div>
 
@@ -471,7 +481,7 @@ export const Header: React.FC = () => {
                     }}
                     className={mobileGroupLinkClass(isNavActive('mens'))}
                   >
-                    Mens
+                    Men
                   </button>
                   <button
                     type="button"
@@ -481,7 +491,7 @@ export const Header: React.FC = () => {
                     }}
                     className={mobileGroupLinkClass(isNavActive('womens'))}
                   >
-                    Womens
+                    Women
                   </button>
                 </div>
 
@@ -494,7 +504,7 @@ export const Header: React.FC = () => {
                     }}
                     className={mobileGroupLinkClass(isNavActive('luxury'))}
                   >
-                    Shahi Edit
+                    Shahi Collection
                   </button>
                   <button
                     type="button"
@@ -527,7 +537,7 @@ export const Header: React.FC = () => {
                     }}
                     className={mobileGroupLinkClass(isNavActive('location'))}
                   >
-                    Store
+                    Our Shop
                   </button>
                 </div>
               </div>
@@ -657,7 +667,7 @@ export const Header: React.FC = () => {
                     <>
                       <div className="border border-white/10">
                         <div className="px-3 py-2.5 bg-[#14141A] text-xs font-semibold tracking-wider uppercase text-[#F7F4EE] border-b border-white/10">
-                          Men&apos;s Signature Cuts
+                          Men&apos;s Fabrics
                         </div>
                         <div className="p-2.5 space-y-1 text-xs text-[#F7F4EE]/85">
                           {MENS_FABRICS.map((f) => (
@@ -702,7 +712,7 @@ export const Header: React.FC = () => {
                   className="w-full min-h-[44px] py-2.5 px-3 bg-[#25D366] hover:bg-[#1FB857] text-[#060608] flex items-center justify-center gap-2 font-bold uppercase tracking-wider text-[11px] transition-colors"
                 >
                   <Phone className="w-3.5 h-3.5 shrink-0" />
-                  <span>WhatsApp Concierge (0334-6565636)</span>
+                  <span>WhatsApp Support (0334-6565636)</span>
                 </a>
 
                 <button
@@ -714,7 +724,7 @@ export const Header: React.FC = () => {
                   className="w-full min-h-[44px] px-2 py-2 text-left flex items-center gap-2.5 hover:text-[#D4AF37]"
                 >
                   <Heart className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                  <span>Saved Wishlist ({wishlist.length})</span>
+                  <span>Wishlist ({wishlist.length})</span>
                 </button>
 
                 <button
@@ -726,7 +736,7 @@ export const Header: React.FC = () => {
                   className="w-full min-h-[44px] px-2 py-2 text-left flex items-center gap-2.5 hover:text-[#D4AF37]"
                 >
                   <PackageSearch className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                  <span>Track Existing Order</span>
+                  <span>Track Order</span>
                 </button>
 
                 <button
@@ -750,7 +760,7 @@ export const Header: React.FC = () => {
                   className="w-full min-h-[44px] px-2 py-2 text-left flex items-center gap-2.5 hover:text-[#D4AF37] font-semibold"
                 >
                   <UserIcon className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                  <span>Store Management Portal</span>
+                  <span>Admin Panel</span>
                 </button>
               </div>
             </div>

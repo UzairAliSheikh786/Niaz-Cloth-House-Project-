@@ -109,7 +109,7 @@ export const CookieConsent: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-[#B8B0A2] leading-relaxed font-sans">
-                  Niaz Cloth House respects your digital rights. We use strictly essential cookies to manage your shopping cart, secure checkout, and store preferences. No invasive profiling or third-party advertising cookies are used without your explicit opt-in.
+                  We use essential cookies so your shopping cart, checkout, and preferences work properly. We never use ad tracking cookies without your permission.
                 </p>
                 <div className="flex items-center gap-3 pt-1 text-xs">
                   <button
@@ -205,15 +205,15 @@ export const CookieConsent: React.FC = () => {
                   </div>
                 </div>
                 <p className="text-[#B8B0A2] leading-relaxed">
-                  Required for essential website functions: maintaining your unstitched fabric bag, processing Cash-on-Delivery checkout orders, saving security tokens, and remembering your consent state.
+                  Needed for the website to work: keeping items in your shopping cart, completing orders, and remembering your privacy choice.
                 </p>
               </div>
 
               <div className="p-4 bg-[#121216] border border-white/10 space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <span className="font-semibold text-sm text-[#F7F4EE]">2. Functional &amp; Filter Preferences</span>
-                    <p className="text-[11px] text-[#8C8478]">Remembers fabric weight, thread count, and weave selections.</p>
+                    <span className="font-semibold text-sm text-[#F7F4EE]">2. Preferences Cookies</span>
+                    <p className="text-[11px] text-[#8C8478]">Remembers your filters, currency, and display choices.</p>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer shrink-0">
                     <input
@@ -227,7 +227,7 @@ export const CookieConsent: React.FC = () => {
                   </label>
                 </div>
                 <p className="text-[#B8B0A2] leading-relaxed">
-                  Enables the site to remember your tailored catalog viewing preferences (such as showing Men&rsquo;s Boski Silk or Women&rsquo;s Summer Lawn by default, active GSM filter sliders, and currency format).
+                  Helps the website remember your preferred settings, such as PKR or USD currency and your last selected fabric filters.
                 </p>
               </div>
 

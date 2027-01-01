@@ -96,7 +96,7 @@ export const AdminSettingsBackupsTab: React.FC<AdminSettingsBackupsTabProps> = (
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     await onSaveSettings(form);
-    showToast('Store settings saved & persisted to server.');
+    showToast('Settings saved.');
   };
 
   const handleCreateServerBackup = async () => {
@@ -105,10 +105,10 @@ export const AdminSettingsBackupsTab: React.FC<AdminSettingsBackupsTabProps> = (
       const res = await adminFetch('/api/admin/backups/create', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Backup failed');
-      showToast('Server backup snapshot persisted to disk.');
+      showToast('Backup saved on server.');
       await loadDiagnosticsAndBackups();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Backup creation failed');
+      showToast(err instanceof Error ? err.message : 'Could not create backup');
     } finally {
       setIsCreatingBackup(false);
     }
@@ -141,7 +141,7 @@ export const AdminSettingsBackupsTab: React.FC<AdminSettingsBackupsTabProps> = (
         <div className="flex items-center gap-2 border-b border-white/10 pb-3">
           <Settings className="w-4 h-4 text-[#D4AF37]" />
           <h3 className="font-serif text-lg font-bold text-[#F7F4EE]">
-            Store Settings, Wallets &amp; Courier Shipping
+            Website Settings, Payments &amp; Delivery
           </h3>
         </div>
 
@@ -256,7 +256,7 @@ export const AdminSettingsBackupsTab: React.FC<AdminSettingsBackupsTabProps> = (
             type="submit"
             className="px-6 py-2.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] font-bold uppercase tracking-wider transition-colors"
           >
-            Save Store Settings
+            Save Settings
           </button>
         </div>
       </form>
@@ -268,7 +268,7 @@ export const AdminSettingsBackupsTab: React.FC<AdminSettingsBackupsTabProps> = (
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#D4AF37]" />
               <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
-                Server Environment &amp; Readiness
+                Server Status &amp; Keys
               </h4>
             </div>
             <button
@@ -308,7 +308,7 @@ export const AdminSettingsBackupsTab: React.FC<AdminSettingsBackupsTabProps> = (
               </p>
             </div>
           ) : (
-            <p className="text-[#8C8478]">Loading server diagnostics...</p>
+            <p className="text-[#8C8478]">Loading server status...</p>
           )}
         </div>
 
@@ -342,7 +342,7 @@ export const AdminSettingsBackupsTab: React.FC<AdminSettingsBackupsTabProps> = (
           </div>
 
           {backups.length === 0 ? (
-            <p className="text-[#8C8478]">No disk snapshots created yet in this environment.</p>
+            <p className="text-[#8C8478]">No backups saved yet.</p>
           ) : (
             <div className="divide-y divide-white/10 max-h-44 overflow-y-auto">
               {backups.map((b) => (

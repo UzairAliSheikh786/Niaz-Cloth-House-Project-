@@ -318,20 +318,21 @@ export function createAdminAuthManager(store: PersistentStore) {
     const envConfigured = Boolean(cfg.adminUsername && cfg.adminPassword);
     const localAccount = store.getSnapshot().adminAccount;
     const configured = envConfigured || Boolean(localAccount);
+    const mfaEnabled = Boolean(getSecurityTargetReadonly()?.mfaEnabled);
     if (cfg.isProduction) {
       // Do not advertise setup windows or credential source details in production
       return {
         configured,
         needsSetup: false,
         envLocked: true,
-        mfaEnabled: envConfigured ? false : Boolean(localAccount?.mfaEnabled),
+        mfaEnabled,
       };
     }
     return {
       configured,
       needsSetup: !configured,
       envLocked: envConfigured,
-      mfaEnabled: envConfigured ? false : Boolean(localAccount?.mfaEnabled),
+      mfaEnabled,
     };
   }
 

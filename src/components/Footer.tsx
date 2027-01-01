@@ -25,8 +25,8 @@ export const Footer: React.FC = () => {
       const result = await subscribeNewsletter(trimmed, undefined, 'footer');
       setSubscribeNotice(
         result.alreadySubscribed
-          ? 'This address is already enrolled in The Heritage Registry.'
-          : 'Thank you for subscribing to Niaz Cloth House dispatches.'
+          ? 'This email is already signed up for updates.'
+          : 'Thank you for joining our email list.'
       );
       if (result.success) {
         setNewsletterEmail('');
@@ -45,13 +45,13 @@ export const Footer: React.FC = () => {
         <div className="border-b border-white/10 pb-12 mb-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8 min-w-0">
           <div className="min-w-0 w-full md:w-auto">
             <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-[#D4AF37] mb-2">
-              Private Dispatch
+              Updates &amp; Offers
             </p>
             <h3 className="font-serif text-2xl font-normal tracking-[0.04em] text-[#F7F4EE] mb-1 break-words">
-              Join The Heritage Registry
+              Get Updates on New Arrivals
             </h3>
             <p className="text-xs text-[#B8B0A2] font-normal break-words">
-              Seasonal unstitched releases, Shahi collection previews, and store announcements.
+              New seasonal fabrics, Shahi collection drops, and store offers.
             </p>
           </div>
 
@@ -95,7 +95,7 @@ export const Footer: React.FC = () => {
               </p>
             </div>
             <p className="text-[#B8B0A2] leading-relaxed font-normal break-words max-w-md">
-              Founded in 1970 by <span className="text-[#F7F4EE] font-medium">Haji Sh. Niaz Ahmed</span> in Paris Bazaar, Rawalpindi. We curate authentic unstitched designer lawn, embroidered 3-piece festive suits, and men&apos;s signature suiting including Pure Boski, Cotton Latha, Wash &amp; Wear, Khaddar, and Karandi.
+              Started in 1970 by <span className="text-[#F7F4EE] font-medium">Haji Sh. Niaz Ahmed</span> in Paris Bazaar, Rawalpindi. We sell original unstitched designer lawn, embroidered 3-piece festive suits, and men&apos;s fabrics including Pure Boski, Cotton Latha, Wash &amp; Wear, Khaddar, and Karandi.
             </p>
             <div className="pt-2 space-y-2.5 text-[#B8B0A2] min-w-0">
               <div className="flex items-start gap-2.5 min-w-0">
@@ -126,7 +126,7 @@ export const Footer: React.FC = () => {
           {/* Col 2: Women's Embroidered */}
           <div className="space-y-3.5 min-w-0">
             <h5 className="font-bold tracking-[0.18em] uppercase text-[#D4AF37] font-sans text-[11px] break-words">
-              Women&apos;s Edit
+              Women&apos;s Collection
             </h5>
             <ul className="space-y-2.5 text-[#B8B0A2] min-w-0">
               {WOMEN_EMBROIDERY_BRANDS.slice(0, 8).map((b) => (
@@ -184,22 +184,22 @@ export const Footer: React.FC = () => {
           {/* Col 4: Customer Care & Information */}
           <div className="space-y-3.5 min-w-0">
             <h5 className="font-bold tracking-[0.18em] uppercase text-[#D4AF37] font-sans text-[11px] break-words">
-              Client Services
+              Customer Support
             </h5>
             <ul className="space-y-2.5 text-[#B8B0A2] min-w-0">
               <li className="min-w-0">
                 <button type="button" onClick={() => navigateTo('track-order')} className="hover:text-[#D4AF37] font-medium text-[#F7F4EE] transition-colors text-left max-w-full break-words">
-                  Track Your Order
+                  Track Order
                 </button>
               </li>
               <li className="min-w-0">
                 <button type="button" onClick={() => navigateTo('location')} className="hover:text-[#D4AF37] transition-colors text-left max-w-full break-words">
-                  Visit Rawalpindi Store
+                  Visit Our Shop
                 </button>
               </li>
               <li className="min-w-0">
                 <button type="button" onClick={() => navigateTo('terms')} className="hover:text-[#D4AF37] transition-colors text-left max-w-full break-words">
-                  Shipping &amp; Nationwide COD
+                  Delivery &amp; Cash on Delivery
                 </button>
               </li>
               <li className="min-w-0">
@@ -214,7 +214,7 @@ export const Footer: React.FC = () => {
               </li>
               <li className="min-w-0">
                 <button type="button" onClick={() => navigateTo('admin')} className="hover:text-[#D4AF37] transition-colors text-left max-w-full break-words">
-                  Merchant Admin Portal
+                  Admin Panel
                 </button>
               </li>
               <li className="pt-2 min-w-0">
@@ -225,7 +225,7 @@ export const Footer: React.FC = () => {
                   className="inline-flex items-center gap-1.5 text-[#25D366] hover:text-[#42E07C] font-semibold max-w-full break-words"
                 >
                   <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span className="min-w-0 break-words">WhatsApp Concierge</span>
+                  <span className="min-w-0 break-words">WhatsApp Support</span>
                 </a>
               </li>
             </ul>

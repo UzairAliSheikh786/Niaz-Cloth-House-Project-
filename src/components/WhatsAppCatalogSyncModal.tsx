@@ -340,7 +340,7 @@ export const WhatsAppCatalogSyncModal: React.FC<WhatsAppCatalogSyncModalProps> =
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
             title: 'Niaz Cloth House — WhatsApp Business Catalog',
-            text: `Updated inventory catalog (${activeProducts.length} unstitched articles).`,
+            text: `Updated product list (${activeProducts.length} unstitched suits).`,
             files: [file],
           });
         } else {
@@ -386,7 +386,7 @@ export const WhatsAppCatalogSyncModal: React.FC<WhatsAppCatalogSyncModalProps> =
                 </span>
               </div>
               <h2 id="whatsapp-sync-title" className="font-serif text-base sm:text-lg font-bold text-[#F7F4EE] mt-0.5 break-words">
-                Sync Inventory to WhatsApp Business Catalog
+                Share Products to WhatsApp Business Catalog
               </h2>
             </div>
           </div>
@@ -624,7 +624,7 @@ export const WhatsAppCatalogSyncModal: React.FC<WhatsAppCatalogSyncModalProps> =
             ) : (
               <div className="space-y-2">
                 <label className="block text-xs font-bold uppercase tracking-wider text-[#F7F4EE]">
-                  2. Select Fabric Bolt
+                  2. Choose Product
                 </label>
                 <select
                   value={selectedSingleId}

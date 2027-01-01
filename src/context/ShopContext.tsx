@@ -13,6 +13,11 @@ import {
   DEFAULT_STORE_SETTINGS,
 } from '../types';
 import { INITIAL_PRODUCTS } from '../data/products';
+import {
+  type CartVariantKey,
+  removeCartItem,
+  updateCartItemQuantity,
+} from '../utils/cartVariants';
 import { db, auth } from '../firebase';
 import {
   doc,
@@ -116,8 +121,8 @@ interface ShopContextType {
       openDrawer?: boolean;
     }
   ) => void;
-  updateCartQuantity: (productId: string, quantity: number) => void;
-  removeFromCart: (productId: string) => void;
+  updateCartQuantity: (productId: string, quantity: number, variant?: CartVariantKey) => void;
+  removeFromCart: (productId: string, variant?: CartVariantKey) => void;
   clearCart: () => void;
   cartSubtotal: number;
   cartTotal: number;
@@ -433,7 +438,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (auth.currentUser?.emailVerified) {
         setDoc(doc(db, 'storeSettings', 'main'), mergedSnapshot, { merge: true }).catch(() => {});
       }
-      showToast('Store settings saved cleanly');
+      showToast('Settings saved');
     },
     [showToast, storeSettings]
   );
@@ -461,7 +466,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const updated = await preferenceStore.savePreferences(partial);
         setUserPreferences(updated);
-        showToast('Personalization preferences updated');
+        showToast('Preferences saved');
       } catch {
         setUserPreferences((prev) => ({ ...prev, ...partial }));
       }
@@ -525,6 +530,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (filters.collection === 'Stitched') {
               const isCouture =
                 p.collection === 'Stitched' ||
+                p.collection === 'Wedding & Formal' ||
                 p.collection === 'Bridal & Formal Soiree' ||
                 p.collection === 'Wedding & Festive Formals' ||
                 p.craftType === 'Embroidery';
@@ -833,7 +839,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 ironing: 'Medium heat inside-out.',
                 preservation: 'Store cool and dry.',
               },
-              heritageNotes: 'Curated at Niaz Cloth House, Paris Bazaar Rawalpindi.',
+              heritageNotes: 'Sold by Niaz Cloth House, Paris Bazaar Rawalpindi.',
             };
 
       const maxStock =
@@ -879,7 +885,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           },
         ];
       });
-      showToast(`Added ${quantity} × ${resolvedFullProduct.title} (${chosenColor}) to bag`);
+      showToast(`Added ${quantity} × ${resolvedFullProduct.title} (${chosenColor}) to cart`);
       if (options?.openDrawer !== false) {
         setIsCartOpen(true);
       }
@@ -888,28 +894,21 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const updateCartQuantity = useCallback(
-    (productId: string, quantity: number) => {
+    (productId: string, quantity: number, variant?: CartVariantKey) => {
       if (quantity <= 0) {
-        setCart((prev) => prev.filter((item) => item.product.id !== productId));
-        showToast('Removed item from shopping bag');
+        setCart((prev) => removeCartItem(prev, productId, variant));
+        showToast('Removed item from cart');
         return;
       }
-      setCart((prev) =>
-        prev.map((item) => {
-          if (item.product.id !== productId) return item;
-          const cap =
-            typeof item.product.stockQuantity === 'number' ? item.product.stockQuantity : 25;
-          return { ...item, quantity: Math.min(Math.max(1, quantity), Math.max(1, cap)) };
-        })
-      );
+      setCart((prev) => updateCartItemQuantity(prev, productId, quantity, variant));
     },
     [showToast]
   );
 
   const removeFromCart = useCallback(
-    (productId: string) => {
-      setCart((prev) => prev.filter((item) => item.product.id !== productId));
-      showToast('Removed item from shopping bag');
+    (productId: string, variant?: CartVariantKey) => {
+      setCart((prev) => removeCartItem(prev, productId, variant));
+      showToast('Removed item from cart');
     },
     [showToast]
   );
@@ -995,7 +994,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           clearCart();
           setIsCartOpen(false);
-          showToast(`Order ${verifiedOrder.id} registered cleanly!`);
+          showToast(`Order ${verifiedOrder.id} placed!`);
           return verifiedOrder;
         } catch (err) {
           // If it was an explicit server validation/stock/gateway rejection, throw straight to Checkout UI
@@ -1056,7 +1055,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setOrders((prev) => [offlineOrder, ...prev]);
       clearCart();
       setIsCartOpen(false);
-      showToast(`Offline queued (${offlineOrderId}) — awaits internet reconnection to confirm.`);
+      showToast(`Order saved (${offlineOrderId}) — will send once internet is back.`);
       return offlineOrder;
     },
     [
@@ -1082,7 +1081,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
         throw new Error(
-          data?.message || data?.error || 'Order could not be verified. Check your Order ID and phone.'
+          data?.message || data?.error || 'Could not find that order. Please check your Order ID and phone number.'
         );
       }
       return data as OrderTrackingResponse;
@@ -1133,7 +1132,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const createManualOrder = useCallback(
     async (order: Order): Promise<Order> => {
       if (!hasInMemoryAdminSession()) {
-        throw new Error('Administrator sign-in is required to record counter/phone orders.');
+        throw new Error('Please log in as admin to add phone or shop orders.');
       }
 
       const payload = {
@@ -1163,7 +1162,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const savedOrder = data.order as Order;
       setOrders((prev) => [savedOrder, ...prev.filter((o) => o.id !== savedOrder.id)]);
       void refreshCatalogFromServer();
-      showToast(`Manual order ${savedOrder.id} recorded & stock deducted.`);
+      showToast(`Order ${savedOrder.id} added and stock updated.`);
       return savedOrder;
     },
     [refreshCatalogFromServer, showToast]
@@ -1187,7 +1186,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProducts((prev) => [savedProduct, ...prev.filter((p) => p.id !== savedProduct.id)]);
       invalidateProductCaches(savedProduct.id);
       primeProductDetailCache(savedProduct);
-      showToast(`Added "${savedProduct.title}" to inventory`);
+      showToast(`Added "${savedProduct.title}"`);
     },
     [showToast]
   );
@@ -1233,8 +1232,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       invalidateProductCaches(savedProduct.id);
       showToast(
         archived
-          ? `"${savedProduct.title}" archived from storefront`
-          : `"${savedProduct.title}" restored to storefront`
+          ? `"${savedProduct.title}" hidden from store`
+          : `"${savedProduct.title}" is now visible on store`
       );
       return savedProduct;
     },
@@ -1251,7 +1250,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const resetDefaultCatalog = useCallback(() => {
     invalidateProductCaches();
     setProducts(INITIAL_PRODUCTS);
-    showToast('Catalog reset to heritage baseline');
+    showToast('Products reset to default list');
   }, [showToast]);
 
   const generateWhatsAppOrderUrl = useCallback(
@@ -1292,7 +1291,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
       }
 
-      lines.push('', 'Please confirm fabric bolt availability and dispatch timing.');
+      lines.push('', 'Please confirm availability and delivery time.');
       const message = encodeURIComponent(lines.filter(Boolean).join('\n'));
       return `https://wa.me/${phoneNumber}?text=${message}`;
     },

@@ -88,7 +88,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
     }
     const chosen = products.find((p) => p.id === manualForm.productId) || products[0];
     if (!chosen) {
-      showToast('Select a fabric article.');
+      showToast('Please select a product.');
       return;
     }
     const subtotal = chosen.price * Math.max(1, manualForm.quantity);
@@ -124,7 +124,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
         paymentMethod: 'Cash on Delivery',
       });
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to record manual order.');
+      showToast(err instanceof Error ? err.message : 'Could not add order.');
     }
   };
 
@@ -150,7 +150,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
             className="px-4 py-2 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            <span>Record Counter / Phone Order</span>
+            <span>Add Phone / Shop Order</span>
           </button>
         </div>
 
@@ -330,13 +330,13 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                     className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#D4AF37] hover:underline"
                   >
                     {isAuditOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                    <span>Order Audit Timeline ({order.auditEvents?.length ?? 0} events)</span>
+                    <span>Order History ({order.auditEvents?.length ?? 0} updates)</span>
                   </button>
 
                   {isAuditOpen && (
                     <div className="mt-2 p-3 bg-[#121216] border border-white/10 space-y-1.5 text-[11px] text-[#B8B0A2]">
                       {(order.auditEvents || []).length === 0 ? (
-                        <p className="text-[#8C8478]">No transition events logged yet.</p>
+                        <p className="text-[#8C8478]">No status updates yet.</p>
                       ) : (
                         (order.auditEvents || []).map((ev) => (
                           <div key={ev.id} className="flex items-center justify-between gap-2">
@@ -368,7 +368,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-serif text-lg font-bold text-[#F7F4EE]">
-                Record Phone / Counter Order
+                Add Phone / Shop Order
               </h3>
               <button
                 type="button"
@@ -401,7 +401,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block font-semibold text-[#B8B0A2] mb-1">Fabric Article</label>
+                <label className="block font-semibold text-[#B8B0A2] mb-1">Product</label>
                 <select
                   value={manualForm.productId}
                   onChange={(e) => setManualForm({ ...manualForm, productId: e.target.value })}

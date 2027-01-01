@@ -350,14 +350,14 @@ export const SilkWeaveHeroCanvas: React.FC<SilkWeaveHeroCanvasProps> = ({ onExpl
         <div className="max-w-xl min-w-0">
           <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 bg-black/60 backdrop-blur-md border border-[#D4AF37]/30 text-[#D4AF37] text-[10px] sm:text-xs font-sans tracking-[0.18em] sm:tracking-[0.25em] uppercase font-bold mb-3 shadow-lg max-w-full">
             <Compass className="w-3.5 h-3.5 shrink-0" />
-            <span>Interactive 3D Textile Atelier</span>
+            <span>Interactive 3D Fabric View</span>
           </div>
           <h2 className="font-serif text-2xl sm:text-5xl lg:text-6xl text-white font-normal tracking-tight leading-[1.08] drop-shadow-md break-words">
-            Tactile Silk &amp; <br />
-            <span className="italic font-light text-[#D4AF37]">Woven Motion</span>
+            Soft Silk &amp; <br />
+            <span className="italic font-light text-[#D4AF37]">Natural Fall</span>
           </h2>
           <p className="text-xs sm:text-sm text-neutral-300 font-sans font-light mt-2.5 max-w-md leading-relaxed drop-shadow-sm">
-            Drag to ripple the pure unstitched drape. Experience authentic Pakistani mill fiber density, gold thread sheen, and selvedge kinematics in real-time 3D.
+            Drag to move the unstitched fabric and see how the weave, shine, and soft fall look in real time.
           </p>
         </div>
 
@@ -367,7 +367,7 @@ export const SilkWeaveHeroCanvas: React.FC<SilkWeaveHeroCanvasProps> = ({ onExpl
               onClick={onExploreCatalog}
               className="pointer-events-auto px-4 py-2 sm:px-5 sm:py-2.5 bg-white/10 hover:bg-white text-white hover:text-black border border-white/30 text-[10px] sm:text-xs font-sans font-bold tracking-[0.16em] sm:tracking-[0.2em] uppercase transition-all shadow-md active:scale-95 inline-flex items-center gap-2"
             >
-              <span>Enter Boutique</span>
+              <span>View Collection</span>
             </button>
           </div>
         )}

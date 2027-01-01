@@ -86,7 +86,7 @@ export const AdminPaymentsRefundsTab: React.FC<AdminPaymentsRefundsTabProps> = (
         setDiscountPercent(data.capabilities.advancePaymentDiscount.percent === 5 ? 5 : 3);
       }
     } catch {
-      showToast('Failed to load payment ledger.');
+      showToast('Could not load payments.');
     } finally {
       setLoading(false);
     }
@@ -252,10 +252,10 @@ export const AdminPaymentsRefundsTab: React.FC<AdminPaymentsRefundsTabProps> = (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-serif text-lg font-bold text-[#F7F4EE]">
-              Payments Ledger, Reconciliation &amp; Refunds
+              Payments &amp; Refunds
             </h3>
             <p className="text-xs text-[#B8B0A2]">
-              Server-verified Easypaisa REST v4, JazzCash MWALLET v2.0, reconciliation checks, SMS delivery logs, and capped refunds.
+              Verify Easypaisa and JazzCash payments, check amounts received, view SMS updates, and issue refunds.
             </p>
           </div>
           <button
@@ -264,7 +264,7 @@ export const AdminPaymentsRefundsTab: React.FC<AdminPaymentsRefundsTabProps> = (
             className="px-3.5 py-2 bg-[#14141A] border border-white/15 hover:border-[#D4AF37]/50 hover:bg-[#1C1C24] text-[#F7F4EE] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-[#D4AF37] ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh Ledger</span>
+            <span>Refresh</span>
           </button>
         </div>
 
@@ -308,10 +308,10 @@ export const AdminPaymentsRefundsTab: React.FC<AdminPaymentsRefundsTabProps> = (
           <div className="flex items-start gap-2.5 p-3 bg-[#14141A] border border-[#D4AF37]/40 text-xs text-[#E8D5A7]">
             <AlertTriangle className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
             <span>
-              <strong className="text-[#F7F4EE]">Live payments are not yet configured.</strong>{' '}
+              <strong className="text-[#F7F4EE]">Live online payments are not turned on yet.</strong>{' '}
               {epReady || jcReady
-                ? 'Configured gateways are running in sandbox mode. Switch EASYPAISA_ENV / JAZZCASH_ENV to "production" with live merchant keys when ready.'
-                : 'The storefront remains fully operational with Cash on Delivery, manual TID verification, Bank Transfer, and WhatsApp Direct until official Easypaisa and JazzCash credentials are supplied.'}
+                ? 'Configured gateways are in test (sandbox) mode. Switch to production with live merchant keys when ready.'
+                : 'Your shop is ready with Cash on Delivery, manual TID check, Bank Transfer, and WhatsApp orders until Easypaisa and JazzCash keys are added.'}
             </span>
           </div>
         )}
@@ -324,10 +324,10 @@ export const AdminPaymentsRefundsTab: React.FC<AdminPaymentsRefundsTabProps> = (
             <Percent className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" />
             <div>
               <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
-                Advance Online Payment Discount
+                Advance Payment Discount
               </h4>
               <p className="text-[11px] text-[#B8B0A2]">
-                Calculated strictly on the server on eligible product subtotal before delivery charges. Applies only to API-verified Easypaisa &amp; JazzCash payments — manual TID transfers, COD, and Bank Transfer always receive 0%.
+                Calculated on product subtotal before delivery charges. Applies only to verified Easypaisa &amp; JazzCash online payments — manual TID transfers, COD, and Bank Transfer get 0%.
               </p>
             </div>
           </div>
@@ -387,7 +387,7 @@ export const AdminPaymentsRefundsTab: React.FC<AdminPaymentsRefundsTabProps> = (
       {summary && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
           <div className="bg-[#0E0E13] border border-white/10 p-4">
-            <span className="text-[10px] uppercase tracking-wider text-[#B8B0A2] block">Settled Volume</span>
+            <span className="text-[10px] uppercase tracking-wider text-[#B8B0A2] block">Paid Total</span>
             <strong className="font-mono text-lg text-emerald-300 block mt-1">{formatPKR(summary.settledVolumePkr)}</strong>
             <span className="text-[11px] text-[#8C8478]">{summary.settledCount} paid</span>
           </div>
@@ -422,7 +422,7 @@ export const AdminPaymentsRefundsTab: React.FC<AdminPaymentsRefundsTabProps> = (
           <div className="flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-[#D4AF37]" />
             <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
-              Payment Transactions ({filteredTx.length})
+              Payments ({filteredTx.length})
             </h4>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -699,10 +699,10 @@ export const AdminPaymentsRefundsTab: React.FC<AdminPaymentsRefundsTabProps> = (
                         <tr className="bg-[#121216]/80">
                           <td colSpan={7} className="px-4 py-3 text-[11px] text-[#B8B0A2]">
                             <p className="font-semibold text-[#D4AF37] uppercase tracking-wider text-[10px] mb-1.5">
-                              Payment &amp; Order Audit Trail · {tx.orderId}
+                              Payment &amp; Order History · {tx.orderId}
                             </p>
                             {orderAudit.length === 0 ? (
-                              <p className="text-[#8C8478]">No audit events recorded yet for this order.</p>
+                              <p className="text-[#8C8478]">No updates saved yet for this order.</p>
                             ) : (
                               <div className="space-y-1">
                                 {orderAudit.map((ev) => (
@@ -787,10 +787,10 @@ export const AdminPaymentsRefundsTab: React.FC<AdminPaymentsRefundsTabProps> = (
 
         <div className="lg:col-span-7 bg-[#0E0E13] border border-white/10 p-5 space-y-3">
           <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
-            Recorded Refunds ({refunds.length})
+            Refunds ({refunds.length})
           </h4>
           {refunds.length === 0 ? (
-            <p className="text-xs text-[#8C8478] py-6 text-center">No refunds recorded.</p>
+            <p className="text-xs text-[#8C8478] py-6 text-center">No refunds yet.</p>
           ) : (
             <div className="divide-y divide-white/10 text-xs max-h-64 overflow-y-auto">
               {refunds.map((rf) => (
@@ -843,12 +843,12 @@ export const AdminPaymentsRefundsTab: React.FC<AdminPaymentsRefundsTabProps> = (
         <div className="flex items-center gap-2 border-b border-white/10 pb-2.5">
           <MessageSquare className="w-4 h-4 text-[#D4AF37]" />
           <h4 className="font-serif text-base font-bold text-[#F7F4EE]">
-            Payment SMS Notification Log ({smsLogs.length})
+            SMS Updates ({smsLogs.length})
           </h4>
         </div>
         {smsLogs.length === 0 ? (
           <p className="text-xs text-[#8C8478] py-4 text-center">
-            No SMS notifications attempted yet. Verified payment confirmations appear here automatically.
+            No SMS messages sent yet. Confirmed payment texts will appear here.
           </p>
         ) : (
           <div className="divide-y divide-white/10 text-xs max-h-56 overflow-y-auto">

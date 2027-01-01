@@ -76,13 +76,13 @@ export const LocationPage: React.FC = () => {
             <div>
               <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37] mb-2">
                 <MapPin className="w-3.5 h-3.5" />
-                <span>Historic Paris Bazaar · Rawalpindi · Est. 1970</span>
+                <span>Paris Bazaar · Rawalpindi · Est. 1970</span>
               </div>
               <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#F7F4EE] tracking-tight">
                 Visit Niaz Cloth House
               </h1>
               <p className="text-xs sm:text-sm text-[#B8B0A2] font-sans mt-2 max-w-2xl leading-relaxed">
-                Step inside our flagship cloth house founded in 1970 by Haji Sh. Niaz Ahmed. Inspect authentic Chinese Boski bolts, Wash and Wear Suiting, and Ladies, Gents &amp; Children cloth variety in person at Shop # 166-C.
+                Visit our family cloth shop started in 1970 by Haji Sh. Niaz Ahmed. See and feel genuine Chinese Boski, Wash and Wear suiting, and women’s, men’s, and children’s fabrics in person at Shop # 166-C.
               </p>
             </div>
 
@@ -93,7 +93,7 @@ export const LocationPage: React.FC = () => {
                 className="px-4 py-2.5 bg-[#0E0E13] hover:bg-[#1C1C24] text-[#F7F4EE] border border-[#D4AF37]/40 hover:border-[#D4AF37] text-xs font-semibold uppercase tracking-[0.12em] flex items-center gap-1.5 transition-colors"
               >
                 <Compass className="w-3.5 h-3.5 text-[#D4AF37]" />
-                <span>Live Route &amp; Places Agent</span>
+                <span>Directions &amp; Nearby Places</span>
               </button>
 
               <button
@@ -154,11 +154,11 @@ export const LocationPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6 text-xs">
             <div className="bg-[#0E0E13] p-4 border border-white/10 space-y-1">
               <span className="text-[10px] uppercase tracking-[0.14em] text-[#8C8478] font-semibold block">
-                Founder Legacy
+                Founder
               </span>
               <p className="font-semibold text-sm text-[#F7F4EE]">{founderName}</p>
               <p className="text-[11px] text-[#E8D5A7] font-medium">
-                Managed by His Sons (Name Unchanged)
+                Run by His Sons
               </p>
               <a href="tel:03346565636" className="text-xs font-mono font-semibold text-[#F7F4EE] hover:text-[#D4AF37] hover:underline flex items-center gap-1 pt-0.5">
                 <Phone className="w-3.5 h-3.5 text-[#D4AF37]" />
@@ -245,7 +245,7 @@ export const LocationPage: React.FC = () => {
                 {/* Solid Floating Map Label Badge */}
                 <div className="absolute top-3 left-3 bg-[#0B0B0F] text-[#F7F4EE] p-2.5 border border-[#D4AF37]/50 max-w-xs pointer-events-none">
                   <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#D4AF37]">
-                    Flagship Shop # 166-C
+                    Shop # 166-C
                   </div>
                   <div className="font-serif text-xs font-semibold truncate">
                     Niaz Cloth House Since 1970
@@ -309,7 +309,7 @@ export const LocationPage: React.FC = () => {
               >
                 <div className="flex items-center justify-between text-[#D4AF37] mb-2">
                   <Phone className="w-4 h-4" />
-                  <span className="text-[10px] uppercase tracking-[0.14em] font-semibold">Management Desk</span>
+                  <span className="text-[10px] uppercase tracking-[0.14em] font-semibold">Call Shop</span>
                 </div>
                 <div>
                   <h4 className="font-serif text-sm font-semibold text-[#F7F4EE]">{proprietorPhone}</h4>
@@ -325,11 +325,11 @@ export const LocationPage: React.FC = () => {
               >
                 <div className="flex items-center justify-between text-[#25D366] mb-2">
                   <MessageCircle className="w-4 h-4" />
-                  <span className="text-[10px] uppercase tracking-[0.14em] font-semibold">WhatsApp Desk</span>
+                  <span className="text-[10px] uppercase tracking-[0.14em] font-semibold">WhatsApp</span>
                 </div>
                 <div>
                   <h4 className="font-serif text-sm font-semibold text-[#F7F4EE]">{storeWhatsApp}</h4>
-                  <p className="text-[11px] text-[#B8B0A2] mt-0.5">Instant fabric photos &amp; orders</p>
+                  <p className="text-[11px] text-[#B8B0A2] mt-0.5">Fabric photos &amp; orders</p>
                 </div>
               </a>
             </div>
@@ -347,7 +347,7 @@ export const LocationPage: React.FC = () => {
                     1. By Metro Bus Transit:
                   </strong>
                   <p className="leading-relaxed">
-                    Disembark at <strong className="text-[#F7F4EE]">Committee Chowk Metro Station</strong>. Walk towards Moti Bazar gate (5 minutes). Enter Paris Bazaar textile lane — <strong className="text-[#F7F4EE]">Shop # 166-C</strong> is situated centrally with prominent heritage Urdu signboards.
+                    Get off at <strong className="text-[#F7F4EE]">Committee Chowk Metro Station</strong>. Walk towards the Moti Bazar gate (about 5 minutes). Enter Paris Bazaar — <strong className="text-[#F7F4EE]">Shop # 166-C</strong> is in the center with clear Urdu signboards.
                   </p>
                 </div>
 
@@ -356,7 +356,7 @@ export const LocationPage: React.FC = () => {
                     2. By Car, Uber, or Yango:
                   </strong>
                   <p className="leading-relaxed">
-                    Set drop-off at <strong className="text-[#F7F4EE]">Liaquat Road / Committee Chowk Entrance</strong> or <strong className="text-[#F7F4EE]">Moti Bazar Chowk</strong>. Valet/public vehicle parking is accessible adjacent to Committee Chowk Plaza.
+                    Set drop-off at <strong className="text-[#F7F4EE]">Liaquat Road / Committee Chowk Entrance</strong> or <strong className="text-[#F7F4EE]">Moti Bazar Chowk</strong>. Parking is available next to Committee Chowk Plaza.
                   </p>
                 </div>
 
@@ -365,7 +365,7 @@ export const LocationPage: React.FC = () => {
                     3. Landmark Recognition:
                   </strong>
                   <p className="leading-relaxed">
-                    Ask any Paris Bazaar shopkeeper for <em>&ldquo;Haji Sh. Niaz Ahmed Cloth House (Dukaan No. 166-C)&rdquo;</em>. Our establishment has been operating at this exact location since 1970.
+                    Ask any Paris Bazaar shopkeeper for <em>&ldquo;Haji Sh. Niaz Ahmed Cloth House (Dukaan No. 166-C)&rdquo;</em>. Our shop has been at this same address since 1970.
                   </p>
                 </div>
               </div>
@@ -477,7 +477,7 @@ export const LocationPage: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap justify-between items-center gap-2">
                     <span className="text-[#B8B0A2]">Website Orders:</span>
-                    <span className="font-medium text-[#F7F4EE]">Dispatch cutoff at 9:00 PM</span>
+                    <span className="font-medium text-[#F7F4EE]">Same-day order cutoff: 9:00 PM</span>
                   </div>
                 </div>
               </div>
@@ -486,13 +486,13 @@ export const LocationPage: React.FC = () => {
             <div className="bg-[#0B0B0F] border border-[#D4AF37]/30 p-5 space-y-3 text-xs">
               <div className="flex items-center gap-2 text-[#D4AF37] font-semibold text-xs uppercase tracking-[0.1em]">
                 <Sparkles className="w-4 h-4 shrink-0" />
-                <span>What Awaits You at Paris Bazaar</span>
+                <span>In-Store Services</span>
               </div>
               <ul className="space-y-1.5 text-[#C8C0B2] list-disc list-inside leading-relaxed">
-                <li>Touch and drape all 8, 10, and 6-pound pure Chinese Boski bolts.</li>
-                <li>Feel the weight and premium hand of authentic Boski silk and Wash and Wear bolts.</li>
-                <li>Custom unstitched cuts tailored to individual height and width preferences.</li>
-                <li>Complimentary traditional Kahwa &amp; cold refreshment for visiting families.</li>
+                <li>See and feel all 6, 8, and 10-pound pure Chinese Boski rolls.</li>
+                <li>Check the weight and feel of real Boski silk and Wash and Wear fabrics.</li>
+                <li>Get fabric cut to the exact length you need.</li>
+                <li>Free Kahwa &amp; cold drinks for visiting families.</li>
               </ul>
             </div>
 
@@ -504,10 +504,10 @@ export const LocationPage: React.FC = () => {
                 </span>
               </div>
               <div className="space-y-1.5 text-[11px] text-[#B8B0A2]">
-                <p><strong className="text-[#F7F4EE]">Legal Trade Name:</strong> Niaz Cloth House</p>
-                <p><strong className="text-[#F7F4EE]">Founding Legacy:</strong> Haji Sh. Niaz Ahmed · Stewarded by His Sons (Name Unchanged)</p>
-                <p><strong className="text-[#F7F4EE]">Registered Address:</strong> Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi, Punjab 46000</p>
-                <p><strong className="text-[#F7F4EE]">Contact Desk:</strong> 0334-6565636 · info@niazcloth.ai.studio</p>
+                <p><strong className="text-[#F7F4EE]">Business Name:</strong> Niaz Cloth House</p>
+                <p><strong className="text-[#F7F4EE]">Founded By:</strong> Haji Sh. Niaz Ahmed · Run by His Sons</p>
+                <p><strong className="text-[#F7F4EE]">Shop Address:</strong> Shop # 166-C, Paris Bazaar, Moti Bazar, Committee Chowk, Rawalpindi, Punjab 46000</p>
+                <p><strong className="text-[#F7F4EE]">Contact:</strong> 0334-6565636 · info@niazcloth.ai.studio</p>
               </div>
               <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <button

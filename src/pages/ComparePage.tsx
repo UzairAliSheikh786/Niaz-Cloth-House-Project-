@@ -43,10 +43,10 @@ export const ComparePage: React.FC = () => {
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
           <div>
             <p className="text-[11px] uppercase tracking-[0.22em] text-[#D4AF37] font-semibold">
-              Side-by-Side Textile Comparison
+              Side-by-Side Comparison
             </p>
             <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F7F4EE] mt-1 tracking-tight">
-              Compare Unstitched Fabrics
+              Compare Fabrics
             </h1>
           </div>
           <a
@@ -58,7 +58,7 @@ export const ComparePage: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#B8B0A2] hover:text-[#D4AF37] transition-colors"
           >
             <ArrowLeft className="w-4 h-4 text-[#D4AF37]" />
-            <span>Back to Catalog</span>
+            <span>Back to Shop</span>
           </a>
         </div>
 
@@ -151,7 +151,7 @@ export const ComparePage: React.FC = () => {
                 ))}
               </tr>
               <tr>
-                <td className="p-4 font-semibold text-[#C8C0B2]">Bolt Width</td>
+                <td className="p-4 font-semibold text-[#C8C0B2]">Fabric Width</td>
                 {selectedProducts.map((p) => (
                   <td key={p.id} className="p-4 text-[#F7F4EE]">{p.cutDetails?.width || '—'}</td>
                 ))}
@@ -205,7 +205,7 @@ export const ComparePage: React.FC = () => {
                       className="px-4 py-2 bg-[#D4AF37] hover:bg-[#E5C158] disabled:opacity-40 text-[#060608] text-[11px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition-colors"
                     >
                       <ShoppingBag className="w-3.5 h-3.5" />
-                      <span>{p.inStock ? 'Add to Bag' : 'Sold Out'}</span>
+                      <span>{p.inStock ? 'Add to Cart' : 'Out of Stock'}</span>
                     </button>
                   </td>
                 ))}

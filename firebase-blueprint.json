@@ -294,7 +294,7 @@
     },
     "/orders/{orderId}": {
       "schema": "Order",
-      "description": "Customer unstitched orders accessible only by authenticated owner or admin"
+      "description": "Customer unstitched orders — read-only for authenticated owner or admin; all client-side create, update, and delete operations denied (server-authoritative API only)"
     },
     "/reviews/{reviewId}": {
       "schema": "Review",

@@ -35,7 +35,7 @@ export const PRESET_FABRIC_IMAGES = [
   { label: "Men's Executive Wash & Wear / Cotton", url: '/images/product_mens_latha_cotton_1791569254348.jpg' },
   { label: 'Authentic Unstitched Rolls (Paris Bazaar)', url: '/images/heritage_unstitched_rolls_1791658049901.jpg' },
   { label: 'Boutique Fabric Wall', url: '/images/khaadi_unstitched_palace_1791658025090.jpg' },
-  { label: 'Niaz 1970 Master Heritage Fabric', url: '/images/hero_niaz_luxury_fabric_1791569218384.jpg' },
+  { label: 'Classic Niaz Cloth House Fabric', url: '/images/hero_niaz_luxury_fabric_1791569218384.jpg' },
 ];
 
 interface AdminInventoryTabProps {
@@ -54,7 +54,7 @@ const DEFAULT_NEW_PRODUCT: Partial<Product> = {
   title: '',
   gender: 'Men',
   fabric: 'Boski',
-  collection: 'Royal Heirloom Men',
+  collection: 'Men’s Pure Silk',
   season: 'All Season',
   price: 15000,
   costPrice: 10200,
@@ -66,7 +66,7 @@ const DEFAULT_NEW_PRODUCT: Partial<Product> = {
   rating: 5.0,
   reviewsCount: 1,
   primaryImage: '/images/product_mens_pure_boski_1791569243386.jpg',
-  description: 'Master unstitched Pakistani fabric cut.',
+  description: 'Quality unstitched Pakistani fabric suit.',
   cutDetails: { length: '4.5 Standard Meters', width: '54 Inches (Double Width)' },
   weightGrade: '8-Pound Heavy Drape',
   fabricWeight: 'Heavy Weight (220 GSM)',
@@ -83,7 +83,7 @@ const DEFAULT_NEW_PRODUCT: Partial<Product> = {
     ironing: 'Steam iron inside out.',
     preservation: 'Keep in muslin cover.',
   },
-  heritageNotes: 'Hand-inspected by master artisans at Paris Bazaar.',
+  heritageNotes: 'Checked by hand at our Paris Bazaar shop.',
 };
 
 export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
@@ -172,7 +172,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
             galleryImages: gallery.includes(data.url) ? gallery : [data.url, ...gallery],
           }));
         }
-        showToast('Fabric photograph verified and saved to /images/');
+        showToast('Photo uploaded and saved.');
       } catch (err: unknown) {
         showToast(err instanceof Error ? err.message : 'Image upload failed');
       } finally {
@@ -197,7 +197,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '')}-${Date.now().toString().slice(-3)}`,
       title: newProductForm.title.trim(),
-      subtitle: newProductForm.subtitle?.trim() || 'Unstitched Luxury Collection',
+      subtitle: newProductForm.subtitle?.trim() || 'Unstitched Suit Collection',
       gender: (newProductForm.gender as Gender) || 'Men',
       fabric: (newProductForm.fabric as FabricType) || 'Boski',
       brand:
@@ -206,7 +206,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
       craftType:
         newProductForm.craftType ||
         (newProductForm.gender === 'Women' ? 'Embroidery' : 'Plain / Solid'),
-      collection: newProductForm.collection || 'Royal Heirloom',
+      collection: newProductForm.collection || 'Men’s Pure Silk',
       season: newProductForm.season || 'All Season',
       price: Number(newProductForm.price),
       originalPrice: newProductForm.originalPrice ? Number(newProductForm.originalPrice) : undefined,
@@ -239,7 +239,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
       color: newProductForm.color || 'Ivory Cream',
       colorHex: newProductForm.colorHex || '#FAF8F3',
       care: newProductForm.care || DEFAULT_NEW_PRODUCT.care!,
-      heritageNotes: newProductForm.heritageNotes || 'Archived since 1970.',
+      heritageNotes: newProductForm.heritageNotes || 'Sold by Niaz Cloth House since 1970.',
     };
 
     try {
@@ -247,7 +247,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
       setNewProductForm(DEFAULT_NEW_PRODUCT);
       setIsAddModalOpen(false);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to create fabric article.');
+      showToast(err instanceof Error ? err.message : 'Could not add product.');
     }
   };
 
@@ -262,7 +262,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
       });
       setEditingProduct(null);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to update fabric article.');
+      showToast(err instanceof Error ? err.message : 'Could not update product.');
     }
   };
 
@@ -327,7 +327,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
           className="px-4 py-2.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Fabric Article</span>
+          <span>Add Product</span>
         </button>
       </div>
 
@@ -336,11 +336,11 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
         <table className="w-full text-left text-xs min-w-[780px]">
           <thead className="bg-[#121216] border-b border-white/10 text-[10px] uppercase tracking-wider text-[#B8B0A2]">
             <tr>
-              <th className="py-3 px-3">Fabric Article</th>
-              <th className="py-3 px-3">Dept / Mill</th>
-              <th className="py-3 px-3">Selling Price</th>
-              <th className="py-3 px-3">Stock Qty</th>
-              <th className="py-3 px-3">Visibility</th>
+              <th className="py-3 px-3">Product</th>
+              <th className="py-3 px-3">Category / Brand</th>
+              <th className="py-3 px-3">Price</th>
+              <th className="py-3 px-3">Stock</th>
+              <th className="py-3 px-3">Status</th>
               <th className="py-3 px-3 text-right">Actions</th>
             </tr>
           </thead>
@@ -391,7 +391,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                   <div className="flex flex-wrap gap-1">
                     {item.archived && (
                       <span className="px-1.5 py-0.5 bg-red-500/20 text-red-300 border border-red-500/35 font-semibold">
-                        Archived
+                        Hidden
                       </span>
                     )}
                     {item.featured && (
@@ -420,7 +420,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                       type="button"
                       onClick={() => onOpenPushForProduct(item, 'new_arrival')}
                       className="p-1.5 border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/15 transition-colors"
-                      title="Create FCM Push Campaign"
+                      title="Send product alert message"
                     >
                       <BellRing className="w-3.5 h-3.5" />
                     </button>
@@ -443,7 +443,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                           }
                         }}
                         className="p-1.5 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/15 transition-colors"
-                        title="Restore article to storefront"
+                        title="Show product on store"
                       >
                         <ArchiveRestore className="w-3.5 h-3.5" />
                       </button>
@@ -452,7 +452,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                         type="button"
                         onClick={() => setProductToDelete(item)}
                         className="p-1.5 border border-red-500/30 text-red-300 hover:bg-red-500/15 transition-colors"
-                        title="Archive product from storefront"
+                        title="Hide product from store"
                       >
                         <Archive className="w-3.5 h-3.5" />
                       </button>
@@ -476,7 +476,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
               <div className="flex items-center gap-2">
                 <Package className="w-4 h-4 text-[#D4AF37]" />
                 <h3 className="font-serif text-lg font-bold text-[#F7F4EE]">
-                  {editingProduct ? `Edit Fabric: ${editingProduct.title}` : 'Add New Unstitched Fabric'}
+                  {editingProduct ? `Edit Product: ${editingProduct.title}` : 'Add Product'}
                 </h3>
               </div>
               <button
@@ -696,7 +696,7 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                       type="submit"
                       className="px-5 py-2 bg-[#D4AF37] hover:bg-[#E5C158] text-[#060608] font-bold uppercase tracking-wider transition-colors"
                     >
-                      {editingProduct ? 'Save Changes' : 'Create Product'}
+                      {editingProduct ? 'Save Changes' : 'Add Product'}
                     </button>
                   </div>
                 </>
@@ -706,13 +706,13 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
         </div>
       )}
 
-      {/* Archive Confirmation */}
+      {/* Hide Confirmation */}
       {productToDelete && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[#0E0E13] border border-white/15 max-w-md w-full p-6 space-y-4 text-xs text-[#F7F4EE] shadow-2xl">
-            <h4 className="font-serif text-lg font-bold text-[#F7F4EE]">Archive Fabric Article?</h4>
+            <h4 className="font-serif text-lg font-bold text-[#F7F4EE]">Hide This Product?</h4>
             <p className="text-[#B8B0A2]">
-              <strong className="text-[#F7F4EE]">{productToDelete.title}</strong> will be hidden from the live storefront and kept safely in your archive (historical orders preserved). You can restore it anytime.
+              <strong className="text-[#F7F4EE]">{productToDelete.title}</strong> will be hidden from the store, while past orders remain saved. You can show it again anytime.
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -729,13 +729,13 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                     ? Promise.resolve(onArchiveProduct(productToDelete.id, true))
                     : Promise.resolve(onDeleteProduct(productToDelete.id));
                   void action.catch((err: unknown) =>
-                    showToast(err instanceof Error ? err.message : 'Archive failed')
+                    showToast(err instanceof Error ? err.message : 'Could not hide product')
                   );
                   setProductToDelete(null);
                 }}
                 className="px-4 py-2 bg-red-600 hover:bg-red-500 text-[#F7F4EE] font-bold"
               >
-                Archive Article
+                Hide Product
               </button>
             </div>
           </div>

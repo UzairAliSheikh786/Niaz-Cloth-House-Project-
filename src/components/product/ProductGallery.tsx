@@ -25,15 +25,15 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#F7F4EE]">
-            Fabric Presentation
+            Product Photos
           </span>
           <span className="text-[11px] text-[#D4AF37] font-medium">
-            {product.gender === 'Women' ? '3-Piece Unstitched Ensemble' : "Men's Unstitched Suiting"}
+            {product.gender === 'Women' ? '3-Piece Unstitched Suit' : "Men's Unstitched Suit"}
           </span>
         </div>
 
         <span className="text-[11px] font-sans text-[#B8B0A2] hidden sm:inline">
-          Paris Bazaar Studio Photography
+          Click photo to zoom in
         </span>
       </div>
 
@@ -94,7 +94,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
             ) : (
               <ZoomIn className="w-3.5 h-3.5 text-[#D4AF37] group-hover/btn:text-[#060608]" />
             )}
-            <span>{isZoomed ? 'Reset Zoom' : 'Inspect Weave'}</span>
+            <span>{isZoomed ? 'Reset Zoom' : 'Zoom In'}</span>
           </button>
         </div>
       </div>
@@ -137,9 +137,9 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       <div className="p-4 bg-[#0E0E13] border border-[#D4AF37]/30 flex items-start gap-3">
         <ShieldCheck className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5 stroke-[1.75]" />
         <div className="text-xs text-[#C8C0B2] leading-relaxed">
-          <strong className="text-[#D4AF37] font-semibold">Niaz 1970 Purity Guarantee:</strong> Every unstitched bolt is
-          inspected for thread density and fiber integrity. Authentic weave with zero synthetic
-          adulteration on natural silk and cotton grades.
+          <strong className="text-[#D4AF37] font-semibold">Original Quality Promise:</strong> Every fabric roll is
+          checked for thickness, color, and finish before we pack it. We sell genuine silk and cotton
+          fabrics from trusted mills.
         </div>
       </div>
     </div>
