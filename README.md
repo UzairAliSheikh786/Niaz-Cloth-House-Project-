@@ -69,4 +69,4 @@
 
 ## Search Keywords
 
-ecommerce, e-commerce-website, react, typescript, tailwind-css, nodejs, express, firebase, online-store, inventory-management, payment-integration, progressive-web-app
+ecommerce, e-commerce, clothing-store, fashion-store, online-clothing-store, retail-website, fashion-ecommerce, apparel-commerce, product-catalog, product-management, inventory-management, stock-management, shopping-cart, checkout, order-management, customer-management, admin-dashboard, react, react19, typescript, tailwind-css, nodejs, express, firebase, firestore, firebase-authentication, progressive-web-app, pwa, web-push-notifications, whatsapp-catalog, google-gemini, ai-shopping-assistant, easypaisa, jazzcash, rawalpindi-business
