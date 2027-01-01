@@ -23,13 +23,29 @@ import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
-// Auto-detect long-polling in browser environments so Firestore uses native WebChannel
-// when available and gracefully falls back to long-polling inside buffering proxies/iframes,
-// avoiding forced 20s hanging GET stalls that trigger 10s backend-unreachable warnings.
+// Force HTTP long-polling in browser environments so WebChannel bypasses stalled
+// streaming GET probes behind buffering proxies, VPNs, firewalls, and embedded
+// preview iframes. Keep timeoutSeconds at 15s (valid range 5-30s) so idle polls
+// cycle cleanly before stricter proxy timeouts without excessive churn.
+// Note: experimentalAutoDetectLongPolling is already true by default since Firebase
+// JS SDK v9.22.0 and cannot be combined with experimentalForceLongPolling.
 const isBrowser = typeof window !== 'undefined';
+const isEmbeddedIframe =
+  isBrowser &&
+  (() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  })();
+
 const transportSettings = isBrowser
   ? {
-      experimentalAutoDetectLongPolling: true,
+      experimentalForceLongPolling: true,
+      experimentalLongPollingOptions: {
+        timeoutSeconds: 15,
+      },
     }
   : {};
 
@@ -40,9 +56,11 @@ try {
     {
       ...transportSettings,
       ignoreUndefinedProperties: true,
-      localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager(),
-      }),
+      localCache: isEmbeddedIframe
+        ? memoryLocalCache()
+        : persistentLocalCache({
+            tabManager: persistentMultipleTabManager(),
+          }),
     },
     firebaseConfig.firestoreDatabaseId
   );
@@ -261,4 +279,6 @@ export async function testFirestoreConnection() {
   }
 }
 
-testFirestoreConnection();
+if (isBrowser) {
+  void testFirestoreConnection();
+}
