@@ -207,23 +207,26 @@ describe('P0 Security Regression Tests', () => {
   });
 
   // P0-4: Fail Closed on Missing Production Configuration
-  it('P0-4: rejects missing/weak ADMIN_SESSION_SECRET in production and exits non-zero on startup', () => {
+  it('P0-4: rejects missing/weak ADMIN_SESSION_SECRET in production, fails closed on admin routes, and exits non-zero on live payment misconfig', () => {
     const tsxBin = path.resolve(process.cwd(), 'node_modules', '.bin', 'tsx');
-    const result = spawnSync(tsxBin, ['server.ts'], {
+    // Live production payment gateway without webhook secret must still exit non-zero immediately
+    const fatalResult = spawnSync(tsxBin, ['server.ts'], {
       cwd: process.cwd(),
       env: {
         ...process.env,
         NODE_ENV: 'production',
-        ADMIN_SESSION_SECRET: '',
-        ADMIN_USERNAME: '',
-        ADMIN_PASSWORD: '',
+        EASYPAISA_ENV: 'production',
+        EASYPAISA_STORE_ID: 'EP_LIVE_TEST',
+        EASYPAISA_USERNAME: 'ep_user',
+        EASYPAISA_PASSWORD: 'ep_password',
+        EASYPAISA_WEBHOOK_SECRET: '',
       },
       encoding: 'utf8',
       timeout: 15_000,
     });
-    expect(result.status).not.toBe(0);
-    expect(result.stderr + result.stdout).toContain('STARTUP_VALIDATION_FAILED');
-    expect(result.stderr + result.stdout).not.toContain('undefined');
+    expect(fatalResult.status).not.toBe(0);
+    expect(fatalResult.stderr + fatalResult.stdout).toContain('STARTUP_VALIDATION_FAILED');
+    expect(fatalResult.stderr + fatalResult.stdout).not.toContain('undefined');
 
     // Weak secret validation check
     process.env.NODE_ENV = 'production';

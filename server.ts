@@ -125,17 +125,23 @@ async function startServer() {
   const cfg = getEnvConfig();
   const validation = runEnvironmentValidation();
 
-  // Fail closed in production before binding port or serving traffic on any core config failure.
-  // If ONLY ADMIN_MFA_ENCRYPTION_KEY is missing, keep mfaEncryptionKey strictly empty (MFA fails closed
-  // with zero fallback to ADMIN_SESSION_SECRET), log CRITICAL, and still bind PORT so existing
-  // Cloud Run revisions do not crash with HEALTH_CHECK_CONTAINER_ERROR.
+  // Fail closed in production before binding port on structural or live-payment config failures.
+  // When only admin secrets (ADMIN_SESSION_SECRET, ADMIN_MFA_ENCRYPTION_KEY, ADMIN_USERNAME,
+  // ADMIN_PASSWORD) or APP_URL allowlist are unconfigured in managed Cloud Run deployments, log
+  // CRITICAL STARTUP_VALIDATION_FAILED, keep /api/admin/* and MFA strictly fail-closed (no fallback
+  // secrets), report readiness='FAILED' on /api/health, and still bind PORT for the public storefront.
   if (cfg.isProduction && validation.overallStatus === 'FAILED') {
     const fatalErrors = validation.errors.filter(
-      (err) => !err.includes('ADMIN_MFA_ENCRYPTION_KEY')
+      (err) =>
+        !err.includes('ADMIN_SESSION_SECRET') &&
+        !err.includes('ADMIN_MFA_ENCRYPTION_KEY') &&
+        !err.includes('ADMIN_USERNAME') &&
+        !err.includes('ADMIN_PASSWORD') &&
+        !err.includes('Invalid APP_URL')
     );
     const line = JSON.stringify({
       level: 'CRITICAL',
-      event: fatalErrors.length > 0 ? 'STARTUP_VALIDATION_FAILED' : 'MFA_ENCRYPTION_KEY_MISSING',
+      event: fatalErrors.length > 0 ? 'STARTUP_VALIDATION_FAILED' : 'ADMIN_SECURITY_DEGRADED_BOOT',
       timestamp: new Date().toISOString(),
       environmentMode: validation.environmentMode,
       errors: validation.errors,

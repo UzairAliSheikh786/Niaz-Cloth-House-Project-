@@ -533,6 +533,12 @@ export function createAdminAuthManager(store: PersistentStore) {
     }
 
     const cfg = getEnvConfig();
+    if (!cfg.sessionKey) {
+      return res.status(503).json({
+        success: false,
+        error: 'Administrator service is unavailable.',
+      });
+    }
     const envConfigured = Boolean(cfg.adminUsername && cfg.adminPassword);
     const localAccount = store.getSnapshot().adminAccount;
 
